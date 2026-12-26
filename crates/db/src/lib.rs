@@ -1,7 +1,10 @@
 //! Satu-satunya tempat yang menulis SQL.
 
+pub mod akun;
 pub mod antrean;
 pub mod layanan;
+pub mod percobaan;
+pub mod ruang;
 
 use std::time::Duration;
 

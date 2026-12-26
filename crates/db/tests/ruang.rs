@@ -1,0 +1,91 @@
+use kos_db::{MIGRASI, akun, ruang::Ruang};
+use kos_domain::akun::Identitas;
+use sqlx::PgPool;
+use uuid::Uuid;
+
+async fn owner(pool: &PgPool, email: &str, kos: &str) -> sqlx::Result<(Uuid, Uuid)> {
+    let identitas = Identitas::Email(email.into());
+    let pengguna = akun::daftar(pool, email, &identitas, "hash", kos)
+        .await?
+        .expect("email baru");
+    let organisasi = akun::organisasi(pool, pengguna).await?[0].id;
+    let mut ruang = Ruang::mulai(pool, organisasi, pengguna).await?;
+    ruang.buat_properti("Melati").await?;
+    ruang.simpan().await?;
+    Ok((pengguna, organisasi))
+}
+
+/// Query di sini sengaja tidak menyebut organisasi sama sekali.
+#[sqlx::test(migrator = "MIGRASI")]
+async fn query_tanpa_filter_tidak_membuka_organisasi_lain(pool: PgPool) -> sqlx::Result<()> {
+    let (pengguna_a, a) = owner(&pool, "a@kos.id", "Kos A").await?;
+    let (_, b) = owner(&pool, "b@kos.id", "Kos B").await?;
+
+    let mut ruang = Ruang::mulai(&pool, a, pengguna_a).await?;
+    for tabel in ["keanggotaan", "properti", "log_audit"] {
+        let milik: Vec<Uuid> = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
+            "SELECT DISTINCT organisasi_id FROM {tabel}"
+        )))
+        .fetch_all(ruang.koneksi())
+        .await?;
+        assert_eq!(milik, [a], "{tabel}");
+    }
+    let nama: Vec<String> = sqlx::query_scalar("SELECT nama FROM pengguna")
+        .fetch_all(ruang.koneksi())
+        .await?;
+    assert_eq!(nama, ["a@kos.id"]);
+
+    // Menulis atas nama organisasi lain juga ditolak.
+    let curang = sqlx::query("INSERT INTO properti (organisasi_id, nama) VALUES ($1, 'x')")
+        .bind(b)
+        .execute(ruang.koneksi())
+        .await;
+    assert!(curang.is_err());
+    drop(ruang);
+
+    // Pembatasannya berakhir bersama transaksi, tidak menempel di sambungan.
+    let jumlah: i64 = sqlx::query_scalar("SELECT count(*) FROM properti")
+        .fetch_one(&pool)
+        .await?;
+    assert_eq!(jumlah, 2);
+    Ok(())
+}
+
+#[sqlx::test(migrator = "MIGRASI")]
+async fn rahasia_dan_riwayat_terkunci_bagi_aplikasi(pool: PgPool) -> sqlx::Result<()> {
+    let (pengguna, a) = owner(&pool, "a@kos.id", "Kos A").await?;
+    for perintah in [
+        "SELECT kata_sandi FROM pengguna",
+        "SELECT token_hash FROM sesi",
+        "SELECT token_hash FROM undangan",
+        "SELECT token_hash FROM tautan_sandi",
+        "SELECT * FROM percobaan",
+        "UPDATE keanggotaan SET peran = 'owner'",
+        "UPDATE log_audit SET aksi = 'lain'",
+        "DELETE FROM log_audit",
+    ] {
+        let mut ruang = Ruang::mulai(&pool, a, pengguna).await?;
+        let galat = sqlx::query(perintah)
+            .execute(ruang.koneksi())
+            .await
+            .expect_err(perintah);
+        let kode = galat.as_database_error().and_then(|d| d.code());
+        assert_eq!(kode.as_deref(), Some("42501"), "{perintah}: {galat}");
+    }
+    Ok(())
+}
+
+/// Tabel baru yang lupa diberi Row-Level Security menggagalkan uji ini.
+#[sqlx::test(migrator = "MIGRASI")]
+async fn semua_tabel_memakai_row_level_security(pool: PgPool) -> sqlx::Result<()> {
+    let tanpa: Vec<String> = sqlx::query_scalar(
+        "SELECT relname::text FROM pg_class
+         WHERE relnamespace = 'public'::regnamespace AND relkind = 'r' AND NOT relrowsecurity
+         ORDER BY relname",
+    )
+    .fetch_all(&pool)
+    .await?;
+    // Keduanya tidak berisi data pelanggan, dan aplikasi tidak diberi akses ke sana.
+    assert_eq!(tanpa, ["_sqlx_migrations", "detak_layanan"]);
+    Ok(())
+}

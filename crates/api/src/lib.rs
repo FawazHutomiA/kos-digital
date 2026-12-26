@@ -1,19 +1,25 @@
 //! API HTTP. Semua rute berada di bawah `/api/v1`.
 
+mod akun;
 mod galat;
 mod jadwal;
+mod masuk;
+mod organisasi;
+pub mod rahasia;
 mod status;
 
 use std::{sync::Arc, time::Duration};
 
 use axum::{
     Router,
-    http::{HeaderName, Request, StatusCode},
+    extract::DefaultBodyLimit,
+    http::{HeaderName, HeaderValue, Request, StatusCode, header::CACHE_CONTROL},
     routing::get,
 };
 use sqlx::PgPool;
 use tower_http::{
     request_id::{MakeRequestUuid, PropagateRequestIdLayer, RequestId, SetRequestIdLayer},
+    set_header::SetResponseHeaderLayer,
     timeout::TimeoutLayer,
     trace::TraceLayer,
 };
@@ -38,7 +44,31 @@ struct Dokumen;
 fn rute() -> OpenApiRouter<Aplikasi> {
     let v1 = OpenApiRouter::new()
         .routes(routes!(status::hidup))
-        .routes(routes!(status::status));
+        .routes(routes!(status::status))
+        .routes(routes!(akun::daftar))
+        .routes(routes!(akun::masuk))
+        .routes(routes!(akun::keluar))
+        .routes(routes!(akun::saya))
+        .routes(routes!(akun::daftar_sesi))
+        .routes(routes!(akun::akhiri_sesi))
+        .routes(routes!(akun::sandi_baru))
+        .routes(routes!(akun::periksa_undangan))
+        .routes(routes!(akun::gabung))
+        .routes(routes!(akun::terima_undangan))
+        .routes(routes!(organisasi::buat))
+        .routes(routes!(
+            organisasi::daftar_properti,
+            organisasi::buat_properti
+        ))
+        .routes(routes!(organisasi::daftar_anggota))
+        .routes(routes!(organisasi::atur_anggota, organisasi::cabut_anggota))
+        .routes(routes!(organisasi::buat_tautan_sandi))
+        .routes(routes!(
+            organisasi::daftar_undangan,
+            organisasi::buat_undangan
+        ))
+        .routes(routes!(organisasi::batalkan_undangan))
+        .routes(routes!(organisasi::riwayat));
     OpenApiRouter::with_openapi(Dokumen::openapi()).nest("/api/v1", v1)
 }
 
@@ -59,6 +89,12 @@ pub fn aplikasi(state: Aplikasi) -> Router {
         // Di luar batas 15 detik, karena pekerjaan harian boleh lebih lama.
         .route("/api/v1/cron/harian", get(jadwal::harian))
         .with_state(state)
+        .layer(DefaultBodyLimit::max(64 * 1024))
+        // Jawaban berisi data pribadi, jadi tidak boleh disimpan perantara mana pun.
+        .layer(SetResponseHeaderLayer::overriding(
+            CACHE_CONTROL,
+            HeaderValue::from_static("no-store"),
+        ))
         .layer(
             TraceLayer::new_for_http().make_span_with(|req: &Request<_>| {
                 let id = req

@@ -9,6 +9,8 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+kos-domain.workspace = true
 jiff.workspace = true
 jiff-sqlx.workspace = true
 sqlx.workspace = true
+uuid.workspace = true

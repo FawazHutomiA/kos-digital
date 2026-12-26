@@ -10,7 +10,7 @@ use anyhow::bail;
 use apalis::prelude::*;
 use apalis_postgres::PostgresStorage;
 use jiff::Timestamp;
-use kos_db::{antrean, layanan};
+use kos_db::{akun, antrean, layanan};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 
@@ -42,6 +42,7 @@ pub async fn siapkan_antrean(pool: &PgPool) -> anyhow::Result<PostgresStorage<Pe
 /// Pekerjaan sekali sehari. Detak hanya dicatat bila antrean benar-benar habis,
 /// sehingga halaman status menunjukkan jadwal yang gagal.
 pub async fn harian(pool: &PgPool) -> anyhow::Result<()> {
+    akun::bersihkan(pool).await?;
     let mut penyimpanan = PostgresStorage::new(pool);
     penyimpanan.push(Pekerjaan::PeriksaAntrean).await?;
 

@@ -1,5 +1,6 @@
 use anyhow::{Context, bail};
-use kos_api::{Aplikasi, aplikasi, openapi};
+use kos_api::{Aplikasi, aplikasi, openapi, rahasia};
+use kos_domain::akun::Identitas;
 use sqlx::PgPool;
 use tokio::net::TcpListener;
 use tracing_subscriber::EnvFilter;
@@ -15,12 +16,13 @@ async fn main() -> anyhow::Result<()> {
             }
             Ok(())
         }
+        Some("tautan-sandi") => tautan_sandi().await,
         Some("openapi") => {
             println!("{}", openapi().to_pretty_json()?);
             Ok(())
         }
         Some(lain) => bail!(
-            "perintah tidak dikenal: {lain}. Pilihan: jalan, migrasi, migrasi-tertunda, openapi"
+            "perintah tidak dikenal: {lain}. Pilihan: jalan, migrasi, migrasi-tertunda, tautan-sandi, openapi"
         ),
     }
 }
@@ -39,6 +41,19 @@ async fn migrasi() -> anyhow::Result<()> {
     kos_db::MIGRASI.run(&pool).await?;
     kos_worker::siapkan_antrean(&pool).await?;
     println!("Migrasi database selesai.");
+    Ok(())
+}
+
+/// Untuk admin platform: tautan kata sandi baru bagi owner yang lupa.
+/// Hanya token yang dicetak. Alamat lengkapnya disusun oleh skrip pemanggil.
+async fn tautan_sandi() -> anyhow::Result<()> {
+    let teks = std::env::args().nth(2).unwrap_or_default();
+    let identitas = Identitas::baca(&teks).context("isi email atau nomor HP yang benar")?;
+    let (token, hash) = rahasia::token()?;
+    if !kos_db::akun::tautan_sandi_admin(&sambung_langsung()?, &identitas, &hash).await? {
+        bail!("tidak ada akun dengan email atau nomor HP itu");
+    }
+    println!("{token}");
     Ok(())
 }
 

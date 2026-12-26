@@ -17,6 +17,13 @@ pub enum KodeGalat {
     TidakDitemukan,
     MetodeSalah,
     LayananTerganggu,
+    IsianSalah,
+    BelumMasuk,
+    MasukGagal,
+    TidakDiizinkan,
+    Bentrok,
+    TautanTidakBerlaku,
+    TerlaluSering,
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -24,6 +31,9 @@ pub struct IsiGalat {
     pub kode: KodeGalat,
     /// Kalimat bahasa Indonesia yang aman ditampilkan ke pengguna.
     pub pesan: &'static str,
+    /// Nama isian yang perlu diperbaiki, bila ada.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub kolom: Option<&'static str>,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -32,35 +42,91 @@ pub enum Galat {
     TidakDitemukan,
     #[error("metode salah")]
     MetodeSalah,
+    #[error("isian salah: {0}")]
+    Isian(&'static str, &'static str),
+    #[error("permintaan tidak bisa dibaca")]
+    PermintaanRusak,
+    #[error("belum masuk")]
+    BelumMasuk,
+    #[error("masuk gagal")]
+    MasukGagal,
+    #[error("tidak diizinkan")]
+    TidakDiizinkan,
+    #[error("bentrok: {0}")]
+    Bentrok(&'static str),
+    #[error("tautan tidak berlaku")]
+    TautanTidakBerlaku,
+    #[error("terlalu sering")]
+    TerlaluSering,
     #[error("database: {0}")]
     Database(#[from] sqlx::Error),
     #[error("jadwal: {0:#}")]
     Jadwal(anyhow::Error),
+    #[error("kata sandi: {0:#}")]
+    KataSandi(anyhow::Error),
 }
 
 impl IntoResponse for Galat {
     fn into_response(self) -> Response {
+        use KodeGalat as K;
+        use StatusCode as S;
         let (status, kode, pesan) = match &self {
             Self::TidakDitemukan => (
-                StatusCode::NOT_FOUND,
-                KodeGalat::TidakDitemukan,
+                S::NOT_FOUND,
+                K::TidakDitemukan,
                 "Data yang Anda cari tidak ditemukan.",
             ),
             Self::MetodeSalah => (
-                StatusCode::METHOD_NOT_ALLOWED,
-                KodeGalat::MetodeSalah,
+                S::METHOD_NOT_ALLOWED,
+                K::MetodeSalah,
                 "Permintaan ini tidak didukung.",
             ),
-            Self::Database(_) | Self::Jadwal(_) => {
+            Self::Isian(_, pesan) => (S::UNPROCESSABLE_ENTITY, K::IsianSalah, *pesan),
+            Self::PermintaanRusak => (
+                S::BAD_REQUEST,
+                K::IsianSalah,
+                "Isian tidak bisa dibaca. Muat ulang halaman, lalu coba lagi.",
+            ),
+            Self::BelumMasuk => (
+                S::UNAUTHORIZED,
+                K::BelumMasuk,
+                "Anda belum masuk, atau sesi Anda sudah berakhir.",
+            ),
+            Self::MasukGagal => (
+                S::UNAUTHORIZED,
+                K::MasukGagal,
+                "Email, nomor HP, atau kata sandi salah.",
+            ),
+            Self::TidakDiizinkan => (
+                S::FORBIDDEN,
+                K::TidakDiizinkan,
+                "Peran Anda tidak bisa melakukan ini.",
+            ),
+            Self::Bentrok(pesan) => (S::CONFLICT, K::Bentrok, *pesan),
+            Self::TautanTidakBerlaku => (
+                S::GONE,
+                K::TautanTidakBerlaku,
+                "Tautan ini sudah dipakai atau kedaluwarsa. Minta tautan baru.",
+            ),
+            Self::TerlaluSering => (
+                S::TOO_MANY_REQUESTS,
+                K::TerlaluSering,
+                "Terlalu banyak percobaan. Coba lagi 15 menit lagi.",
+            ),
+            Self::Database(_) | Self::Jadwal(_) | Self::KataSandi(_) => {
                 tracing::error!(sebab = %self, "permintaan gagal");
                 (
-                    StatusCode::SERVICE_UNAVAILABLE,
-                    KodeGalat::LayananTerganggu,
+                    S::SERVICE_UNAVAILABLE,
+                    K::LayananTerganggu,
                     "Layanan sedang terganggu. Coba lagi sebentar lagi.",
                 )
             }
         };
-        (status, Json(IsiGalat { kode, pesan })).into_response()
+        let kolom = match self {
+            Self::Isian(kolom, _) => Some(kolom),
+            _ => None,
+        };
+        (status, Json(IsiGalat { kode, pesan, kolom })).into_response()
     }
 }
 
