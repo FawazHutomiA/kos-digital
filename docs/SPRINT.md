@@ -78,6 +78,8 @@ Pasangan dari [KONSEP.md](KONSEP.md). Versi 1, 26 Desember 2026.
 - Undangan yang sudah dipakai atau kedaluwarsa ditolak
 - Mencabut akses penjaga langsung mengakhiri sesinya
 
+**Status:** selesai ditulis 26 Desember 2026, belum dirilis. Keputusannya ada di [catatan 0004](keputusan/0004-akun-dan-hak-akses.md). Pengiriman tautan lewat email menunggu domain dan penyedia email.
+
 ## Sprint 2: Properti, kamar, dan barang
 
 **Tujuan:** owner bisa memasukkan kosnya sendiri.

@@ -41,6 +41,7 @@ Buka <http://localhost:3100>. Build pertama perlu beberapa menit. Tekan `Ctrl+C`
 | Alamat                                | Isi                           |
 | ------------------------------------- | ----------------------------- |
 | <http://localhost:3100>               | Web                           |
+| <http://localhost:3100/status>        | Status sistem                 |
 | <http://localhost:3100/gaya>          | Dasar desain (hanya di lokal) |
 | <http://localhost:3100/api/v1/status> | API, lewat domain yang sama   |
 
@@ -62,6 +63,16 @@ Setiap push ke `main` dirilis otomatis oleh Vercel. Variabel yang harus ada di p
 | -------------- | -------------------------------------------- |
 | `DATABASE_URL` | Terisi otomatis dari Neon                    |
 | `CRON_SECRET`  | Teks acak minimal 16 karakter, dibuat sekali |
+
+## Owner lupa kata sandi
+
+Pastikan dulu pemintanya memang pemilik akun, lalu buat tautan sekali pakai dan kirimkan kepadanya:
+
+```bash
+pnpm akun:tautan-sandi nama@contoh.com
+```
+
+Penjaga dan penghuni cukup meminta tautan kepada owner kosnya.
 
 ## Mengubah API
 

@@ -1,6 +1,6 @@
 # Konsep SaaS Tom Kos 3D
 
-Versi 1, 26 Desember 2026. Status: menunggu persetujuan. Nama produk belum ditentukan.
+Versi 1, 26 Desember 2026. Status: disetujui, dikerjakan per sprint.
 
 Dokumen ini menjelaskan apa yang dibangun dan alasannya. Urutan pengerjaannya ada di [SPRINT.md](SPRINT.md). Bagian 14 berisi keputusan yang masih perlu Anda buat.
 
@@ -319,7 +319,7 @@ Uang disimpan sebagai bilangan bulat rupiah. Tanggal tagihan disimpan sebagai ta
 
 | Kelompok   | Tabel                                                        | Isi utama                                     |
 | ---------- | ------------------------------------------------------------ | --------------------------------------------- |
-| Akun       | `pengguna`, `sesi`, `undangan`                               | Login, sesi aktif, undangan sekali pakai      |
+| Akun       | `pengguna`, `sesi`, `undangan`, `tautan_sandi`, `percobaan`  | Login, sesi aktif, undangan sekali pakai      |
 | Organisasi | `organisasi`, `keanggotaan`, `penugasan`                     | Pelanggan SaaS, peran, properti tugas penjaga |
 | Properti   | `properti`, `tipe_kamar`, `kamar`                            | Lantai, ukuran, harga                         |
 | Barang     | `jenis_barang`, `barang`, `servis`                           | Umur, harga baru, riwayat biaya               |
