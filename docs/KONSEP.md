@@ -98,7 +98,7 @@ Hak akses diperiksa di server untuk setiap permintaan. Tombol yang disembunyikan
 
 ### 4.3 Penghuni dan kontrak
 
-- Alurnya: calon, aktif, akan keluar, selesai.
+- Alurnya: usulan, akan masuk, aktif, akan keluar, selesai. Yang belum masuk bisa dibatalkan.
 - Kontrak menyimpan harga yang disepakati, tanggal tagih, periode bayar (1, 3, 6, atau 12 bulan), dan uang jaminan.
 - Perubahan harga tipe kamar tidak mengubah kontrak yang sedang berjalan.
 - Tersedia pindah kamar, perpanjangan, dan proses keluar dengan pemeriksaan barang serta perhitungan uang jaminan.
@@ -153,14 +153,14 @@ Paket, masa coba, tagihan langganan, dan batas pemakaian. Jika langganan berakhi
 
 - Bangunan dibentuk otomatis dari data lantai, tipe, dan ukuran kamar. Owner tidak perlu menggambar.
 - Klik kamar membawa kamera masuk. Klik barang membuka riwayatnya.
-- Warna: hijau lunas, kuning segera jatuh tempo, merah menunggak, abu-abu kosong, dan ikon kunci pas untuk keluhan. Setiap status selalu punya ikon dan teks, tidak hanya warna.
+- Warna: hijau lunas, kuning segera jatuh tempo, merah menunggak, abu-abu kosong, biru terisi, hijau toska dipesan, biru muda akan kosong, dan ikon kunci pas untuk keluhan. Setiap status selalu punya ikon dan teks, tidak hanya warna.
 - Kamar kosong bisa dicoba dengan susunan perabot dan simulasi harga sewa.
 
 ### Tampilan per peran
 
 - **Owner** melihat warna pembayaran, keluhan, atau hunian, dan bisa menggantinya.
 - **Penjaga** mulai dari keluhan yang harus dikerjakan hari ini.
-- **Penghuni** langsung masuk ke kamarnya sendiri. Server tidak mengirim data kamar lain, jadi tidak ada yang bisa diintip lewat browser.
+- **Penghuni** langsung masuk ke kamarnya sendiri. Untuk kamar lain server hanya mengirim letak dan ukurannya, jadi tidak ada data orang lain yang bisa diintip lewat browser.
 
 ### Batas teknis
 
@@ -317,19 +317,19 @@ docs                konsep, sprint, catatan keputusan
 
 Uang disimpan sebagai bilangan bulat rupiah. Tanggal tagihan disimpan sebagai tanggal tanpa jam dan dihitung menurut zona waktu properti (WIB, WITA, atau WIT).
 
-| Kelompok   | Tabel                                                        | Isi utama                                     |
-| ---------- | ------------------------------------------------------------ | --------------------------------------------- |
-| Akun       | `pengguna`, `sesi`, `undangan`, `tautan_sandi`, `percobaan`  | Login, sesi aktif, undangan sekali pakai      |
-| Organisasi | `organisasi`, `keanggotaan`, `penugasan`                     | Pelanggan SaaS, peran, properti tugas penjaga |
-| Properti   | `properti`, `tipe_kamar`, `kamar`                            | Lantai, ukuran, harga                         |
-| Barang     | `barang`, `servis`                                           | Umur, harga baru, riwayat biaya               |
-| Hunian     | `penghuni`, `kontrak`, `uang_jaminan`                        | Data orang, kesepakatan, jaminan              |
-| Uang       | `tagihan`, `pembayaran`, `alokasi`, `setoran`, `pengeluaran` | Pokok, denda, cicilan, uang tunai penjaga     |
-| Layanan    | `keluhan`, `keluhan_log`, `pengumuman`, `notifikasi`         | Alur kerja dan pesan                          |
-| File       | `berkas`                                                     | Bukti transfer, foto, nota                    |
-| AI         | `percakapan`, `pesan_ai`, `pemakaian_ai`                     | Riwayat dan kuota                             |
-| SaaS       | `paket`, `langganan`, `tagihan_langganan`                    | Tagihan kepada pelanggan                      |
-| Pengawasan | `log_audit`                                                  | Siapa mengubah apa dan kapan                  |
+| Kelompok   | Tabel                                                                                | Isi utama                                     |
+| ---------- | ------------------------------------------------------------------------------------ | --------------------------------------------- |
+| Akun       | `pengguna`, `sesi`, `undangan`, `tautan_sandi`, `percobaan`                          | Login, sesi aktif, undangan sekali pakai      |
+| Organisasi | `organisasi`, `keanggotaan`, `penugasan`                                             | Pelanggan SaaS, peran, properti tugas penjaga |
+| Properti   | `properti`, `tipe_kamar`, `kamar`                                                    | Lantai, ukuran, harga                         |
+| Barang     | `barang`, `servis`                                                                   | Umur, harga baru, riwayat biaya               |
+| Hunian     | `penghuni`, `kontrak`, `ketentuan_kontrak`, `pemeriksaan_barang`, `potongan_jaminan` | Data orang, kesepakatan, jaminan              |
+| Uang       | `tagihan`, `pembayaran`, `alokasi`, `setoran`, `pengeluaran`                         | Pokok, denda, cicilan, uang tunai penjaga     |
+| Layanan    | `keluhan`, `keluhan_log`, `pengumuman`, `notifikasi`                                 | Alur kerja dan pesan                          |
+| File       | `berkas`                                                                             | Bukti transfer, foto, nota                    |
+| AI         | `percakapan`, `pesan_ai`, `pemakaian_ai`                                             | Riwayat dan kuota                             |
+| SaaS       | `paket`, `langganan`, `tagihan_langganan`                                            | Tagihan kepada pelanggan                      |
+| Pengawasan | `log_audit`                                                                          | Siapa mengubah apa dan kapan                  |
 
 Aturan yang dijaga database:
 
@@ -345,7 +345,7 @@ REST dengan awalan `/api/v1`. Contohnya:
 | Rute                            | Fungsi                    | Peran                                   |
 | ------------------------------- | ------------------------- | --------------------------------------- |
 | `POST /auth/masuk`              | Login                     | Semua                                   |
-| `GET /properti/{id}`            | Kamar, tipe, dan data 3D  | Owner, penjaga; penghuni mulai Sprint 4 |
+| `GET /properti/{id}`            | Kamar, tipe, dan data 3D  | Semua; penghuni hanya kamarnya sendiri  |
 | `POST /kontrak`                 | Penghuni masuk            | Owner; penjaga sebagai usulan           |
 | `POST /kontrak/{id}/akhiri`     | Proses keluar             | Owner                                   |
 | `GET /tagihan?status=menunggak` | Daftar tagihan            | Owner, penghuni; penjaga bila diizinkan |

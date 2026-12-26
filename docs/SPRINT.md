@@ -138,6 +138,8 @@ Pasangan dari [KONSEP.md](KONSEP.md). Versi 1, 26 Desember 2026.
 - Setelah penghuni keluar, riwayat dan sisa kewajibannya tetap ada
 - Warna kosong dan terisi tampil benar di 3D
 
+**Status:** selesai dibangun 26 Desember 2026, menunggu persetujuan rilis. Keputusannya ada di [catatan 0007](keputusan/0007-penghuni-dan-kontrak.md).
+
 ## Sprint 5: Tagihan dan pembayaran manual
 
 **Tujuan:** uang tercatat benar tanpa hitungan tangan.

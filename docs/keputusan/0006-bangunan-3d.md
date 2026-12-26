@@ -4,7 +4,7 @@ Tanggal: 26 Desember 2026 · Status: berlaku
 
 ## Tanpa rute API baru
 
-Bangunan digambar dari `GET /properti/{id}`, jawaban yang sama dengan yang dipakai halaman Kamar. Karena sumbernya satu, perubahan kamar langsung terlihat di bangunan. Konsep semula menyebut rute API tersendiri untuk 3D. Saat penghuni boleh melihat bangunan di Sprint 4, server menyaring isinya untuk peran itu.
+Bangunan digambar dari `GET /properti/{id}`, jawaban yang sama dengan yang dipakai halaman Kamar. Karena sumbernya satu, perubahan kamar langsung terlihat di bangunan. Konsep semula menyebut rute API tersendiri untuk 3D. Untuk penghuni, server [menyaring isinya](0007-penghuni-dan-kontrak.md).
 
 ## Yang dibuka tercatat di alamat
 
@@ -26,7 +26,7 @@ Barang di dinding (AC, kipas, lampu) boleh berada di atas barang lantai, misalny
 
 Simulasi hanya terjadi di browser dan tidak disimpan. Modal dan tambahan sewanya adalah angka contoh yang bisa diganti. Hanya pengguna yang boleh melihat harga yang mendapatkannya.
 
-Sebelum kontrak ada di Sprint 4, aplikasi belum tahu kamar mana yang kosong. Sampai saat itu simulasi tersedia untuk semua kamar, dan bangunan belum memakai warna status.
+Sejak Sprint 4 simulasi hanya muncul untuk kamar kosong, dan bangunan memakai [warna hunian](0007-penghuni-dan-kontrak.md).
 
 ## Kinerja
 
