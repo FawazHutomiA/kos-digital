@@ -83,7 +83,7 @@
       "NamaLayanan": {
         "type": "string",
         "enum": [
-          "worker"
+          "jadwal_harian"
         ]
       },
       "Status": {

@@ -16,7 +16,7 @@ export type KodeGalat = 'tidak_ditemukan' | 'metode_salah' | 'layanan_terganggu'
 
 export type KondisiLayanan = 'berjalan' | 'berhenti' | 'belum_pernah';
 
-export type NamaLayanan = 'worker';
+export type NamaLayanan = 'jadwal_harian';
 
 export type Status = {
     layanan: Array<StatusLayanan>;

@@ -10,7 +10,7 @@ import { klienBrowser, pesanGalat } from '@/lib/klien';
 
 const KONDISI: Record<KondisiLayanan, { teks: string; ragam: RagamLencana }> = {
   berjalan: { teks: 'Berjalan', ragam: 'lunas' },
-  berhenti: { teks: 'Berhenti', ragam: 'menunggak' },
+  berhenti: { teks: 'Terlewat', ragam: 'menunggak' },
   belum_pernah: { teks: 'Belum pernah berjalan', ragam: 'kosong' },
 };
 
@@ -42,9 +42,9 @@ export function StatusSistem({ awal, galatAwal }: { awal?: Status; galatAwal?: s
           <Baris nama="API">Versi {data.versi_api}</Baris>
           <Baris nama="Database">PostgreSQL {data.versi_database}</Baris>
           {data.layanan.map((l) => (
-            <Baris key={l.nama} nama="Worker">
+            <Baris key={l.nama} nama="Jadwal harian">
               <Lencana ragam={KONDISI[l.kondisi].ragam}>{KONDISI[l.kondisi].teks}</Lencana>
-              {l.terakhir && <span className="text-redam">Detak terakhir {waktuWib(l.terakhir)}</span>}
+              {l.terakhir && <span className="text-redam">Terakhir berjalan {waktuWib(l.terakhir)}</span>}
             </Baris>
           ))}
           <Baris nama="Waktu database">

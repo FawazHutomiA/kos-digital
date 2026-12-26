@@ -34,6 +34,8 @@ pub enum Galat {
     MetodeSalah,
     #[error("database: {0}")]
     Database(#[from] sqlx::Error),
+    #[error("jadwal: {0:#}")]
+    Jadwal(anyhow::Error),
 }
 
 impl IntoResponse for Galat {
@@ -49,8 +51,8 @@ impl IntoResponse for Galat {
                 KodeGalat::MetodeSalah,
                 "Permintaan ini tidak didukung.",
             ),
-            Self::Database(sebab) => {
-                tracing::error!(%sebab, "database gagal");
+            Self::Database(_) | Self::Jadwal(_) => {
+                tracing::error!(sebab = %self, "permintaan gagal");
                 (
                     StatusCode::SERVICE_UNAVAILABLE,
                     KodeGalat::LayananTerganggu,

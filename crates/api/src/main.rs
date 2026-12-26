@@ -1,20 +1,27 @@
 use anyhow::{Context, bail};
 use kos_api::{Aplikasi, aplikasi, openapi};
+use sqlx::PgPool;
 use tokio::net::TcpListener;
 use tracing_subscriber::EnvFilter;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    dotenvy::dotenv().ok();
-
     match std::env::args().nth(1).as_deref() {
         None | Some("jalan") => jalan().await,
         Some("migrasi") => migrasi().await,
+        Some("migrasi-tertunda") => {
+            for nama in kos_db::migrasi_tertunda(&sambung_langsung()?).await? {
+                println!("{nama}");
+            }
+            Ok(())
+        }
         Some("openapi") => {
             println!("{}", openapi().to_pretty_json()?);
             Ok(())
         }
-        Some(lain) => bail!("perintah tidak dikenal: {lain}. Pilihan: jalan, migrasi, openapi"),
+        Some(lain) => bail!(
+            "perintah tidak dikenal: {lain}. Pilihan: jalan, migrasi, migrasi-tertunda, openapi"
+        ),
     }
 }
 
@@ -22,21 +29,37 @@ fn env(nama: &str) -> anyhow::Result<String> {
     std::env::var(nama).with_context(|| format!("variabel {nama} belum diisi, lihat .env.example"))
 }
 
+/// Migrasi butuh satu sesi utuh, jadi tidak boleh lewat pengumpul sambungan Neon.
+fn sambung_langsung() -> anyhow::Result<PgPool> {
+    let url = env("DATABASE_URL_UNPOOLED").or_else(|_| env("DATABASE_URL"))?;
+    Ok(kos_db::sambung(&url)?)
+}
+
 async fn migrasi() -> anyhow::Result<()> {
-    let pool = kos_db::sambung(&env("DATABASE_URL")?).await?;
+    let pool = sambung_langsung()?;
     kos_db::MIGRASI.run(&pool).await?;
+    kos_worker::siapkan_antrean(&pool).await?;
     println!("Migrasi database selesai.");
     Ok(())
 }
 
 async fn jalan() -> anyhow::Result<()> {
     tracing_subscriber::fmt()
-        .with_env_filter(EnvFilter::from_default_env())
+        .with_env_filter(
+            EnvFilter::try_from_default_env().unwrap_or_else(|_| "info,sqlx=warn".into()),
+        )
         .init();
-    let pool = kos_db::sambung(&env("DATABASE_URL")?).await?;
+    let pool = kos_db::sambung(&env("DATABASE_URL")?)?;
     let pendengar = TcpListener::bind(env("ALAMAT_API")?).await?;
     tracing::info!(alamat = %pendengar.local_addr()?, "API siap");
-    axum::serve(pendengar, aplikasi(Aplikasi { pool: pool.clone() }))
+    let aplikasi = aplikasi(Aplikasi {
+        pool: pool.clone(),
+        rahasia_cron: env("CRON_SECRET")
+            .ok()
+            .filter(|r| r.len() >= 16)
+            .map(Into::into),
+    });
+    axum::serve(pendengar, aplikasi)
         .with_graceful_shutdown(berhenti())
         .await?;
     pool.close().await;

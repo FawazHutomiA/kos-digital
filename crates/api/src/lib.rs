@@ -1,13 +1,15 @@
 //! API HTTP. Semua rute berada di bawah `/api/v1`.
 
 mod galat;
+mod jadwal;
 mod status;
 
-use std::time::Duration;
+use std::{sync::Arc, time::Duration};
 
 use axum::{
     Router,
     http::{HeaderName, Request, StatusCode},
+    routing::get,
 };
 use sqlx::PgPool;
 use tower_http::{
@@ -25,6 +27,8 @@ const ID_PERMINTAAN: HeaderName = HeaderName::from_static("x-request-id");
 #[derive(Clone)]
 pub struct Aplikasi {
     pub pool: PgPool,
+    /// Kata kunci dari Vercel Cron. Bila kosong, jadwal tidak bisa dipanggil.
+    pub rahasia_cron: Option<Arc<str>>,
 }
 
 #[derive(OpenApi)]
@@ -48,11 +52,13 @@ pub fn aplikasi(state: Aplikasi) -> Router {
     router
         .fallback(galat::tidak_ada)
         .method_not_allowed_fallback(galat::metode_salah)
-        .with_state(state)
         .layer(TimeoutLayer::with_status_code(
             StatusCode::SERVICE_UNAVAILABLE,
             Duration::from_secs(15),
         ))
+        // Di luar batas 15 detik, karena pekerjaan harian boleh lebih lama.
+        .route("/api/v1/cron/harian", get(jadwal::harian))
+        .with_state(state)
         .layer(
             TraceLayer::new_for_http().make_span_with(|req: &Request<_>| {
                 let id = req

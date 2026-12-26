@@ -2,7 +2,7 @@ use jiff::Timestamp;
 use jiff_sqlx::ToSqlx;
 use sqlx::PgPool;
 
-pub const WORKER: &str = "worker";
+pub const JADWAL_HARIAN: &str = "jadwal_harian";
 pub const ANTREAN: &str = "antrean";
 
 pub struct Database {
