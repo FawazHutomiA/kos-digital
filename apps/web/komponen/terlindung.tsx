@@ -19,7 +19,7 @@ export function Terlindung({ children }: { children: (saya: Saya) => React.React
   const path = usePathname();
   const belumMasuk = data === null;
   useEffect(() => {
-    if (belumMasuk) router.replace(`/masuk?ke=${path}`);
+    if (belumMasuk) router.replace(`/masuk?ke=${encodeURIComponent(path + window.location.search)}`);
   }, [belumMasuk, path, router]);
 
   if (data) return children(data);

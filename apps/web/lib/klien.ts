@@ -37,5 +37,5 @@ function isiGalat(galat: unknown): IsiGalat | undefined {
 
 /** Hanya halaman di aplikasi ini. Tautan dari luar tidak boleh mengalihkan pengguna ke situs lain. */
 export function tujuanAman(ke: string | null): string {
-  return ke && /^\/(?![/\\])[\w/-]*$/.test(ke) ? ke : '/kos';
+  return ke && /^\/(?![/\\])[\w/-]*(\?[\w=&-]*)?$/.test(ke) ? ke : '/kos';
 }

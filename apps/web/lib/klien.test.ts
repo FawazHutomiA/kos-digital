@@ -23,6 +23,7 @@ test('kegagalan satu isian tidak ditampilkan dua kali', () => {
 test('setelah masuk hanya diarahkan ke halaman sendiri', () => {
   expect(tujuanAman('/undangan')).toBe('/undangan');
   expect(tujuanAman('/kos/019b-abc/anggota')).toBe('/kos/019b-abc/anggota');
+  expect(tujuanAman('/kos/a?kamar=019b-c&barang=kamar_mandi')).toBe('/kos/a?kamar=019b-c&barang=kamar_mandi');
   for (const ke of [null, '', 'https://jahat.id', '//jahat.id', '/\\jahat.id', '/a?b=//c', 'javascript:alert(1)']) {
     expect(tujuanAman(ke)).toBe('/kos');
   }
