@@ -1,31 +1,27 @@
-import { connection } from 'next/server';
-import { Suspense } from 'react';
-import { status } from '@/lib/api';
-import { klienServer, pesanGalat } from '@/lib/klien';
-import { StatusSistem } from './status-sistem';
+import Link from 'next/link';
+import { kelasTombol } from '@/komponen/tombol';
 
 export default function Beranda() {
   return (
-    <>
-      <h1 className="font-bold text-2xl">Status sistem</h1>
-      <p className="mt-1 mb-6 text-redam">Dibaca dari PostgreSQL lewat API Rust, dan diperbarui setiap 10 detik.</p>
-      <Suspense fallback={<Memuat />}>
-        <Isi />
-      </Suspense>
-    </>
-  );
-}
-
-async function Isi() {
-  await connection();
-  const { data, error } = await status({ client: klienServer(), cache: 'no-store' });
-  return <StatusSistem awal={data} galatAwal={data ? undefined : pesanGalat(error)} />;
-}
-
-function Memuat() {
-  return (
-    <div role="status" className="h-52 animate-pulse rounded-xl border border-garis bg-kertas">
-      <span className="sr-only">Memuat status sistem</span>
+    <div className="max-w-xl py-6 sm:py-12">
+      <h1 className="font-extrabold text-3xl leading-tight sm:text-4xl">Lihat, klik, dan tanya kos Anda.</h1>
+      <p className="mt-4 text-lg text-redam">
+        Tom Kos membantu pemilik, penjaga, dan penghuni mengurus kos dari satu tempat.
+      </p>
+      <div className="mt-7 flex flex-wrap gap-3">
+        <Link href="/daftar" className={kelasTombol('utama')}>
+          Daftar sebagai owner
+        </Link>
+        <Link href="/masuk" className={kelasTombol()}>
+          Masuk
+        </Link>
+      </div>
+      <p className="mt-6 text-redam">
+        Penjaga dan penghuni bergabung lewat tautan atau kode QR dari pengelola kos.{' '}
+        <Link href="/status" className="font-semibold text-aksen underline">
+          Status sistem
+        </Link>
+      </p>
     </div>
   );
 }

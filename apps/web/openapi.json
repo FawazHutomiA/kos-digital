@@ -9,12 +9,930 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/api/v1/auth/daftar": {
+      "post": {
+        "summary": "Owner membuat akun beserta organisasinya, lalu langsung masuk.",
+        "operationId": "daftar",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IsianDaftar"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/keluar": {
+      "post": {
+        "operationId": "keluar",
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/masuk": {
+      "post": {
+        "operationId": "masuk",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IsianMasuk"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/sandi-baru": {
+      "post": {
+        "summary": "Memakai tautan kata sandi baru. Semua sesi lama berakhir.",
+        "operationId": "sandiBaru",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IsianSandiBaru"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/saya": {
+      "get": {
+        "operationId": "saya",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Saya"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/sesi": {
+      "get": {
+        "operationId": "daftarSesi",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SesiAktif"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/sesi/{sesi}": {
+      "delete": {
+        "operationId": "akhiriSesi",
+        "parameters": [
+          {
+            "name": "sesi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/hidup": {
       "get": {
         "summary": "Proses API hidup. Tidak menyentuh database.",
         "operationId": "hidup",
         "responses": {
           "204": {}
+        }
+      }
+    },
+    "/api/v1/organisasi": {
+      "post": {
+        "summary": "Pengguna yang sudah punya akun membuka organisasi baru sebagai owner.",
+        "operationId": "buatOrganisasi",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IsianNama"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dibuat"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisasi/{organisasi}/anggota": {
+      "get": {
+        "operationId": "daftarAnggota",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AnggotaOrganisasi"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisasi/{organisasi}/anggota/{anggota}": {
+      "put": {
+        "summary": "Atur properti tugas dan izin melihat nominal.",
+        "operationId": "aturAnggota",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "anggota",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IsianAnggota"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Cabut akses. Semua sesi orang itu langsung berakhir.",
+        "operationId": "cabutAnggota",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "anggota",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisasi/{organisasi}/anggota/{anggota}/tautan-sandi": {
+      "post": {
+        "summary": "Tautan kata sandi baru untuk anggota yang lupa. Berlaku satu hari.",
+        "operationId": "buatTautanSandi",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "anggota",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TautanBaru"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisasi/{organisasi}/properti": {
+      "get": {
+        "summary": "Owner melihat semua properti, peran lain hanya yang ditugaskan kepadanya.",
+        "operationId": "daftarProperti",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Properti"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "buatProperti",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IsianNama"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dibuat"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisasi/{organisasi}/riwayat": {
+      "get": {
+        "summary": "Seratus perubahan terakhir di organisasi ini.",
+        "operationId": "riwayat",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Catatan"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisasi/{organisasi}/undangan": {
+      "get": {
+        "operationId": "daftarUndangan",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Undangan"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "buatUndangan",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IsianUndangan"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UndanganBaru"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisasi/{organisasi}/undangan/{undangan}": {
+      "delete": {
+        "operationId": "batalkanUndangan",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "undangan",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -44,10 +962,241 @@
           }
         }
       }
+    },
+    "/api/v1/undangan/gabung": {
+      "post": {
+        "summary": "Bergabung memakai akun yang sedang masuk.",
+        "operationId": "gabung",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IsianToken"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/undangan/periksa": {
+      "post": {
+        "operationId": "periksaUndangan",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IsianToken"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiUndangan"
+                }
+              }
+            }
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/undangan/terima": {
+      "post": {
+        "summary": "Membuat akun baru dari undangan, lalu langsung masuk.",
+        "operationId": "terimaUndangan",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IsianTerima"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AnggotaOrganisasi": {
+        "type": "object",
+        "required": [
+          "id",
+          "nama",
+          "email",
+          "nomor_hp",
+          "peran",
+          "lihat_nominal",
+          "properti",
+          "saya"
+        ],
+        "properties": {
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lihat_nominal": {
+            "type": "boolean",
+            "description": "Penjaga boleh melihat nominal tagihan."
+          },
+          "nama": {
+            "type": "string"
+          },
+          "nomor_hp": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "peran": {
+            "$ref": "#/components/schemas/Peran"
+          },
+          "properti": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "ID properti yang ditugaskan. Kosong untuk owner, karena ia melihat semuanya."
+          },
+          "saya": {
+            "type": "boolean",
+            "description": "Akun yang sedang membuka daftar ini."
+          }
+        }
+      },
+      "Catatan": {
+        "type": "object",
+        "required": [
+          "id",
+          "pelaku",
+          "aksi",
+          "sasaran",
+          "waktu"
+        ],
+        "properties": {
+          "aksi": {
+            "type": "string",
+            "description": "Kode tetap, misalnya `akses_dicabut`."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pelaku": {
+            "type": "string"
+          },
+          "sasaran": {
+            "type": "string"
+          },
+          "waktu": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Dibuat": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "IsiGalat": {
         "type": "object",
         "required": [
@@ -58,9 +1207,169 @@
           "kode": {
             "$ref": "#/components/schemas/KodeGalat"
           },
+          "kolom": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Nama isian yang perlu diperbaiki, bila ada."
+          },
           "pesan": {
             "type": "string",
             "description": "Kalimat bahasa Indonesia yang aman ditampilkan ke pengguna."
+          }
+        }
+      },
+      "IsiUndangan": {
+        "type": "object",
+        "required": [
+          "organisasi",
+          "peran"
+        ],
+        "properties": {
+          "organisasi": {
+            "type": "string"
+          },
+          "peran": {
+            "$ref": "#/components/schemas/Peran"
+          }
+        }
+      },
+      "IsianAnggota": {
+        "type": "object",
+        "required": [
+          "properti",
+          "lihat_nominal"
+        ],
+        "properties": {
+          "lihat_nominal": {
+            "type": "boolean"
+          },
+          "properti": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "IsianDaftar": {
+        "type": "object",
+        "required": [
+          "nama",
+          "email",
+          "kata_sandi",
+          "organisasi"
+        ],
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "kata_sandi": {
+            "type": "string"
+          },
+          "nama": {
+            "type": "string"
+          },
+          "organisasi": {
+            "type": "string"
+          }
+        }
+      },
+      "IsianMasuk": {
+        "type": "object",
+        "required": [
+          "identitas",
+          "kata_sandi"
+        ],
+        "properties": {
+          "identitas": {
+            "type": "string",
+            "description": "Email atau nomor HP."
+          },
+          "kata_sandi": {
+            "type": "string"
+          }
+        }
+      },
+      "IsianNama": {
+        "type": "object",
+        "required": [
+          "nama"
+        ],
+        "properties": {
+          "nama": {
+            "type": "string"
+          }
+        }
+      },
+      "IsianSandiBaru": {
+        "type": "object",
+        "required": [
+          "token",
+          "kata_sandi"
+        ],
+        "properties": {
+          "kata_sandi": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          }
+        }
+      },
+      "IsianTerima": {
+        "type": "object",
+        "required": [
+          "token",
+          "nama",
+          "identitas",
+          "kata_sandi"
+        ],
+        "properties": {
+          "identitas": {
+            "type": "string",
+            "description": "Nomor HP atau email."
+          },
+          "kata_sandi": {
+            "type": "string"
+          },
+          "nama": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          }
+        }
+      },
+      "IsianToken": {
+        "type": "object",
+        "required": [
+          "token"
+        ],
+        "properties": {
+          "token": {
+            "type": "string"
+          }
+        }
+      },
+      "IsianUndangan": {
+        "type": "object",
+        "required": [
+          "peran",
+          "properti"
+        ],
+        "properties": {
+          "peran": {
+            "$ref": "#/components/schemas/Peran"
+          },
+          "properti": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         }
       },
@@ -69,7 +1378,14 @@
         "enum": [
           "tidak_ditemukan",
           "metode_salah",
-          "layanan_terganggu"
+          "layanan_terganggu",
+          "isian_salah",
+          "belum_masuk",
+          "masuk_gagal",
+          "tidak_diizinkan",
+          "bentrok",
+          "tautan_tidak_berlaku",
+          "terlalu_sering"
         ]
       },
       "KondisiLayanan": {
@@ -85,6 +1401,118 @@
         "enum": [
           "jadwal_harian"
         ]
+      },
+      "OrganisasiSaya": {
+        "type": "object",
+        "required": [
+          "id",
+          "nama",
+          "peran"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nama": {
+            "type": "string"
+          },
+          "peran": {
+            "$ref": "#/components/schemas/Peran"
+          }
+        }
+      },
+      "Peran": {
+        "type": "string",
+        "enum": [
+          "owner",
+          "penjaga",
+          "penghuni"
+        ]
+      },
+      "Properti": {
+        "type": "object",
+        "required": [
+          "id",
+          "nama"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nama": {
+            "type": "string"
+          }
+        }
+      },
+      "Saya": {
+        "type": "object",
+        "required": [
+          "id",
+          "nama",
+          "email",
+          "nomor_hp",
+          "organisasi"
+        ],
+        "properties": {
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nama": {
+            "type": "string"
+          },
+          "nomor_hp": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "organisasi": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrganisasiSaya"
+            }
+          }
+        }
+      },
+      "SesiAktif": {
+        "type": "object",
+        "required": [
+          "id",
+          "perangkat",
+          "ini",
+          "dibuat_pada",
+          "terakhir_dipakai"
+        ],
+        "properties": {
+          "dibuat_pada": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ini": {
+            "type": "boolean",
+            "description": "Sesi yang sedang dipakai untuk membuka halaman ini."
+          },
+          "perangkat": {
+            "type": "string"
+          },
+          "terakhir_dipakai": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
       },
       "Status": {
         "type": "object",
@@ -135,6 +1563,73 @@
             ],
             "format": "date-time",
             "description": "Kosong bila layanan belum pernah berjalan."
+          }
+        }
+      },
+      "TautanBaru": {
+        "type": "object",
+        "required": [
+          "token"
+        ],
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "Hanya ditampilkan sekali. Yang disimpan di database adalah hash-nya."
+          }
+        }
+      },
+      "Undangan": {
+        "type": "object",
+        "required": [
+          "id",
+          "peran",
+          "pengundang",
+          "properti",
+          "kedaluwarsa"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kedaluwarsa": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "pengundang": {
+            "type": "string"
+          },
+          "peran": {
+            "$ref": "#/components/schemas/Peran"
+          },
+          "properti": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Nama properti tugasnya nanti."
+          }
+        }
+      },
+      "UndanganBaru": {
+        "type": "object",
+        "required": [
+          "id",
+          "token",
+          "kedaluwarsa"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kedaluwarsa": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "token": {
+            "type": "string",
+            "description": "Hanya ditampilkan sekali. Yang disimpan di database adalah hash-nya."
           }
         }
       }

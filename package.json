@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "db:migrasi": "node scripts/migrasi.mjs",
+    "akun:tautan-sandi": "node scripts/tautan-sandi.mjs",
     "api:klien": "node scripts/klien-api.mjs",
     "periksa": "node scripts/periksa.mjs"
   },

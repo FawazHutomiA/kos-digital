@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { HidupData, HidupResponses, StatusData, StatusErrors, StatusResponses } from './types.gen';
+import type { AkhiriSesiData, AkhiriSesiErrors, AkhiriSesiResponses, AturAnggotaData, AturAnggotaErrors, AturAnggotaResponses, BatalkanUndanganData, BatalkanUndanganErrors, BatalkanUndanganResponses, BuatOrganisasiData, BuatOrganisasiErrors, BuatOrganisasiResponses, BuatPropertiData, BuatPropertiErrors, BuatPropertiResponses, BuatTautanSandiData, BuatTautanSandiErrors, BuatTautanSandiResponses, BuatUndanganData, BuatUndanganErrors, BuatUndanganResponses, CabutAnggotaData, CabutAnggotaErrors, CabutAnggotaResponses, DaftarAnggotaData, DaftarAnggotaErrors, DaftarAnggotaResponses, DaftarData, DaftarErrors, DaftarPropertiData, DaftarPropertiErrors, DaftarPropertiResponses, DaftarResponses, DaftarSesiData, DaftarSesiErrors, DaftarSesiResponses, DaftarUndanganData, DaftarUndanganErrors, DaftarUndanganResponses, GabungData, GabungErrors, GabungResponses, HidupData, HidupResponses, KeluarData, KeluarErrors, KeluarResponses, MasukData, MasukErrors, MasukResponses, PeriksaUndanganData, PeriksaUndanganErrors, PeriksaUndanganResponses, RiwayatData, RiwayatErrors, RiwayatResponses, SandiBaruData, SandiBaruErrors, SandiBaruResponses, SayaData, SayaErrors, SayaResponses, StatusData, StatusErrors, StatusResponses, TerimaUndanganData, TerimaUndanganErrors, TerimaUndanganResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -19,11 +19,153 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
 };
 
 /**
+ * Owner membuat akun beserta organisasinya, lalu langsung masuk.
+ */
+export const daftar = <ThrowOnError extends boolean = false>(options: Options<DaftarData, ThrowOnError>): RequestResult<DaftarResponses, DaftarErrors, ThrowOnError> => (options.client ?? client).post<DaftarResponses, DaftarErrors, ThrowOnError>({
+    url: '/api/v1/auth/daftar',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const keluar = <ThrowOnError extends boolean = false>(options?: Options<KeluarData, ThrowOnError>): RequestResult<KeluarResponses, KeluarErrors, ThrowOnError> => (options?.client ?? client).post<KeluarResponses, KeluarErrors, ThrowOnError>({ url: '/api/v1/auth/keluar', ...options });
+
+export const masuk = <ThrowOnError extends boolean = false>(options: Options<MasukData, ThrowOnError>): RequestResult<MasukResponses, MasukErrors, ThrowOnError> => (options.client ?? client).post<MasukResponses, MasukErrors, ThrowOnError>({
+    url: '/api/v1/auth/masuk',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Memakai tautan kata sandi baru. Semua sesi lama berakhir.
+ */
+export const sandiBaru = <ThrowOnError extends boolean = false>(options: Options<SandiBaruData, ThrowOnError>): RequestResult<SandiBaruResponses, SandiBaruErrors, ThrowOnError> => (options.client ?? client).post<SandiBaruResponses, SandiBaruErrors, ThrowOnError>({
+    url: '/api/v1/auth/sandi-baru',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const saya = <ThrowOnError extends boolean = false>(options?: Options<SayaData, ThrowOnError>): RequestResult<SayaResponses, SayaErrors, ThrowOnError> => (options?.client ?? client).get<SayaResponses, SayaErrors, ThrowOnError>({ url: '/api/v1/auth/saya', ...options });
+
+export const daftarSesi = <ThrowOnError extends boolean = false>(options?: Options<DaftarSesiData, ThrowOnError>): RequestResult<DaftarSesiResponses, DaftarSesiErrors, ThrowOnError> => (options?.client ?? client).get<DaftarSesiResponses, DaftarSesiErrors, ThrowOnError>({ url: '/api/v1/auth/sesi', ...options });
+
+export const akhiriSesi = <ThrowOnError extends boolean = false>(options: Options<AkhiriSesiData, ThrowOnError>): RequestResult<AkhiriSesiResponses, AkhiriSesiErrors, ThrowOnError> => (options.client ?? client).delete<AkhiriSesiResponses, AkhiriSesiErrors, ThrowOnError>({ url: '/api/v1/auth/sesi/{sesi}', ...options });
+
+/**
  * Proses API hidup. Tidak menyentuh database.
  */
 export const hidup = <ThrowOnError extends boolean = false>(options?: Options<HidupData, ThrowOnError>): RequestResult<HidupResponses, unknown, ThrowOnError> => (options?.client ?? client).get<HidupResponses, unknown, ThrowOnError>({ url: '/api/v1/hidup', ...options });
 
 /**
+ * Pengguna yang sudah punya akun membuka organisasi baru sebagai owner.
+ */
+export const buatOrganisasi = <ThrowOnError extends boolean = false>(options: Options<BuatOrganisasiData, ThrowOnError>): RequestResult<BuatOrganisasiResponses, BuatOrganisasiErrors, ThrowOnError> => (options.client ?? client).post<BuatOrganisasiResponses, BuatOrganisasiErrors, ThrowOnError>({
+    url: '/api/v1/organisasi',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const daftarAnggota = <ThrowOnError extends boolean = false>(options: Options<DaftarAnggotaData, ThrowOnError>): RequestResult<DaftarAnggotaResponses, DaftarAnggotaErrors, ThrowOnError> => (options.client ?? client).get<DaftarAnggotaResponses, DaftarAnggotaErrors, ThrowOnError>({ url: '/api/v1/organisasi/{organisasi}/anggota', ...options });
+
+/**
+ * Cabut akses. Semua sesi orang itu langsung berakhir.
+ */
+export const cabutAnggota = <ThrowOnError extends boolean = false>(options: Options<CabutAnggotaData, ThrowOnError>): RequestResult<CabutAnggotaResponses, CabutAnggotaErrors, ThrowOnError> => (options.client ?? client).delete<CabutAnggotaResponses, CabutAnggotaErrors, ThrowOnError>({ url: '/api/v1/organisasi/{organisasi}/anggota/{anggota}', ...options });
+
+/**
+ * Atur properti tugas dan izin melihat nominal.
+ */
+export const aturAnggota = <ThrowOnError extends boolean = false>(options: Options<AturAnggotaData, ThrowOnError>): RequestResult<AturAnggotaResponses, AturAnggotaErrors, ThrowOnError> => (options.client ?? client).put<AturAnggotaResponses, AturAnggotaErrors, ThrowOnError>({
+    url: '/api/v1/organisasi/{organisasi}/anggota/{anggota}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Tautan kata sandi baru untuk anggota yang lupa. Berlaku satu hari.
+ */
+export const buatTautanSandi = <ThrowOnError extends boolean = false>(options: Options<BuatTautanSandiData, ThrowOnError>): RequestResult<BuatTautanSandiResponses, BuatTautanSandiErrors, ThrowOnError> => (options.client ?? client).post<BuatTautanSandiResponses, BuatTautanSandiErrors, ThrowOnError>({ url: '/api/v1/organisasi/{organisasi}/anggota/{anggota}/tautan-sandi', ...options });
+
+/**
+ * Owner melihat semua properti, peran lain hanya yang ditugaskan kepadanya.
+ */
+export const daftarProperti = <ThrowOnError extends boolean = false>(options: Options<DaftarPropertiData, ThrowOnError>): RequestResult<DaftarPropertiResponses, DaftarPropertiErrors, ThrowOnError> => (options.client ?? client).get<DaftarPropertiResponses, DaftarPropertiErrors, ThrowOnError>({ url: '/api/v1/organisasi/{organisasi}/properti', ...options });
+
+export const buatProperti = <ThrowOnError extends boolean = false>(options: Options<BuatPropertiData, ThrowOnError>): RequestResult<BuatPropertiResponses, BuatPropertiErrors, ThrowOnError> => (options.client ?? client).post<BuatPropertiResponses, BuatPropertiErrors, ThrowOnError>({
+    url: '/api/v1/organisasi/{organisasi}/properti',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Seratus perubahan terakhir di organisasi ini.
+ */
+export const riwayat = <ThrowOnError extends boolean = false>(options: Options<RiwayatData, ThrowOnError>): RequestResult<RiwayatResponses, RiwayatErrors, ThrowOnError> => (options.client ?? client).get<RiwayatResponses, RiwayatErrors, ThrowOnError>({ url: '/api/v1/organisasi/{organisasi}/riwayat', ...options });
+
+export const daftarUndangan = <ThrowOnError extends boolean = false>(options: Options<DaftarUndanganData, ThrowOnError>): RequestResult<DaftarUndanganResponses, DaftarUndanganErrors, ThrowOnError> => (options.client ?? client).get<DaftarUndanganResponses, DaftarUndanganErrors, ThrowOnError>({ url: '/api/v1/organisasi/{organisasi}/undangan', ...options });
+
+export const buatUndangan = <ThrowOnError extends boolean = false>(options: Options<BuatUndanganData, ThrowOnError>): RequestResult<BuatUndanganResponses, BuatUndanganErrors, ThrowOnError> => (options.client ?? client).post<BuatUndanganResponses, BuatUndanganErrors, ThrowOnError>({
+    url: '/api/v1/organisasi/{organisasi}/undangan',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const batalkanUndangan = <ThrowOnError extends boolean = false>(options: Options<BatalkanUndanganData, ThrowOnError>): RequestResult<BatalkanUndanganResponses, BatalkanUndanganErrors, ThrowOnError> => (options.client ?? client).delete<BatalkanUndanganResponses, BatalkanUndanganErrors, ThrowOnError>({ url: '/api/v1/organisasi/{organisasi}/undangan/{undangan}', ...options });
+
+/**
  * Kondisi seluruh sistem, dibaca langsung dari database.
  */
 export const status = <ThrowOnError extends boolean = false>(options?: Options<StatusData, ThrowOnError>): RequestResult<StatusResponses, StatusErrors, ThrowOnError> => (options?.client ?? client).get<StatusResponses, StatusErrors, ThrowOnError>({ url: '/api/v1/status', ...options });
+
+/**
+ * Bergabung memakai akun yang sedang masuk.
+ */
+export const gabung = <ThrowOnError extends boolean = false>(options: Options<GabungData, ThrowOnError>): RequestResult<GabungResponses, GabungErrors, ThrowOnError> => (options.client ?? client).post<GabungResponses, GabungErrors, ThrowOnError>({
+    url: '/api/v1/undangan/gabung',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const periksaUndangan = <ThrowOnError extends boolean = false>(options: Options<PeriksaUndanganData, ThrowOnError>): RequestResult<PeriksaUndanganResponses, PeriksaUndanganErrors, ThrowOnError> => (options.client ?? client).post<PeriksaUndanganResponses, PeriksaUndanganErrors, ThrowOnError>({
+    url: '/api/v1/undangan/periksa',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Membuat akun baru dari undangan, lalu langsung masuk.
+ */
+export const terimaUndangan = <ThrowOnError extends boolean = false>(options: Options<TerimaUndanganData, ThrowOnError>): RequestResult<TerimaUndanganResponses, TerimaUndanganErrors, ThrowOnError> => (options.client ?? client).post<TerimaUndanganResponses, TerimaUndanganErrors, ThrowOnError>({
+    url: '/api/v1/undangan/terima',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});

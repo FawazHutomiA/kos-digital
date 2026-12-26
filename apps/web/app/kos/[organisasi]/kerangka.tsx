@@ -1,0 +1,71 @@
+'use client';
+
+import Link from 'next/link';
+import { useParams, usePathname } from 'next/navigation';
+import { createContext, use } from 'react';
+import { Kosong } from '@/komponen/pesan';
+import { Terlindung } from '@/komponen/terlindung';
+import type { OrganisasiSaya, Peran } from '@/lib/api';
+import { NAMA_PERAN } from '@/lib/saya';
+
+const Kos = createContext<OrganisasiSaya | null>(null);
+
+/** Kos yang sedang dibuka beserta peran pengguna di dalamnya. */
+export function useKos(): OrganisasiSaya {
+  const kos = use(Kos);
+  if (!kos) throw new Error('useKos dipakai di luar halaman kos');
+  return kos;
+}
+
+const MENU: { teks: string; path: string; peran: Peran[] }[] = [
+  { teks: 'Properti', path: '', peran: ['owner', 'penjaga', 'penghuni'] },
+  { teks: 'Anggota', path: '/anggota', peran: ['owner'] },
+  { teks: 'Undangan', path: '/undangan', peran: ['owner', 'penjaga'] },
+  { teks: 'Riwayat', path: '/riwayat', peran: ['owner'] },
+];
+
+export function KerangkaKos({ children }: { children: React.ReactNode }) {
+  const { organisasi } = useParams<{ organisasi: string }>();
+  const path = usePathname();
+  return (
+    <Terlindung>
+      {(saya) => {
+        const kos = saya.organisasi.find((o) => o.id === organisasi);
+        const tujuan = path.slice(`/kos/${organisasi}`.length);
+        const menu = MENU.filter((m) => kos && m.peran.includes(kos.peran));
+        if (!kos || !menu.some((m) => m.path === tujuan)) {
+          return (
+            <Kosong judul="Halaman tidak ditemukan">
+              Kos ini tidak ada, atau Anda tidak punya akses ke halaman ini.{' '}
+              <Link href="/kos" className="font-semibold text-aksen underline">
+                Buka kos saya
+              </Link>
+            </Kosong>
+          );
+        }
+        return (
+          <Kos value={kos}>
+            <p className="text-redam">{NAMA_PERAN[kos.peran]}</p>
+            <h1 className="font-bold text-2xl">{kos.nama}</h1>
+            <nav aria-label="Kos" className="-mx-5 mt-4 mb-6 overflow-x-auto border-garis border-b px-5">
+              <ul className="flex gap-6 font-semibold">
+                {menu.map((m) => (
+                  <li key={m.path}>
+                    <Link
+                      href={`/kos/${kos.id}${m.path}`}
+                      aria-current={m.path === tujuan ? 'page' : undefined}
+                      className="block border-transparent border-b-3 py-3 text-redam hover:text-tinta aria-[current=page]:border-aksen aria-[current=page]:text-tinta"
+                    >
+                      {m.teks}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+            {children}
+          </Kos>
+        );
+      }}
+    </Terlindung>
+  );
+}

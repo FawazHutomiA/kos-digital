@@ -8,7 +8,7 @@ test('status dibaca dari PostgreSQL lewat API', async ({ page, request }) => {
     headers: { authorization: `Bearer ${process.env.CRON_SECRET}` },
   });
   expect(jadwal.status()).toBe(204);
-  await page.goto('/');
+  await page.goto('/status');
   await expect(page.getByText(/^PostgreSQL \d+/)).toBeVisible();
   await expect(page.getByText('Berjalan', { exact: true })).toBeVisible();
   expect(await tidakMelebar(page)).toBe(true);
@@ -16,7 +16,7 @@ test('status dibaca dari PostgreSQL lewat API', async ({ page, request }) => {
 
 test('saat API terganggu, data lama tetap ada dan bisa dicoba lagi', async ({ page }) => {
   await page.clock.install();
-  await page.goto('/');
+  await page.goto('/status');
   await expect(page.getByText(/^PostgreSQL \d+/)).toBeVisible();
 
   const pesan = 'Layanan sedang terganggu. Coba lagi sebentar lagi.';

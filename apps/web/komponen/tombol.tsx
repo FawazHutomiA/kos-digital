@@ -1,10 +1,13 @@
 import type { ComponentProps } from 'react';
 
 const RAGAM = {
-  utama: 'border-aksen bg-aksen text-white enabled:hover:bg-aksen-tua',
-  biasa: 'border-garis bg-kertas text-tinta enabled:hover:border-redam',
-  bahaya: 'border-menunggak bg-kertas text-menunggak enabled:hover:bg-menunggak-muda',
+  utama: 'border-aksen bg-aksen text-white not-disabled:hover:bg-aksen-tua',
+  biasa: 'border-garis bg-kertas text-tinta not-disabled:hover:border-redam',
+  bahaya: 'border-menunggak bg-kertas text-menunggak not-disabled:hover:bg-menunggak-muda',
 };
+
+export const kelasTombol = (ragam: keyof typeof RAGAM = 'biasa') =>
+  `inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-4 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-55 ${RAGAM[ragam]}`;
 
 type Props = ComponentProps<'button'> & { ragam?: keyof typeof RAGAM; sibuk?: boolean };
 
@@ -16,7 +19,7 @@ export function Tombol({ ragam = 'biasa', sibuk = false, disabled, className = '
       {...sisa}
       disabled={disabled || sibuk}
       aria-busy={sibuk || undefined}
-      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-4 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-55 ${RAGAM[ragam]} ${className}`}
+      className={`${kelasTombol(ragam)} ${className}`}
     >
       {sibuk && (
         <span
