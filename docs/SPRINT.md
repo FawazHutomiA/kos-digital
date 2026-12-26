@@ -161,7 +161,7 @@ Pasangan dari [KONSEP.md](KONSEP.md). Versi 1, 26 Desember 2026.
 - Tagihan kontrak tanggal 31 benar melewati Februari
 - Cadangan database berhasil dipulihkan ke server kosong
 
-**Status:** dirilis 26 Desember 2026. Keputusannya ada di [catatan 0008](keputusan/0008-tagihan-dan-pembayaran.md). Pemulihan cadangan sudah lolos uji dengan data uji. Pencadangan dan pemulihan data production belum dibuktikan.
+**Status:** dirilis 26 Desember 2026. Keputusannya ada di [catatan 0008](keputusan/0008-tagihan-dan-pembayaran.md). Pemulihan cadangan sudah lolos uji dengan data uji. Pencadangan production pertama berhasil 26 Desember 2026. Pemulihannya dari cadangan production belum dibuktikan.
 
 ## Sprint 6: Keluhan, perawatan, dan pengeluaran
 
@@ -181,7 +181,7 @@ Pasangan dari [KONSEP.md](KONSEP.md). Versi 1, 26 Desember 2026.
 - Saran ganti muncul tepat pada batas rumusnya
 - File yang bukan gambar atau PDF ditolak, dan foto tidak bisa dibuka tanpa hak akses
 
-**Status:** siap dirilis 26 Desember 2026. Keputusannya ada di [catatan 0009](keputusan/0009-keluhan-dan-pengeluaran.md).
+**Status:** dirilis 26 Desember 2026. Unggah foto dan nota di production belum dibuktikan. Keputusannya ada di [catatan 0009](keputusan/0009-keluhan-dan-pengeluaran.md).
 
 Prototipe bisa dipensiunkan setelah sprint ini.
 
