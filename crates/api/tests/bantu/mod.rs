@@ -1,11 +1,14 @@
 #![allow(dead_code)]
 
+use std::path::PathBuf;
+
 use axum::{
     Router,
     body::{Body, to_bytes},
     http::{Request, StatusCode, header::SET_COOKIE},
 };
 use kos_api::{Aplikasi, aplikasi};
+use kos_berkas::Gudang;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use tower::ServiceExt;
@@ -15,8 +18,20 @@ pub const SANDI: &str = "rahasia-untuk-uji";
 
 pub struct Uji {
     pub pool: PgPool,
+    /// Tempat bukti transfer selama uji. Folder sementara yang dihapus di akhir.
+    pub gudang: Gudang,
+    folder: PathBuf,
     app: Router,
 }
+
+impl Drop for Uji {
+    fn drop(&mut self) {
+        std::fs::remove_dir_all(&self.folder).ok();
+    }
+}
+
+/// Berkas PNG terkecil yang lolos pemeriksaan jenis.
+pub const PNG: &[u8] = b"\x89PNG\r\n\x1a\nuji";
 
 #[derive(Debug)]
 pub struct Jawaban {
@@ -42,11 +57,20 @@ impl Jawaban {
 
 impl Uji {
     pub fn baru(pool: PgPool) -> Self {
+        let folder = std::env::temp_dir().join(format!("kos-uji-{}", Uuid::new_v4()));
+        let gudang = Gudang::Folder(folder.clone());
         let app = aplikasi(Aplikasi {
             pool: pool.clone(),
+            gudang: gudang.clone(),
+            database: None,
             rahasia_cron: None,
         });
-        Self { pool, app }
+        Self {
+            pool,
+            gudang,
+            folder,
+            app,
+        }
     }
 
     /// `sesi` berisi pasangan nama dan isi cookie, atau kosong bila belum masuk.
@@ -88,12 +112,47 @@ impl Uji {
             c.split(';').next().expect("isi cookie").to_owned()
         });
         let kode = respons.status();
-        let isi = to_bytes(respons.into_body(), 1_000_000).await.expect("isi");
+        let isi = to_bytes(respons.into_body(), 5_000_000).await.expect("isi");
         Jawaban {
             kode,
             isi: serde_json::from_slice(&isi).unwrap_or(Value::Null),
             cookie,
         }
+    }
+
+    /// Unggah berkas apa adanya.
+    pub async fn unggah(&self, sesi: &str, path: &str, isi: &[u8]) -> Jawaban {
+        let permintaan = Request::post(format!("/api/v1{path}"))
+            .header("content-type", "application/octet-stream")
+            .header("cookie", sesi)
+            .body(Body::from(isi.to_vec()))
+            .expect("permintaan sah");
+        let respons = self.app.clone().oneshot(permintaan).await.expect("router");
+        let kode = respons.status();
+        let isi = to_bytes(respons.into_body(), 5_000_000).await.expect("isi");
+        Jawaban {
+            kode,
+            isi: serde_json::from_slice(&isi).unwrap_or(Value::Null),
+            cookie: None,
+        }
+    }
+
+    /// Kode, jenis, dan isi sebuah berkas.
+    pub async fn unduh(&self, sesi: &str, path: &str) -> (u16, String, Vec<u8>) {
+        let permintaan = Request::get(format!("/api/v1{path}"))
+            .header("cookie", sesi)
+            .body(Body::empty())
+            .expect("permintaan sah");
+        let respons = self.app.clone().oneshot(permintaan).await.expect("router");
+        let header = respons.headers();
+        assert_eq!(header["cache-control"], "no-store");
+        let jenis = header["content-type"].to_str().expect("teks").to_owned();
+        let kode = respons.status().as_u16();
+        if kode == 200 {
+            assert_eq!(header["x-content-type-options"], "nosniff");
+        }
+        let isi = to_bytes(respons.into_body(), 5_000_000).await.expect("isi");
+        (kode, jenis, isi.to_vec())
     }
 
     pub async fn get(&self, sesi: &str, path: &str) -> Jawaban {

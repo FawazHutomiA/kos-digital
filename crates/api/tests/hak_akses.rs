@@ -2,10 +2,13 @@
 //! peran yang salah. Daftar rutenya dibaca dari spesifikasi API, jadi rute baru
 //! yang belum tercantum di sini menggagalkan uji.
 
+// Satu isian untuk semua rute membuat `json!` sangat dalam.
+#![recursion_limit = "256"]
+
 mod bantu;
 
-use bantu::Uji;
-use kos_db::MIGRASI;
+use bantu::{PNG, Uji};
+use kos_db::{MIGRASI, tagihan::letak_berkas};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -73,6 +76,50 @@ const ORGANISASI: &[(&str, &[&str])] = &[
         "POST /organisasi/{organisasi}/penghuni/{penghuni}/undangan",
         OP,
     ),
+    ("GET /organisasi/{organisasi}/tagihan", SEMUA),
+    (
+        "GET /organisasi/{organisasi}/kontrak/{kontrak}/tagihan",
+        SEMUA,
+    ),
+    ("GET /organisasi/{organisasi}/pembayaran", OP),
+    (
+        "POST /organisasi/{organisasi}/kontrak/{kontrak}/pembayaran",
+        SEMUA,
+    ),
+    (
+        "POST /organisasi/{organisasi}/kontrak/{kontrak}/berkas",
+        &["owner", "penghuni"],
+    ),
+    (
+        "POST /organisasi/{organisasi}/pembayaran/{pembayaran}/sahkan",
+        O,
+    ),
+    // Tiga berikut ini boleh bagi penjaga karena ia sendiri yang mencatatnya.
+    // Yang dicatat orang lain diuji di `tagihan.rs`.
+    (
+        "POST /organisasi/{organisasi}/pembayaran/{pembayaran}/batalkan",
+        SEMUA,
+    ),
+    (
+        "GET /organisasi/{organisasi}/pembayaran/{pembayaran}/kuitansi",
+        SEMUA,
+    ),
+    (
+        "GET /organisasi/{organisasi}/pembayaran/{pembayaran}/bukti",
+        SEMUA,
+    ),
+    (
+        "POST /organisasi/{organisasi}/tagihan/{tagihan}/batalkan",
+        O,
+    ),
+    (
+        "POST /organisasi/{organisasi}/tagihan/{tagihan}/hapus-denda",
+        O,
+    ),
+    (
+        "PUT /organisasi/{organisasi}/properti/{properti}/aturan-tagihan",
+        O,
+    ),
     ("GET /organisasi/{organisasi}/anggota", O),
     ("PUT /organisasi/{organisasi}/anggota/{anggota}", O),
     ("DELETE /organisasi/{organisasi}/anggota/{anggota}", O),
@@ -123,12 +170,14 @@ struct Sasaran {
     tipe: Uuid,
     kosong: Uuid,
     barang: Uuid,
+    berkas: Uuid,
     tanggal: Value,
 }
 
 impl Sasaran {
     /// Sasaran baru untuk setiap percobaan, karena sebagian rute menghapusnya.
-    async fn siapkan(&mut self, pool: &PgPool, rute: &str) -> (String, String, Vec<Uuid>) {
+    async fn siapkan(&mut self, u: &Uji, rute: &str) -> (String, String, Vec<Uuid>) {
+        let pool = &u.pool;
         let (anggota, undangan): (Uuid, Uuid) = sqlx::query_as(
             "WITH p AS (
                  INSERT INTO pengguna (nama, email, kata_sandi)
@@ -177,7 +226,7 @@ impl Sasaran {
         .expect("sasaran bangunan");
         // Undangan hanya untuk penghuni yang belum punya akun.
         let akun = (!rute.ends_with("{penghuni}/undangan")).then_some(self.penghuni);
-        let status = if rute.ends_with("/setujui") || rute.ends_with("/batalkan") {
+        let status = if rute.ends_with("/setujui") || rute.ends_with("{kontrak}/batalkan") {
             "usulan"
         } else {
             "aktif"
@@ -203,6 +252,40 @@ impl Sasaran {
         .fetch_one(pool)
         .await
         .expect("sasaran kontrak");
+        // Satu ajuan dengan bukti, dan satu berkas yang belum dipakai.
+        let sah = rute.ends_with("/kuitansi");
+        let (tagihan, pembayaran, bukti, bebas): (Uuid, Uuid, Uuid, Uuid) = sqlx::query_as(
+            "WITH t AS (
+                 INSERT INTO tagihan (organisasi_id, kontrak_id, jenis, dari, sampai, jumlah,
+                                      tenggang_hari, denda_per_hari, denda_maks)
+                 VALUES ($1, $2, 'sewa', '2025-01-01', '2025-02-01', 1000000, 3, 10000, 150000)
+                 RETURNING id
+             ), b AS (
+                 INSERT INTO berkas (organisasi_id, kontrak_id, jenis, ukuran, pengunggah_id)
+                 SELECT $1, $2, 'image/png', 1, $3 FROM generate_series(1, 2) RETURNING id
+             ), pakai AS (SELECT min(id::text)::uuid AS id, max(id::text)::uuid AS bebas FROM b
+             ), p AS (
+                 INSERT INTO pembayaran (organisasi_id, kontrak_id, kunci, jumlah, tanggal, metode,
+                                         status, berkas_id, dicatat_oleh, diputus_oleh, diputus_pada, nomor_kuitansi)
+                 SELECT $1, $2, gen_random_uuid(), 1000, '2025-01-01', 'transfer',
+                        CASE WHEN $4 THEN 'sah' ELSE 'menunggu' END::status_pembayaran, id, $3,
+                        CASE WHEN $4 THEN $3 END, CASE WHEN $4 THEN now() END,
+                        CASE WHEN $4 THEN (random() * 1e9)::bigint END
+                 FROM pakai RETURNING id
+             )
+             SELECT t.id, p.id, pakai.id, pakai.bebas FROM t, p, pakai",
+        )
+        .bind(self.organisasi)
+        .bind(kontrak)
+        .bind(self.pembuat)
+        .bind(sah)
+        .fetch_one(pool)
+        .await
+        .expect("sasaran pembayaran");
+        let letak = letak_berkas(self.organisasi, bukti);
+        let simpan = u.gudang.simpan(&letak, "image/png", PNG.to_vec());
+        simpan.await.expect("bukti tersimpan");
+        self.berkas = bebas;
         self.tipe = tipe;
         self.kosong = kosong;
         self.barang = barang;
@@ -227,6 +310,8 @@ impl Sasaran {
             .replace("{kamar}", &kamar_dituju.to_string())
             .replace("{kontrak}", &kontrak.to_string())
             .replace("{penghuni}", &penghuni.to_string())
+            .replace("{tagihan}", &tagihan.to_string())
+            .replace("{pembayaran}", &pembayaran.to_string())
             .replace("{barang}", &barang.to_string());
         (
             metode.to_owned(),
@@ -241,12 +326,14 @@ impl Sasaran {
                 barang,
                 kontrak,
                 penghuni,
+                tagihan,
+                pembayaran,
             ],
         )
     }
 
     /// Memenuhi isian semua rute sekaligus. Kolom yang tidak dikenal diabaikan API.
-    fn isian(&self) -> Value {
+    fn isian(&self, peran: &str) -> Value {
         let acak = Uuid::new_v4().to_string();
         json!({
             "nama": acak,
@@ -283,6 +370,14 @@ impl Sasaran {
             "alasan": "Uji",
             "pemeriksaan": [{"barang": self.barang, "kondisi": "baik", "biaya": 0}],
             "potongan": [],
+            "kunci": Uuid::new_v4(),
+            "jumlah": 1000,
+            "metode": if peran == "penghuni" { "transfer" } else { "tunai" },
+            "berkas": (peran == "penghuni").then_some(self.berkas),
+            "tenggang_hari": 3,
+            "denda_per_hari": 10_000,
+            "denda_maks": 150_000,
+            "cara_bayar": "",
         })
     }
 }
@@ -321,12 +416,13 @@ async fn rute_menolak_yang_tidak_berhak(pool: PgPool) {
             tipe: Uuid::nil(),
             kosong: Uuid::nil(),
             barang: Uuid::nil(),
+            berkas: Uuid::nil(),
             tanggal: Value::Null,
         };
         let ke =
             |path: &str, organisasi: Uuid| path.replace("{organisasi}", &organisasi.to_string());
-        let (metode, path, id_a) = milik_a.siapkan(&u.pool, rute).await;
-        let isi = milik_a.isian();
+        let (metode, path, id_a) = milik_a.siapkan(&u, rute).await;
+        let isi = milik_a.isian("owner");
 
         let tanpa = u.kirim("", &metode, &ke(&path, a), isi.clone()).await;
         assert_eq!(tanpa.kode, 401, "{rute} tanpa masuk");
@@ -341,6 +437,8 @@ async fn rute_menolak_yang_tidak_berhak(pool: PgPool) {
         let menyebut_id_a = !path.ends_with("/anggota")
             && !path.ends_with("/riwayat")
             && !path.ends_with("/properti")
+            && *rute != "GET /organisasi/{organisasi}/tagihan"
+            && *rute != "GET /organisasi/{organisasi}/pembayaran"
             && *rute != "GET /organisasi/{organisasi}/kontrak"
             && *rute != "GET /organisasi/{organisasi}/undangan";
         if menyebut_id_a {
@@ -354,8 +452,13 @@ async fn rute_menolak_yang_tidak_berhak(pool: PgPool) {
         for (peran, sesi) in &sesi {
             // Penjaga hanya boleh membatalkan undangan buatannya sendiri.
             milik_a.pembuat = pengguna(&u, sesi).await;
-            let (metode, path, _) = milik_a.siapkan(&u.pool, rute).await;
-            let jawaban = u.kirim(sesi, &metode, &ke(&path, a), milik_a.isian()).await;
+            let (metode, path, _) = milik_a.siapkan(&u, rute).await;
+            let jawaban = if rute.ends_with("/berkas") {
+                u.unggah(sesi, &ke(&path, a), PNG).await
+            } else {
+                u.kirim(sesi, &metode, &ke(&path, a), milik_a.isian(peran))
+                    .await
+            };
             if boleh.contains(peran) {
                 assert!(
                     jawaban.kode.is_success(),

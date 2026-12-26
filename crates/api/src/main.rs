@@ -1,5 +1,6 @@
 use anyhow::{Context, bail};
 use kos_api::{Aplikasi, aplikasi, openapi, rahasia};
+use kos_berkas::Gudang;
 use kos_domain::akun::Identitas;
 use sqlx::PgPool;
 use tokio::net::TcpListener;
@@ -16,13 +17,14 @@ async fn main() -> anyhow::Result<()> {
             }
             Ok(())
         }
+        Some("pulihkan") => pulihkan().await,
         Some("tautan-sandi") => tautan_sandi().await,
         Some("openapi") => {
             println!("{}", openapi().to_pretty_json()?);
             Ok(())
         }
         Some(lain) => bail!(
-            "perintah tidak dikenal: {lain}. Pilihan: jalan, migrasi, migrasi-tertunda, tautan-sandi, openapi"
+            "perintah tidak dikenal: {lain}. Pilihan: jalan, migrasi, migrasi-tertunda, pulihkan, tautan-sandi, openapi"
         ),
     }
 }
@@ -41,6 +43,17 @@ async fn migrasi() -> anyhow::Result<()> {
     kos_db::MIGRASI.run(&pool).await?;
     kos_worker::siapkan_antrean(&pool).await?;
     println!("Migrasi database selesai.");
+    Ok(())
+}
+
+/// Pulihkan berkas cadangan ke database kosong di `DATABASE_URL_TUJUAN`.
+/// Database yang sedang dipakai aplikasi tidak pernah menjadi tujuannya.
+async fn pulihkan() -> anyhow::Result<()> {
+    let berkas = std::env::args()
+        .nth(2)
+        .context("sebutkan berkas cadangannya")?;
+    kos_worker::pulihkan(berkas.as_ref(), &env("DATABASE_URL_TUJUAN")?).await?;
+    println!("Cadangan selesai dipulihkan.");
     Ok(())
 }
 
@@ -63,11 +76,21 @@ async fn jalan() -> anyhow::Result<()> {
             EnvFilter::try_from_default_env().unwrap_or_else(|_| "info,sqlx=warn".into()),
         )
         .init();
-    let pool = kos_db::sambung(&env("DATABASE_URL")?)?;
+    let database = env("DATABASE_URL")?;
+    let pool = kos_db::sambung(&database)?;
+    let gudang = Gudang::dari_lingkungan().unwrap_or_else(|sebab| {
+        tracing::error!(%sebab, "penyimpanan berkas tidak bisa dipakai");
+        Gudang::Mati
+    });
+    if !gudang.aktif() {
+        tracing::warn!("penyimpanan berkas mati: bukti transfer dan cadangan tidak tersedia");
+    }
     let pendengar = TcpListener::bind(env("ALAMAT_API")?).await?;
     tracing::info!(alamat = %pendengar.local_addr()?, "API siap");
     let aplikasi = aplikasi(Aplikasi {
         pool: pool.clone(),
+        gudang,
+        database: Some(database.into()),
         rahasia_cron: env("CRON_SECRET")
             .ok()
             .filter(|r| r.len() >= 16)

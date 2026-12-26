@@ -64,7 +64,16 @@ pub struct Bangunan {
     #[sqlx(try_from = "String")]
     pub zona_waktu: ZonaDb,
     pub jumlah_lantai: i16,
+    pub tenggang_hari: i16,
+    pub denda_per_hari: i64,
+    pub denda_maks: i64,
+    /// Petunjuk pembayaran untuk penghuni, misalnya nomor rekening.
+    pub cara_bayar: String,
 }
+
+const BANGUNAN: &str = "SELECT id, nama, zona_waktu::text AS zona_waktu, jumlah_lantai,
+        tenggang_hari, denda_per_hari, denda_maks, cara_bayar
+    FROM properti p";
 
 #[derive(Debug, FromRow)]
 pub struct TipeKamar {
@@ -169,12 +178,11 @@ impl Ruang {
         id: Uuid,
         anggota: Option<Uuid>,
     ) -> Result<Option<Bangunan>, sqlx::Error> {
-        sqlx::query_as(
-            "SELECT id, nama, zona_waktu::text AS zona_waktu, jumlah_lantai FROM properti p
-             WHERE id = $1 AND ($2::uuid IS NULL OR EXISTS (
+        sqlx::query_as(sqlx::AssertSqlSafe(format!(
+            "{BANGUNAN} WHERE id = $1 AND ($2::uuid IS NULL OR EXISTS (
                  SELECT FROM penugasan t WHERE t.properti_id = p.id AND t.keanggotaan_id = $2
-             ))",
-        )
+             ))"
+        )))
         .bind(id)
         .bind(anggota)
         .fetch_optional(self.koneksi())
@@ -195,10 +203,9 @@ impl Ruang {
 
     /// Kunci properti sampai transaksi selesai. Wajib sebelum mengubah isinya.
     pub async fn kunci_bangunan(&mut self, id: Uuid) -> Result<Option<Bangunan>, sqlx::Error> {
-        sqlx::query_as(
-            "SELECT id, nama, zona_waktu::text AS zona_waktu, jumlah_lantai FROM properti
-             WHERE id = $1 FOR UPDATE",
-        )
+        sqlx::query_as(sqlx::AssertSqlSafe(format!(
+            "{BANGUNAN} WHERE id = $1 FOR UPDATE"
+        )))
         .bind(id)
         .fetch_optional(self.koneksi())
         .await

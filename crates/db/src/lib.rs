@@ -7,6 +7,7 @@ pub mod kos;
 pub mod layanan;
 pub mod percobaan;
 pub mod ruang;
+pub mod tagihan;
 
 use std::time::Duration;
 
@@ -53,6 +54,38 @@ pub async fn migrasi_tertunda(pool: &PgPool) -> Result<Vec<String>, sqlx::Error>
         .filter(|m| !selesai.contains(&m.version))
         .map(|m| format!("{} {}", m.version, m.description))
         .collect())
+}
+
+/// Ada tabel atau skema buatan aplikasi di database ini.
+pub async fn ada_tabel(pool: &PgPool) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT EXISTS (
+             SELECT FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+             WHERE c.relkind IN ('r', 'p', 'v', 'm', 'S')
+               AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast'))",
+    )
+    .fetch_one(pool)
+    .await
+}
+
+/// Peran untuk membaca data pelanggan, sama seperti di migrasi kedua. Hanya
+/// dibutuhkan sebelum memulihkan cadangan ke server yang belum pernah dimigrasi.
+pub async fn siapkan_peran(pool: &PgPool) -> Result<(), sqlx::Error> {
+    for perintah in [
+        "DO $$ BEGIN
+             IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'kos_aplikasi') THEN
+                 CREATE ROLE kos_aplikasi NOLOGIN;
+             END IF;
+         END $$",
+        "DO $$ BEGIN
+             IF NOT pg_has_role(current_user, 'kos_aplikasi', 'SET') THEN
+                 EXECUTE format('GRANT kos_aplikasi TO %I WITH INHERIT FALSE, SET TRUE', current_user);
+             END IF;
+         END $$",
+    ] {
+        sqlx::query(perintah).execute(pool).await?;
+    }
+    Ok(())
 }
 
 #[cfg(test)]

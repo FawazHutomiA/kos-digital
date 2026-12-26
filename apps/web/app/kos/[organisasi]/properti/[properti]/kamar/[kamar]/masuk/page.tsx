@@ -44,13 +44,14 @@ function PenghuniBaru({ kamar }: { kamar: RincianKamar }) {
   const router = useRouter();
   const segarkan = useSegarkan(organisasi);
   const [lama, setLama] = useState('');
+  const [mulai, setMulai] = useState(kamar.hari_ini);
   const semua = useDaftarKontrak(organisasi).data ?? [];
   // Satu orang bisa punya beberapa kontrak.
   const pernah = [...new Map(semua.map((k) => [k.penghuni, k.nama]))].sort((a, b) => a[1].localeCompare(b[1], 'id'));
   const owner = peran === 'owner';
   const kirim = useMutation({
     mutationFn: async (f: HTMLFormElement) => {
-      const d = isian(f, 'mulai', 'sampai', 'periode', 'tanggal_tagih', 'harga', 'jaminan', 'setuju');
+      const d = isian(f, 'mulai', 'sampai', 'periode', 'tanggal_tagih', 'harga', 'jaminan', 'setuju', 'tagih_sejak');
       const angka = (teks: string, baca: (t: string) => number) => (teks.trim() === '' ? null : baca(teks));
       const body = {
         kamar: kamar.id,
@@ -61,6 +62,7 @@ function PenghuniBaru({ kamar }: { kamar: RincianKamar }) {
         sampai: d.sampai || null,
         periode_bulan: Number(d.periode),
         tanggal_tagih: angka(d.tanggal_tagih, bacaBulat),
+        tagih_sejak: d.tagih_sejak || null,
         harga: angka(d.harga, bacaRupiah),
         jaminan: angka(d.jaminan, bacaRupiah),
       };
@@ -102,7 +104,8 @@ function PenghuniBaru({ kamar }: { kamar: RincianKamar }) {
             label="Mulai tinggal"
             name="mulai"
             required
-            defaultValue={kamar.hari_ini}
+            value={mulai}
+            onChange={(e) => setMulai(e.target.value)}
             bantuan="Boleh tanggal yang sudah lewat."
             galat={galat('mulai')}
           />
@@ -122,6 +125,16 @@ function PenghuniBaru({ kamar }: { kamar: RincianKamar }) {
             bantuan="1 sampai 31. Bila kosong, sama dengan tanggal mulai."
             galat={galat('tanggal_tagih')}
           />
+          {mulai < kamar.hari_ini && (
+            <Kolom
+              type="date"
+              label="Tagih mulai tanggal (boleh kosong)"
+              name="tagih_sejak"
+              className="sm:col-span-2"
+              bantuan="Bila kosong, tagihan dimulai dari periode sekarang. Yang sebelumnya dianggap sudah dibayar."
+              galat={galat('tagih_sejak')}
+            />
+          )}
           {kamar.harga !== null && (
             <>
               <Kolom

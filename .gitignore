@@ -19,3 +19,6 @@ npm-shrinkwrap.json
 
 # Pengaturan alat di komputer masing-masing
 .claude/
+
+# Cadangan database berisi data pelanggan
+*.dump

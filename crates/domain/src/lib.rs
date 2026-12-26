@@ -5,3 +5,4 @@ pub mod akun;
 pub mod kontrak;
 pub mod kos;
 pub mod layanan;
+pub mod tagihan;

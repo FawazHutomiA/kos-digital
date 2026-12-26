@@ -10,7 +10,7 @@ import { akhiriKontrak, type Kondisi, type RincianKontrak } from '@/lib/api';
 import { bacaRupiah, NAMA_BARANG, rupiah } from '@/lib/bangunan';
 import { isian } from '@/lib/isian';
 import { api, galatKolom, pesanGalat } from '@/lib/klien';
-import { useKamar, useUbah } from '@/lib/kos';
+import { useKamar, useTagihan, useUbah } from '@/lib/kos';
 import { useKos } from '../../kerangka';
 
 type Periksa = { kondisi: Kondisi; biaya: string };
@@ -23,6 +23,9 @@ const biayaBarang = (p: Periksa) => (p.kondisi === 'baik' || p.biaya.trim() === 
 export function Keluar({ kontrak: k, onTutup }: { kontrak: RincianKontrak; onTutup: () => void }) {
   const { id: organisasi } = useKos();
   const kamar = useKamar(organisasi, k.kamar);
+  const buku = useTagihan(organisasi, k.id);
+  const [tanggal, setTanggal] = useState(k.hari_ini);
+  const [potong, setPotong] = useState(true);
   const [periksa, setPeriksa] = useState<Record<string, Periksa>>({});
   const [potongan, setPotongan] = useState<Potongan[]>([]);
   const nomor = useRef(0);
@@ -33,6 +36,7 @@ export function Keluar({ kontrak: k, onTutup }: { kontrak: RincianKontrak; onTut
     (f) => {
       const body = {
         tanggal: isian(f, 'tanggal').tanggal,
+        potong_tunggakan: potong,
         pemeriksaan: barang.map((b) => ({
           barang: b.id,
           kondisi: hasil(b.id).kondisi,
@@ -44,14 +48,20 @@ export function Keluar({ kontrak: k, onTutup }: { kontrak: RincianKontrak; onTut
     },
     onTutup,
   );
+  if (buku.error) return <PesanGalat>{pesanGalat(buku.error)}</PesanGalat>;
   if (kamar.error) return <PesanGalat>{pesanGalat(kamar.error)}</PesanGalat>;
-  if (!kamar.data) return <Memuat teks="Memuat barang di kamar" />;
+  if (!kamar.data || !buku.data) return <Memuat teks="Memuat barang dan tagihan" />;
 
   const jaminan = k.jaminan ?? 0;
   const jumlah = [...barang.map((b) => biayaBarang(hasil(b.id))), ...potongan.map((p) => bacaRupiah(p.jumlah))].reduce(
     (n, x) => n + Math.max(0, x),
     0,
   );
+  // Tagihan setelah hari terakhir tidak ditagih.
+  const belum = buku.data.tagihan.reduce((n, t) => n + (t.dari <= tanggal ? (t.sisa ?? 0) : 0), 0);
+  const kembali = Math.max(0, jaminan - jumlah);
+  const untukTagihan = potong ? Math.min(belum, kembali) : 0;
+  const kurang = Math.max(0, jumlah - jaminan) + belum - untukTagihan;
   const galat = galatKolom(ubah.error, 'biaya') ?? galatKolom(ubah.error, 'potongan');
   return (
     <Formulir judul={`Proses keluar ${k.nama}`} teks="Selesaikan kontrak" bahaya kirim={ubah} onTutup={onTutup}>
@@ -61,7 +71,8 @@ export function Keluar({ kontrak: k, onTutup }: { kontrak: RincianKontrak; onTut
           label="Hari terakhir tinggal"
           name="tanggal"
           required
-          defaultValue={k.hari_ini}
+          value={tanggal}
+          onChange={(e) => setTanggal(e.target.value)}
           galat={galatKolom(ubah.error, 'tanggal')}
         />
       </div>
@@ -97,7 +108,7 @@ export function Keluar({ kontrak: k, onTutup }: { kontrak: RincianKontrak; onTut
         );
       })}
       <h4 className="font-bold">Potongan lain</h4>
-      <p className="mb-3 text-redam">Misalnya sewa yang belum dibayar.</p>
+      <p className="mb-3 text-redam">Di luar tagihan sewa, misalnya kunci yang hilang.</p>
       {potongan.map((p, i) => {
         const atur = (baru: Partial<Potongan>) =>
           setPotongan((s) => s.map((x) => (x.id === p.id ? { ...x, ...baru } : x)));
@@ -129,13 +140,32 @@ export function Keluar({ kontrak: k, onTutup }: { kontrak: RincianKontrak; onTut
       >
         Tambah potongan
       </Tombol>
+      {belum > 0 && (
+        <label className="mt-4 flex min-h-11 items-center gap-3">
+          <input
+            type="checkbox"
+            checked={potong}
+            onChange={(e) => setPotong(e.target.checked)}
+            className="size-5 flex-none"
+          />
+          Pakai sisa jaminan untuk membayar tagihan yang belum lunas
+        </label>
+      )}
       <dl aria-live="polite" className="my-5 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 rounded-lg bg-latar px-4 py-3">
         <dt>Uang jaminan</dt>
         <dd className="text-right">{rupiah(jaminan)}</dd>
         <dt>Jumlah potongan</dt>
         <dd className="text-right">{rupiah(jumlah)}</dd>
-        <dt className="font-bold">{jumlah > jaminan ? 'Masih harus dibayar penghuni' : 'Dikembalikan ke penghuni'}</dt>
-        <dd className="text-right font-bold">{rupiah(Math.abs(jaminan - jumlah))}</dd>
+        {belum > 0 && (
+          <>
+            <dt>Tagihan belum dibayar, per hari ini</dt>
+            <dd className="text-right">{rupiah(belum)}</dd>
+          </>
+        )}
+        <dt className="font-bold">Dikembalikan ke penghuni</dt>
+        <dd className="text-right font-bold">{rupiah(kembali - untukTagihan)}</dd>
+        <dt className="font-bold">Masih harus dibayar penghuni</dt>
+        <dd className="text-right font-bold">{rupiah(kurang)}</dd>
       </dl>
       {galat && (
         <div className="mb-4">

@@ -1,32 +1,5 @@
-import { type Browser, expect, type Page, test } from '@playwright/test';
-import { angka, daftar, orangLain, SANDI, tambahProperti, tidakMelebar } from './bantu';
-
-const menu = (page: Page, name: string) =>
-  page.getByRole('navigation', { name: 'Kos', exact: true }).getByRole('link', { name });
-const tautan = (page: Page) => page.getByLabel('Tautan', { exact: true }).inputValue();
-
-async function bergabung(browser: Browser, alamat: string, nama: string) {
-  const page = await orangLain(browser, alamat);
-  await page.getByLabel('Nama Anda').fill(nama);
-  await page.getByLabel('Nomor HP').fill(`0812${angka()}`);
-  await page.getByLabel('Buat kata sandi').fill(SANDI);
-  await page.getByRole('button', { name: 'Buat akun dan bergabung' }).click();
-  await expect(page.getByRole('heading', { name: 'Kos Rini' })).toBeVisible();
-  return page;
-}
-
-async function masukkan(page: Page, kamar: string, nama: string, jaminan = '500.000') {
-  await menu(page, 'Properti').click();
-  await page.getByRole('link', { name: /^Melati/ }).click();
-  await page.getByRole('link', { name: new RegExp(`^${kamar}`) }).click();
-  await page.getByRole('link', { name: 'Masukkan penghuni' }).click();
-  await page.getByLabel('Nama penghuni').fill(nama);
-  await page.getByLabel('Nomor HP penghuni').fill('0812 3456 7890');
-  await page.getByLabel(/^Uang jaminan/).fill(jaminan);
-  await page.getByRole('checkbox', { name: /setuju/ }).check();
-  await page.getByRole('button', { name: 'Simpan penghuni' }).click();
-  await expect(page.getByRole('heading', { name: nama, exact: true })).toBeVisible();
-}
+import { expect, type Page, test } from '@playwright/test';
+import { bergabung, daftar, masukkan, menu, tambahProperti, tautan, tidakMelebar } from './bantu';
 
 /** Bagian gambar yang birunya kuat, seperti garis depan kamar terisi. Garis kamar kosong abu-abu. */
 async function bagianBiru(page: Page) {
@@ -52,6 +25,7 @@ test('penghuni masuk, terlihat di 3D, pindah, lalu keluar dengan hitungan jamina
   await expect(label).toBeVisible();
   const arti = page.getByRole('list', { name: 'Arti warna' });
   await expect(arti.getByRole('listitem')).toHaveText(['Kosong']);
+  await page.getByRole('radio', { name: 'Hunian' }).check();
   const sebelum = await bagianBiru(page);
 
   await masukkan(page, '101', 'Sari Dewi');
@@ -65,6 +39,9 @@ test('penghuni masuk, terlihat di 3D, pindah, lalu keluar dengan hitungan jamina
   await expect(page.getByRole('link', { name: /^102/ })).toContainText('Kosong');
 
   await page.getByRole('link', { name: 'Bangunan 3D' }).click();
+  // Yang pertama tampil warna pembayaran. Tagihan pertamanya jatuh tempo hari ini.
+  await expect(arti.getByRole('listitem')).toHaveText(['Segera jatuh tempo', 'Kosong']);
+  await page.getByRole('radio', { name: 'Hunian' }).check();
   await expect(arti.getByRole('listitem')).toHaveText(['Kosong', 'Terisi']);
   await expect(label).toBeVisible();
   expect(await bagianBiru(page)).toBeGreaterThan(sebelum + 0.001);
@@ -95,7 +72,8 @@ test('penghuni masuk, terlihat di 3D, pindah, lalu keluar dengan hitungan jamina
   await page.getByLabel('Keterangan').fill('Sewa terakhir');
   await page.getByLabel('Jumlah (rupiah)').fill('400.000');
   const formulir = page.getByRole('form', { name: 'Proses keluar Sari Dewi' });
-  await expect(formulir).toContainText('Masih harus dibayar penghuniRp100.000');
+  // Kekurangan Rp100.000 ditambah sewa Rp1.600.000 yang jatuh tempo hari ini.
+  await expect(formulir).toContainText('Masih harus dibayar penghuniRp1.700.000');
   expect(await tidakMelebar(page)).toBe(true);
   await page.getByRole('button', { name: 'Selesaikan kontrak' }).click();
   const hasil = page.getByRole('region', { name: 'Hasil pemeriksaan keluar' });

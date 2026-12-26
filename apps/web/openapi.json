@@ -1314,6 +1314,99 @@
         }
       }
     },
+    "/api/v1/organisasi/{organisasi}/kontrak/{kontrak}/berkas": {
+      "post": {
+        "summary": "Unggah bukti transfer. ID yang dikembalikan disebut saat mencatat pembayaran.",
+        "operationId": "unggahBukti",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "kontrak",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "JPEG, PNG, WebP, atau PDF, paling besar 4 MB",
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "$ref": "#/components/schemas/IsiBerkas"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dibuat"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/organisasi/{organisasi}/kontrak/{kontrak}/jaminan": {
       "put": {
         "summary": "Betulkan jumlah uang jaminan yang sudah diterima.",
@@ -1360,6 +1453,90 @@
             }
           },
           "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisasi/{organisasi}/kontrak/{kontrak}/pembayaran": {
+      "post": {
+        "summary": "Catat pembayaran. Dari owner langsung sah. Setoran tunai dari penjaga dan\ntransfer dari penghuni menunggu pengesahan owner.",
+        "operationId": "catatPembayaran",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "kontrak",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IsianPembayaran"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Juga untuk kunci yang sudah pernah dipakai dengan isi yang sama",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dibuat"
+                }
+              }
+            }
+          },
+          "401": {
             "content": {
               "application/json": {
                 "schema": {
@@ -1722,6 +1899,404 @@
             }
           },
           "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisasi/{organisasi}/kontrak/{kontrak}/tagihan": {
+      "get": {
+        "summary": "Semua tagihan dan pembayaran satu kontrak.",
+        "operationId": "bukaTagihan",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "kontrak",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BukuKontrak"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisasi/{organisasi}/pembayaran": {
+      "get": {
+        "summary": "Semua yang menunggu keputusan owner, lalu yang terakhir dicatat.",
+        "operationId": "daftarPembayaran",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Pembayaran"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisasi/{organisasi}/pembayaran/{pembayaran}/batalkan": {
+      "post": {
+        "summary": "Owner menolak ajuan atau membatalkan pembayaran yang sudah sah. Penjaga dan\npenghuni hanya bisa menarik ajuannya sendiri yang belum disahkan.",
+        "operationId": "batalkanPembayaran",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "pembayaran",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IsianBatalBayar"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisasi/{organisasi}/pembayaran/{pembayaran}/bukti": {
+      "get": {
+        "operationId": "bukaBukti",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "pembayaran",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiBerkas"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisasi/{organisasi}/pembayaran/{pembayaran}/kuitansi": {
+      "get": {
+        "operationId": "bukaKuitansi",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "pembayaran",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiBerkas"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Belum disahkan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisasi/{organisasi}/pembayaran/{pembayaran}/sahkan": {
+      "post": {
+        "summary": "Aman ditekan dua kali. Yang sudah sah tetap sah dengan nomor kuitansi yang sama.",
+        "operationId": "sahkanPembayaran",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "pembayaran",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "409": {
             "content": {
               "application/json": {
                 "schema": {
@@ -2137,6 +2712,81 @@
         }
       }
     },
+    "/api/v1/organisasi/{organisasi}/properti/{properti}/aturan-tagihan": {
+      "put": {
+        "summary": "Denda yang baru hanya berlaku untuk tagihan yang terbit setelah ini.",
+        "operationId": "aturTagihan",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "properti",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AturanTagihan"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/organisasi/{organisasi}/properti/{properti}/kamar": {
       "post": {
         "operationId": "tambahKamar",
@@ -2340,6 +2990,203 @@
             }
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisasi/{organisasi}/tagihan": {
+      "get": {
+        "summary": "Penghuni yang masih tinggal, dan yang sudah keluar tetapi hitungannya belum selesai.",
+        "operationId": "daftarTagihan",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RingkasTagihan"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisasi/{organisasi}/tagihan/{tagihan}/batalkan": {
+      "post": {
+        "summary": "Tagihannya tidak ditagih lagi. Uang yang sudah masuk dipakai untuk tagihan lain.",
+        "operationId": "batalkanTagihan",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "tagihan",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IsianBatalTagihan"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisasi/{organisasi}/tagihan/{tagihan}/hapus-denda": {
+      "post": {
+        "operationId": "hapusDenda",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "tagihan",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "409": {
             "content": {
               "application/json": {
                 "schema": {
@@ -2891,6 +3738,35 @@
           }
         }
       },
+      "AturanTagihan": {
+        "type": "object",
+        "required": [
+          "tenggang_hari",
+          "denda_per_hari",
+          "denda_maks",
+          "cara_bayar"
+        ],
+        "properties": {
+          "cara_bayar": {
+            "type": "string",
+            "description": "Petunjuk pembayaran untuk penghuni, misalnya nomor rekening."
+          },
+          "denda_maks": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Batas denda untuk satu tagihan."
+          },
+          "denda_per_hari": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tenggang_hari": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Hari setelah jatuh tempo sebelum denda mulai dihitung."
+          }
+        }
+      },
       "Bangunan": {
         "type": "object",
         "required": [
@@ -2898,10 +3774,22 @@
           "nama",
           "zona_waktu",
           "jumlah_lantai",
+          "aturan_tagihan",
           "tipe",
           "kamar"
         ],
         "properties": {
+          "aturan_tagihan": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AturanTagihan",
+                "description": "Hanya untuk owner."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -2985,6 +3873,87 @@
           }
         }
       },
+      "BukuKontrak": {
+        "type": "object",
+        "required": [
+          "status",
+          "tunggakan",
+          "sisa",
+          "saldo",
+          "tagihan",
+          "pembayaran",
+          "cara_bayar",
+          "bisa_bayar",
+          "bisa_unggah",
+          "hari_ini"
+        ],
+        "properties": {
+          "bisa_bayar": {
+            "type": "boolean",
+            "description": "Pembayaran baru masih bisa dicatat."
+          },
+          "bisa_unggah": {
+            "type": "boolean",
+            "description": "Bukti transfer bisa diunggah."
+          },
+          "cara_bayar": {
+            "type": "string",
+            "description": "Petunjuk pembayaran dari owner, misalnya nomor rekening."
+          },
+          "hari_ini": {
+            "type": "string",
+            "format": "date",
+            "description": "Tanggal hari ini di lokasi kos."
+          },
+          "pembayaran": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Pembayaran"
+            },
+            "description": "Dari yang terbaru."
+          },
+          "saldo": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Uang yang belum terpakai. Untuk yang sudah keluar, ini harus dikembalikan."
+          },
+          "sisa": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Semua yang belum dibayar, termasuk yang belum jatuh tempo."
+          },
+          "status": {
+            "$ref": "#/components/schemas/StatusBayar"
+          },
+          "tagihan": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Tagihan"
+            },
+            "description": "Dari yang terbaru."
+          },
+          "tunggakan": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "CaraBayar": {
+        "type": "string",
+        "enum": [
+          "tunai",
+          "transfer"
+        ]
+      },
       "Catatan": {
         "type": "object",
         "required": [
@@ -3034,6 +4003,7 @@
           "barang",
           "potongan",
           "jumlah_potongan",
+          "untuk_tagihan",
           "dikembalikan",
           "kurang"
         ],
@@ -3062,6 +4032,11 @@
             "items": {
               "$ref": "#/components/schemas/Potongan"
             }
+          },
+          "untuk_tagihan": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Jaminan yang dipakai membayar tagihan yang belum lunas."
           }
         }
       },
@@ -3073,6 +4048,11 @@
           "terisi",
           "akan_kosong"
         ]
+      },
+      "IsiBerkas": {
+        "type": "string",
+        "format": "binary",
+        "description": "Hanya untuk spesifikasi: isi berkas apa adanya, bukan JSON."
       },
       "IsiGalat": {
         "type": "object",
@@ -3127,12 +4107,16 @@
             },
             "description": "Semua barang yang masih terpasang di kamarnya, masing-masing satu kali."
           },
+          "potong_tunggakan": {
+            "type": "boolean",
+            "description": "Pakai sisa jaminan untuk membayar tagihan yang belum lunas."
+          },
           "potongan": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/IsianPotongan"
             },
-            "description": "Potongan lain, misalnya sewa yang belum dibayar."
+            "description": "Potongan lain di luar tagihan, misalnya kunci yang hilang."
           },
           "tanggal": {
             "type": "string",
@@ -3236,6 +4220,32 @@
         }
       },
       "IsianBatal": {
+        "type": "object",
+        "required": [
+          "alasan"
+        ],
+        "properties": {
+          "alasan": {
+            "type": "string"
+          }
+        }
+      },
+      "IsianBatalBayar": {
+        "type": "object",
+        "required": [
+          "alasan"
+        ],
+        "properties": {
+          "alasan": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Boleh kosong hanya saat menarik ajuan sendiri."
+          }
+        }
+      },
+      "IsianBatalTagihan": {
         "type": "object",
         "required": [
           "alasan"
@@ -3359,6 +4369,7 @@
           "sampai",
           "periode_bulan",
           "tanggal_tagih",
+          "tagih_sejak",
           "harga",
           "jaminan"
         ],
@@ -3422,6 +4433,14 @@
             "type": "boolean",
             "description": "Penghuni, atau walinya, sudah menyetujui pemberitahuan data pribadi."
           },
+          "tagih_sejak": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Periode sebelum tanggal ini dianggap sudah dibayar. Kosong berarti\npenagihan dimulai dari periode yang sedang berjalan."
+          },
           "tanggal_tagih": {
             "type": [
               "integer",
@@ -3456,6 +4475,43 @@
         "properties": {
           "nama": {
             "type": "string"
+          }
+        }
+      },
+      "IsianPembayaran": {
+        "type": "object",
+        "required": [
+          "kunci",
+          "jumlah",
+          "tanggal",
+          "metode",
+          "berkas"
+        ],
+        "properties": {
+          "berkas": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Bukti transfer yang sudah diunggah. Wajib untuk penghuni."
+          },
+          "jumlah": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "kunci": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Dibuat sekali untuk setiap formulir. Permintaan dengan kunci yang sama\nhanya dicatat satu kali."
+          },
+          "metode": {
+            "$ref": "#/components/schemas/CaraBayar"
+          },
+          "tanggal": {
+            "type": "string",
+            "format": "date",
+            "description": "Tanggal uangnya diterima atau ditransfer."
           }
         }
       },
@@ -3775,7 +4831,8 @@
           "diarsipkan",
           "hunian",
           "kontrak",
-          "penghuni"
+          "penghuni",
+          "pembayaran"
         ],
         "properties": {
           "diarsipkan": {
@@ -3818,6 +4875,17 @@
           },
           "nomor": {
             "type": "string"
+          },
+          "pembayaran": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/StatusBayar",
+                "description": "Kosong bila kamarnya tidak punya penghuni."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "penghuni": {
             "type": [
@@ -3898,10 +4966,19 @@
           "belum_pernah"
         ]
       },
+      "Metode": {
+        "type": "string",
+        "enum": [
+          "tunai",
+          "transfer",
+          "jaminan"
+        ]
+      },
       "NamaLayanan": {
         "type": "string",
         "enum": [
-          "jadwal_harian"
+          "jadwal_harian",
+          "cadangan_harian"
         ]
       },
       "OrganisasiSaya": {
@@ -3921,6 +4998,98 @@
           },
           "peran": {
             "$ref": "#/components/schemas/Peran"
+          }
+        }
+      },
+      "Pembayaran": {
+        "type": "object",
+        "required": [
+          "id",
+          "kontrak",
+          "nama",
+          "properti",
+          "nomor",
+          "jumlah",
+          "tanggal",
+          "metode",
+          "status",
+          "dicatat_oleh",
+          "dicatat_pada",
+          "buatan_saya",
+          "diputus_oleh",
+          "alasan",
+          "kuitansi",
+          "ada_bukti"
+        ],
+        "properties": {
+          "ada_bukti": {
+            "type": "boolean"
+          },
+          "alasan": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "buatan_saya": {
+            "type": "boolean"
+          },
+          "dicatat_oleh": {
+            "type": "string"
+          },
+          "dicatat_pada": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "diputus_oleh": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "jumlah": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Kosong bila Anda tidak boleh melihat nominal dan bukan pencatatnya."
+          },
+          "kontrak": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kuitansi": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Misalnya KW-00012. Kosong bila belum pernah disahkan."
+          },
+          "metode": {
+            "$ref": "#/components/schemas/Metode"
+          },
+          "nama": {
+            "type": "string"
+          },
+          "nomor": {
+            "type": "string"
+          },
+          "properti": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/StatusPembayaran"
+          },
+          "tanggal": {
+            "type": "string",
+            "format": "date",
+            "description": "Tanggal uangnya diterima."
           }
         }
       },
@@ -4242,6 +5411,76 @@
           }
         }
       },
+      "RingkasTagihan": {
+        "type": "object",
+        "required": [
+          "kontrak",
+          "nama",
+          "properti",
+          "nomor",
+          "sudah_keluar",
+          "status",
+          "jatuh_tempo",
+          "sisa",
+          "tunggakan",
+          "saldo"
+        ],
+        "properties": {
+          "jatuh_tempo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Jatuh tempo tagihan tertua yang belum lunas."
+          },
+          "kontrak": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nama": {
+            "type": "string"
+          },
+          "nomor": {
+            "type": "string"
+          },
+          "properti": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "saldo": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Uang yang belum terpakai. Untuk yang sudah keluar, ini harus dikembalikan."
+          },
+          "sisa": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Sisa tagihan tertua itu. Kosong bila Anda tidak boleh melihat nominal."
+          },
+          "status": {
+            "$ref": "#/components/schemas/StatusBayar"
+          },
+          "sudah_keluar": {
+            "type": "boolean",
+            "description": "Sudah keluar, tetapi hitungannya belum selesai."
+          },
+          "tunggakan": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Semua yang sudah lewat jatuh tempo, termasuk denda."
+          }
+        }
+      },
       "Saya": {
         "type": "object",
         "required": [
@@ -4338,6 +5577,14 @@
           }
         }
       },
+      "StatusBayar": {
+        "type": "string",
+        "enum": [
+          "menunggak",
+          "segera",
+          "lunas"
+        ]
+      },
       "StatusLayanan": {
         "type": "object",
         "required": [
@@ -4359,6 +5606,105 @@
             ],
             "format": "date-time",
             "description": "Kosong bila layanan belum pernah berjalan."
+          }
+        }
+      },
+      "StatusPembayaran": {
+        "type": "string",
+        "enum": [
+          "menunggu",
+          "sah",
+          "ditolak",
+          "batal"
+        ]
+      },
+      "StatusTagihan": {
+        "type": "string",
+        "enum": [
+          "menunggak",
+          "segera",
+          "mendatang",
+          "lunas",
+          "batal"
+        ]
+      },
+      "Tagihan": {
+        "type": "object",
+        "required": [
+          "id",
+          "keluar",
+          "dari",
+          "sampai",
+          "status",
+          "jumlah",
+          "denda",
+          "terbayar",
+          "sisa",
+          "denda_dihapus",
+          "alasan_batal"
+        ],
+        "properties": {
+          "alasan_batal": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "dari": {
+            "type": "string",
+            "format": "date",
+            "description": "Awal periode, sekaligus jatuh temponya."
+          },
+          "denda": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "denda_dihapus": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "jumlah": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Nominal di bawah ini kosong bila Anda tidak boleh melihatnya."
+          },
+          "keluar": {
+            "type": "boolean",
+            "description": "Kekurangan dari proses keluar, bukan sewa."
+          },
+          "sampai": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Awal periode berikutnya. Kosong bila bukan sewa."
+          },
+          "sisa": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "status": {
+            "$ref": "#/components/schemas/StatusTagihan"
+          },
+          "terbayar": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
           }
         }
       },

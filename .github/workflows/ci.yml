@@ -41,7 +41,18 @@ jobs:
     timeout-minutes: 30
     env:
       DATABASE_URL: postgres://kos:kos-lokal@127.0.0.1:5433/kos
+      # Server kosong untuk uji pemulihan cadangan.
+      DATABASE_URL_KOSONG: postgres://pulih:kos-lokal@127.0.0.1:5434/pulih
     services:
+      kosong:
+        image: postgres:18.7-alpine
+        env:
+          POSTGRES_USER: pulih
+          POSTGRES_PASSWORD: kos-lokal
+          POSTGRES_DB: pulih
+        ports: ["5434:5432"]
+        options: >-
+          --health-cmd "pg_isready -U pulih" --health-interval 5s --health-timeout 5s --health-retries 10
       db:
         image: postgres:18.7-alpine
         env:
@@ -66,6 +77,13 @@ jobs:
         run: cargo fmt --all --check
       - name: Lint
         run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Pasang pg_dump 18
+        run: |
+          sudo apt-get update --quiet
+          sudo apt-get install --yes --quiet postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install --yes --quiet postgresql-client-18
+          echo /usr/lib/postgresql/18/bin >> "$GITHUB_PATH"
       - name: Uji
         run: cargo test --workspace
       - run: pnpm install --no-frozen-lockfile
@@ -101,6 +119,13 @@ jobs:
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: pnpm install --no-frozen-lockfile
+      - name: Pasang pg_dump 18 untuk cadangan harian
+        run: |
+          sudo apt-get update --quiet
+          sudo apt-get install --yes --quiet postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install --yes --quiet postgresql-client-18
+          echo /usr/lib/postgresql/18/bin >> "$GITHUB_PATH"
       - name: Siapkan tabel di database sementara
         run: pnpm db:migrasi --ya
       # Menjalankan semuanya lewat perintah yang sama dengan `pnpm dev`, dengan
@@ -118,6 +143,8 @@ jobs:
         with:
           persist-credentials: false
       - run: docker build --tag kos-api .
+      - name: Perkakas cadangan tersedia
+        run: docker run --rm kos-api sh -c 'pg_dump --version && pg_restore --version' | grep -c ' 18\.' | grep -x 2
       # Tanpa database pun API harus menyala dan menjelaskan masalahnya.
       - name: API menyala di port 80
         run: |

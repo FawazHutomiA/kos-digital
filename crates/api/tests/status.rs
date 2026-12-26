@@ -4,6 +4,7 @@ use axum::{
 };
 use jiff::Timestamp;
 use kos_api::{Aplikasi, aplikasi};
+use kos_berkas::Gudang;
 use kos_db::{MIGRASI, layanan};
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -29,6 +30,8 @@ async fn minta_dengan(
         .expect("permintaan sah");
     let respons = aplikasi(Aplikasi {
         pool: pool.clone(),
+        gudang: Gudang::Mati,
+        database: None,
         rahasia_cron: Some(RAHASIA.into()),
     })
     .oneshot(permintaan)

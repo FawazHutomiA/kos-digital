@@ -4,31 +4,67 @@
 //! Tidak ada proses yang menyala terus. API memanggil [`harian`] saat jadwal
 //! tiba, lalu antrean dikerjakan sampai habis.
 
-use std::time::Duration;
+mod cadangan;
+
+use std::{sync::Arc, time::Duration};
 
 use anyhow::bail;
 use apalis::prelude::*;
 use apalis_postgres::PostgresStorage;
 use jiff::Timestamp;
-use kos_db::{akun, antrean, layanan};
+use kos_berkas::Gudang;
+use kos_db::{akun, antrean, layanan, tagihan};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
+use uuid::Uuid;
+
+pub use cadangan::{cadangkan, letak_cadangan, pulihkan};
 
 /// Di bawah batas waktu fungsi Vercel. Sisa pekerjaan tetap aman di antrean.
 const BATAS_KERJA: Duration = Duration::from_secs(50);
+
+/// Yang dibutuhkan pekerjaan di belakang layar.
+#[derive(Clone)]
+pub struct Lingkungan {
+    pub pool: PgPool,
+    pub gudang: Gudang,
+    /// Alamat database untuk pencadangan. Kosong berarti tidak dicadangkan.
+    pub database: Option<Arc<str>>,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Pekerjaan {
     /// Membuktikan antrean berfungsi. Dikirim setiap jadwal harian.
     PeriksaAntrean,
+    /// Satu properti satu pekerjaan, jadi kegagalan di satu pelanggan tidak
+    /// menghentikan yang lain.
+    TerbitkanTagihan {
+        organisasi: Uuid,
+        properti: Uuid,
+    },
+    BersihkanBerkas,
+    Cadangkan,
 }
 
-pub async fn kerjakan(tugas: Pekerjaan, pool: Data<PgPool>) -> Result<(), BoxDynError> {
+pub async fn kerjakan(tugas: Pekerjaan, l: Data<Lingkungan>) -> Result<(), BoxDynError> {
+    let kini = Timestamp::now();
     match tugas {
         Pekerjaan::PeriksaAntrean => {
-            layanan::catat_detak(&pool, layanan::ANTREAN, Timestamp::now()).await?;
+            layanan::catat_detak(&l.pool, layanan::ANTREAN, kini).await?;
             tracing::info!("antrean berfungsi");
         }
+        Pekerjaan::TerbitkanTagihan {
+            organisasi,
+            properti,
+        } => {
+            let terbit = tagihan::terbitkan_properti(&l.pool, organisasi, properti, kini).await?;
+            tracing::info!(%properti, terbit, "tagihan diterbitkan");
+        }
+        Pekerjaan::BersihkanBerkas => {
+            let letak = tagihan::buang_berkas_lepas(&l.pool).await?;
+            l.gudang.hapus(&letak).await?;
+        }
+        Pekerjaan::Cadangkan => cadangkan(&l, kini).await?,
     }
     Ok(())
 }
@@ -41,15 +77,29 @@ pub async fn siapkan_antrean(pool: &PgPool) -> anyhow::Result<PostgresStorage<Pe
 
 /// Pekerjaan sekali sehari. Detak hanya dicatat bila antrean benar-benar habis,
 /// sehingga halaman status menunjukkan jadwal yang gagal.
-pub async fn harian(pool: &PgPool) -> anyhow::Result<()> {
+pub async fn harian(l: &Lingkungan) -> anyhow::Result<()> {
+    let pool = &l.pool;
     akun::bersihkan(pool).await?;
     let mut penyimpanan = PostgresStorage::new(pool);
     penyimpanan.push(Pekerjaan::PeriksaAntrean).await?;
+    for (organisasi, properti) in tagihan::properti_ditagih(pool).await? {
+        let tugas = Pekerjaan::TerbitkanTagihan {
+            organisasi,
+            properti,
+        };
+        penyimpanan.push(tugas).await?;
+    }
+    if l.gudang.aktif() {
+        penyimpanan.push(Pekerjaan::BersihkanBerkas).await?;
+        if l.database.is_some() {
+            penyimpanan.push(Pekerjaan::Cadangkan).await?;
+        }
+    }
 
     let nama = format!("harian-{}", Timestamp::now().as_nanosecond());
     WorkerBuilder::new(nama)
         .backend(penyimpanan)
-        .data(pool.clone())
+        .data(l.clone())
         .build(kerjakan)
         .run_until(sampai_habis(pool.clone()))
         .await?;

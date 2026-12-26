@@ -1,5 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { bukaKamar, bukaKontrak, bukaProperti, daftarKontrak, daftarProperti } from './api';
+import {
+  bukaKamar,
+  bukaKontrak,
+  bukaProperti,
+  bukaTagihan,
+  daftarKontrak,
+  daftarPembayaran,
+  daftarProperti,
+  daftarTagihan,
+} from './api';
 import { api } from './klien';
 
 export const kunciProperti = (organisasi: string) => ['kos', organisasi, 'properti'];
@@ -32,6 +41,24 @@ export const useKontrak = (organisasi: string, kontrak: string) =>
   useQuery({
     queryKey: ['kos', organisasi, 'kontrak', kontrak],
     queryFn: async ({ signal }) => (await bukaKontrak({ ...api, signal, path: { organisasi, kontrak } })).data,
+  });
+
+export const useDaftarTagihan = (organisasi: string) =>
+  useQuery({
+    queryKey: ['kos', organisasi, 'tagihan'],
+    queryFn: async ({ signal }) => (await daftarTagihan({ ...api, signal, path: { organisasi } })).data,
+  });
+
+export const useTagihan = (organisasi: string, kontrak: string) =>
+  useQuery({
+    queryKey: ['kos', organisasi, 'tagihan', kontrak],
+    queryFn: async ({ signal }) => (await bukaTagihan({ ...api, signal, path: { organisasi, kontrak } })).data,
+  });
+
+export const useDaftarPembayaran = (organisasi: string) =>
+  useQuery({
+    queryKey: ['kos', organisasi, 'pembayaran'],
+    queryFn: async ({ signal }) => (await daftarPembayaran({ ...api, signal, path: { organisasi } })).data,
   });
 
 /** Setelah perubahan apa pun, semua data kos ini dimuat ulang, termasuk riwayatnya. */

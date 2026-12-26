@@ -5,10 +5,12 @@ mod galat;
 mod jadwal;
 mod kontrak;
 mod kos;
+mod kuitansi;
 mod masuk;
 mod organisasi;
 pub mod rahasia;
 mod status;
+mod tagihan;
 
 use std::{sync::Arc, time::Duration};
 
@@ -18,6 +20,8 @@ use axum::{
     http::{HeaderName, HeaderValue, Request, StatusCode, header::CACHE_CONTROL},
     routing::get,
 };
+use kos_berkas::Gudang;
+use kos_worker::Lingkungan;
 use sqlx::PgPool;
 use tower_http::{
     request_id::{MakeRequestUuid, PropagateRequestIdLayer, RequestId, SetRequestIdLayer},
@@ -35,8 +39,21 @@ const ID_PERMINTAAN: HeaderName = HeaderName::from_static("x-request-id");
 #[derive(Clone)]
 pub struct Aplikasi {
     pub pool: PgPool,
+    pub gudang: Gudang,
+    /// Alamat database untuk pencadangan harian.
+    pub database: Option<Arc<str>>,
     /// Kata kunci dari Vercel Schedules. Bila kosong, jadwal tidak bisa dipanggil.
     pub rahasia_cron: Option<Arc<str>>,
+}
+
+impl Aplikasi {
+    fn lingkungan(&self) -> Lingkungan {
+        Lingkungan {
+            pool: self.pool.clone(),
+            gudang: self.gudang.clone(),
+            database: self.database.clone(),
+        }
+    }
 }
 
 #[derive(OpenApi)]
@@ -78,6 +95,23 @@ fn rute() -> OpenApiRouter<Aplikasi> {
         .routes(routes!(kontrak::akhiri))
         .routes(routes!(kontrak::atur_penghuni))
         .routes(routes!(kontrak::undang))
+        .routes(routes!(tagihan::daftar))
+        .routes(routes!(tagihan::buka))
+        .routes(routes!(tagihan::daftar_pembayaran))
+        .routes(routes!(tagihan::catat))
+        .routes(routes!(tagihan::sahkan))
+        .routes(routes!(tagihan::batalkan))
+        .routes(routes!(tagihan::buka_kuitansi))
+        .routes(routes!(tagihan::buka_bukti))
+        .routes(routes!(tagihan::batalkan_tagihan))
+        .routes(routes!(tagihan::hapus_denda))
+        .routes(routes!(tagihan::atur))
+        // Satu-satunya kiriman yang boleh besar. Batas umumnya ada di bawah.
+        .merge(
+            OpenApiRouter::new()
+                .routes(routes!(tagihan::unggah))
+                .layer(DefaultBodyLimit::max(tagihan::BATAS_BERKAS)),
+        )
         .routes(routes!(organisasi::daftar_anggota))
         .routes(routes!(organisasi::atur_anggota, organisasi::cabut_anggota))
         .routes(routes!(organisasi::buat_tautan_sandi))

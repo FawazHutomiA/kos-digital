@@ -4,9 +4,11 @@ import { useQuery } from '@tanstack/react-query';
 import { Lencana, type RagamLencana } from '@/komponen/lencana';
 import { PesanGalat } from '@/komponen/pesan';
 import { Tombol } from '@/komponen/tombol';
-import { type KondisiLayanan, type Status, status } from '@/lib/api';
+import { type KondisiLayanan, type NamaLayanan, type Status, status } from '@/lib/api';
 import { waktuWib } from '@/lib/format';
 import { klienBrowser, pesanGalat } from '@/lib/klien';
+
+const NAMA: Record<NamaLayanan, string> = { jadwal_harian: 'Jadwal harian', cadangan_harian: 'Cadangan harian' };
 
 const KONDISI: Record<KondisiLayanan, { teks: string; ragam: RagamLencana }> = {
   berjalan: { teks: 'Berjalan', ragam: 'lunas' },
@@ -42,7 +44,7 @@ export function StatusSistem({ awal, galatAwal }: { awal?: Status; galatAwal?: s
           <Baris nama="API">Versi {data.versi_api}</Baris>
           <Baris nama="Database">PostgreSQL {data.versi_database}</Baris>
           {data.layanan.map((l) => (
-            <Baris key={l.nama} nama="Jadwal harian">
+            <Baris key={l.nama} nama={NAMA[l.nama]}>
               <Lencana ragam={KONDISI[l.kondisi].ragam}>{KONDISI[l.kondisi].teks}</Lencana>
               {l.terakhir && <span className="text-redam">Terakhir berjalan {waktuWib(l.terakhir)}</span>}
             </Baris>

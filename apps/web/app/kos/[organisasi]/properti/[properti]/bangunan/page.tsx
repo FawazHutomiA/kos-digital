@@ -8,9 +8,8 @@ import { KePilihan } from '@/komponen/ke-pilihan';
 import { Lencana } from '@/komponen/lencana';
 import { Kosong } from '@/komponen/pesan';
 import { TampilanBangunan } from '@/komponen/tampilan-bangunan';
-import type { Hunian } from '@/lib/api';
 import { alamatPilihan, bacaPilihan, type Pilihan, susunDenah } from '@/lib/denah';
-import { SEMUA_HUNIAN, WARNA_HUNIAN } from '@/lib/hunian';
+import { type Mode, type NamaWarna, SEMUA_WARNA, WARNA } from '@/lib/hunian';
 import { isiSusunan, type Susunan, tata } from '@/lib/tata';
 import { useKos } from '../../../kerangka';
 import { usePropertiIni } from '../kerangka-properti';
@@ -28,7 +27,8 @@ function Bangunan() {
   const { id: organisasi, peran } = useKos();
   const p = usePropertiIni();
   const cari = useSearchParams();
-  const denah = useMemo(() => susunDenah(p), [p]);
+  const [mode, setMode] = useState<Mode>('pembayaran');
+  const denah = useMemo(() => susunDenah(p, mode), [p, mode]);
   const pilihan = bacaPilihan(cari, denah);
   const [coba, setCoba] = useState<{ kamar: string; susunan: Susunan } | null>(null);
   const judul = useRef<HTMLHeadingElement>(null);
@@ -90,7 +90,24 @@ function Bangunan() {
             ))}
           </ul>
         </nav>
-        <Keterangan hunian={SEMUA_HUNIAN.filter((h) => semua.some((k) => k.hunian === h))} />
+        {peran !== 'penghuni' && (
+          <fieldset className="mb-3 flex flex-wrap items-center gap-x-4">
+            <legend className="float-left mr-4 font-semibold leading-11">Warna kamar</legend>
+            {(['pembayaran', 'hunian'] as const).map((m) => (
+              <label key={m} className="flex min-h-11 items-center gap-2">
+                <input
+                  type="radio"
+                  name="warna"
+                  checked={mode === m}
+                  onChange={() => setMode(m)}
+                  className="size-5 flex-none"
+                />
+                {m === 'pembayaran' ? 'Pembayaran' : 'Hunian'}
+              </label>
+            ))}
+          </fieldset>
+        )}
+        <Keterangan warna={SEMUA_WARNA.filter((w) => semua.some((k) => k.warna === w))} />
         <TampilanBangunan denah={denah} pilihan={pilihan} letak={letak} onPilih={pilih('gambar')} />
       </div>
       {kamar ? (
@@ -111,15 +128,15 @@ function Bangunan() {
 }
 
 /** Arti warna kamar di gambar, hanya untuk status yang ada di bangunan ini. */
-function Keterangan({ hunian }: { hunian: Hunian[] }) {
+function Keterangan({ warna }: { warna: Exclude<NamaWarna, 'lain'>[] }) {
   return (
     <ul aria-label="Arti warna" className="mb-3 flex flex-wrap gap-x-4 gap-y-2">
-      {hunian.map((h) => (
+      {warna.map((h) => (
         <li key={h} className="flex items-center gap-2">
           <span
             aria-hidden="true"
             className="size-5 rounded border-b-4"
-            style={{ background: WARNA_HUNIAN[h].alas, borderColor: WARNA_HUNIAN[h].tepi }}
+            style={{ background: WARNA[h].alas, borderColor: WARNA[h].tepi }}
           />
           <Lencana ragam={h} />
         </li>

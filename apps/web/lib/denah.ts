@@ -1,4 +1,5 @@
 import type { Bangunan, Hunian, Jenis } from './api';
+import { type Mode, type NamaWarna, warnaKamar } from './hunian';
 import { type Letak, tata } from './tata';
 
 export type KamarDenah = {
@@ -12,6 +13,7 @@ export type KamarDenah = {
   panjang: number;
   /** Kosong untuk kamar milik orang lain, yang nomornya juga tidak dikirim ke penghuni. */
   hunian: Hunian | null;
+  warna: NamaWarna;
   barang: Jenis[];
   letak: Letak[];
   /** Barang yang ada di tipenya, tetapi tidak punya tempat di ukuran ini. */
@@ -26,7 +28,10 @@ export type LantaiDenah = { nomor: number; lebar: number; kamar: KamarDenah[] };
 export type Denah = { nama: string; lebar: number; panjang: number; lantai: LantaiDenah[] };
 
 /** Kamar berjajar dari kiri, sesuai urutan nomornya. Kamar di arsip tidak digambar. */
-export function susunDenah(p: Pick<Bangunan, 'nama' | 'jumlah_lantai' | 'tipe' | 'kamar'>): Denah {
+export function susunDenah(
+  p: Pick<Bangunan, 'nama' | 'jumlah_lantai' | 'tipe' | 'kamar'>,
+  mode: Mode = 'hunian',
+): Denah {
   const isi = p.kamar.flatMap((k) => {
     const tipe = p.tipe.find((t) => t.id === k.tipe);
     return tipe && !k.diarsipkan ? [{ k, tipe, lebar: tipe.lebar_cm / 100, panjang: tipe.panjang_cm / 100 }] : [];
@@ -55,6 +60,7 @@ export function susunDenah(p: Pick<Bangunan, 'nama' | 'jumlah_lantai' | 'tipe' |
           lebar: d.lebar,
           panjang: d.panjang,
           hunian: d.k.hunian,
+          warna: warnaKamar(d.k, mode),
           barang: d.tipe.barang,
           ...(tataan.get(d.tipe.id) ?? { letak: [], tidakMuat: [] }),
         };

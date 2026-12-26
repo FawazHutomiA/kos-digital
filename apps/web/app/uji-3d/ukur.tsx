@@ -38,6 +38,7 @@ const DENAH = susunDenah({
       hunian: i % 4 ? ('terisi' as const) : ('kosong' as const),
       kontrak: null,
       penghuni: null,
+      pembayaran: null,
     };
   }),
 });

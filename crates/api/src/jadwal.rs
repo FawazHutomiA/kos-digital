@@ -23,6 +23,8 @@ pub async fn harian(State(app): State<Aplikasi>, header: HeaderMap) -> Result<St
         tracing::warn!("jadwal harian ditolak: kata kunci salah atau CRON_SECRET belum diisi");
         return Err(Galat::TidakDitemukan);
     }
-    kos_worker::harian(&app.pool).await.map_err(Galat::Jadwal)?;
+    kos_worker::harian(&app.lingkungan())
+        .await
+        .map_err(Galat::Jadwal)?;
     Ok(StatusCode::NO_CONTENT)
 }

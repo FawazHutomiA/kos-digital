@@ -81,6 +81,11 @@ function DaftarKamar({ kamar }: { kamar: Kamar[] }) {
               </span>
             )}
             {k.penghuni && <span className="mt-1 block break-words">{k.penghuni}</span>}
+            {k.pembayaran && (
+              <span className="mt-1 block">
+                <Lencana ragam={k.pembayaran} />
+              </span>
+            )}
           </Link>
         </li>
       ))}

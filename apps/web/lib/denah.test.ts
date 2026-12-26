@@ -62,6 +62,7 @@ const kamar = (id: string, lantai: number, diarsipkan = false) => ({
   hunian: 'kosong' as const,
   kontrak: null,
   penghuni: null,
+  pembayaran: null,
 });
 const properti = {
   nama: 'Melati',
@@ -76,6 +77,20 @@ test('bangunan mengikuti data kamar, termasuk lantai yang masih kosong', () => {
   expect(d.lebar).toBe(6);
   expect(d.lantai[0]?.kamar.map((k) => k.x)).toEqual([-1.5, 1.5]);
   expect(susunDenah({ ...properti, tipe: [], kamar: [] }).lantai).toHaveLength(3);
+});
+
+test('warna kamar mengikuti pembayaran atau hunian', () => {
+  const p = {
+    ...properti,
+    kamar: [
+      { ...kamar('1', 1), hunian: 'terisi' as const, pembayaran: 'menunggak' as const },
+      kamar('2', 1),
+      { ...kamar('3', 1), hunian: null },
+    ],
+  };
+  const warna = (mode: 'hunian' | 'pembayaran') => susunDenah(p, mode).lantai[0]?.kamar.map((k) => k.warna);
+  expect(warna('pembayaran')).toEqual(['menunggak', 'kosong', 'lain']);
+  expect(warna('hunian')).toEqual(['terisi', 'kosong', 'lain']);
 });
 
 test('pilihan bolak-balik lewat alamat', () => {

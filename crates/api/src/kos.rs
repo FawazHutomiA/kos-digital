@@ -1,6 +1,8 @@
 //! Bangunan kos. Hanya owner yang boleh mengubahnya. Penjaga melihat properti
 //! tugasnya, dan harganya hanya terbaca bila owner mengizinkan.
 
+use std::collections::HashMap;
+
 use axum::{Json, extract::State, http::StatusCode};
 use jiff::{Timestamp, civil::Date};
 use kos_db::{
@@ -24,6 +26,7 @@ use crate::{
     galat::IsiGalat,
     masuk::{Anggota, Isi, Jalur},
     organisasi::OWNER,
+    tagihan::{AturanTagihan, StatusBayar, posisi},
 };
 
 /// Bangunan lama masih mungkin, salah ketik tahun tidak.
@@ -320,6 +323,9 @@ pub struct Kamar {
     pub kontrak: Option<Uuid>,
     #[schema(required = true)]
     pub penghuni: Option<String>,
+    /// Kosong bila kamarnya tidak punya penghuni.
+    #[schema(required = true)]
+    pub pembayaran: Option<StatusBayar>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, ToSchema)]
@@ -349,6 +355,9 @@ pub struct Bangunan {
     pub nama: String,
     pub zona_waktu: ZonaWaktu,
     pub jumlah_lantai: i16,
+    /// Hanya untuk owner.
+    #[schema(required = true)]
+    pub aturan_tagihan: Option<AturanTagihan>,
     pub tipe: Vec<TipeKamar>,
     /// Urut lantai lalu nomor, termasuk kamar yang diarsipkan.
     pub kamar: Vec<Kamar>,
@@ -391,6 +400,13 @@ pub async fn buka_properti(
     let tipe = ruang.tipe_kamar(id).await?;
     let kamar = ruang.kamar(id).await?;
     let hunian = ruang.hunian(id).await?;
+    let hari_ini = b.zona_waktu.0.tanggal(Timestamp::now());
+    let bayar: HashMap<Uuid, StatusBayar> = ruang
+        .semua_buku(Some(id))
+        .await?
+        .iter()
+        .map(|(k, (t, b))| (*k, posisi(t, b, hari_ini).status))
+        .collect();
     if sendiri {
         let milik: Vec<Uuid> = hunian
             .iter()
@@ -400,14 +416,21 @@ pub async fn buka_properti(
         if milik.is_empty() {
             return Err(Galat::TidakDitemukan);
         }
-        return Ok(Json(samarkan(&saya, b, tipe, kamar, &hunian, &milik)));
+        return Ok(Json(samarkan(
+            &saya, b, tipe, kamar, &hunian, &milik, &bayar,
+        )));
     }
-    let hari_ini = b.zona_waktu.0.tanggal(Timestamp::now());
     Ok(Json(Bangunan {
         id: b.id,
         nama: b.nama,
         zona_waktu: b.zona_waktu.0.into(),
         jumlah_lantai: b.jumlah_lantai,
+        aturan_tagihan: (saya.peran == Peran::Owner).then_some(AturanTagihan {
+            tenggang_hari: b.tenggang_hari,
+            denda_per_hari: b.denda_per_hari,
+            denda_maks: b.denda_maks,
+            cara_bayar: b.cara_bayar,
+        }),
         kamar: kamar
             .into_iter()
             .map(|k| {
@@ -425,11 +448,17 @@ pub async fn buka_properti(
                     hunian: (!k.diarsipkan).then(|| status_hunian(h, hari_ini)),
                     kontrak: h.map(|h| h.kontrak),
                     penghuni: h.map(|h| h.nama.clone()),
+                    pembayaran: status_bayar(h, &bayar),
                 }
             })
             .collect(),
         tipe: tipe.into_iter().map(|t| tipe_keluar(&saya, t)).collect(),
     }))
+}
+
+/// Penghuni yang belum punya tagihan tidak punya yang harus dibayar.
+fn status_bayar(h: Option<&HunianDb>, bayar: &HashMap<Uuid, StatusBayar>) -> Option<StatusBayar> {
+    h.map(|h| bayar.get(&h.kontrak).copied().unwrap_or(StatusBayar::Lunas))
 }
 
 fn status_hunian(h: Option<&HunianDb>, hari_ini: Date) -> Hunian {
@@ -447,6 +476,7 @@ fn samarkan(
     kamar: Vec<KamarDb>,
     hunian: &[HunianDb],
     milik: &[Uuid],
+    bayar: &HashMap<Uuid, StatusBayar>,
 ) -> Bangunan {
     let hari_ini = b.zona_waktu.0.tanggal(Timestamp::now());
     let samar = |i: usize| Uuid::from_u128(i as u128 + 1);
@@ -472,6 +502,7 @@ fn samarkan(
                 hunian: h.map(|h| status_hunian(Some(h), hari_ini)),
                 kontrak: h.map(|h| h.kontrak),
                 penghuni: h.map(|h| h.nama.clone()),
+                pembayaran: status_bayar(h, bayar),
             }
         })
         .collect();
@@ -492,6 +523,7 @@ fn samarkan(
         nama: b.nama,
         zona_waktu: b.zona_waktu.0.into(),
         jumlah_lantai: b.jumlah_lantai,
+        aturan_tagihan: None,
         tipe: tipe_dikirim,
         kamar,
     }

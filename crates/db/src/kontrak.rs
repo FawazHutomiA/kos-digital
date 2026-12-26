@@ -28,14 +28,14 @@ pub enum Lingkup {
 }
 
 impl Lingkup {
-    fn tugas(self) -> Option<Uuid> {
+    pub(crate) fn tugas(self) -> Option<Uuid> {
         match self {
             Self::Tugas(id) => Some(id),
             _ => None,
         }
     }
 
-    fn sendiri(self) -> Option<Uuid> {
+    pub(crate) fn sendiri(self) -> Option<Uuid> {
         match self {
             Self::Sendiri(id) => Some(id),
             _ => None,
@@ -71,6 +71,9 @@ pub struct Kontrak {
     #[sqlx(try_from = "Tanggal")]
     pub sampai: Option<Date>,
     pub tanggal_tagih: i16,
+    /// Awal periode pertama yang ditagih. Kosong bila belum ditentukan.
+    #[sqlx(try_from = "Tanggal")]
+    pub tagih_sejak: Option<Date>,
     pub jaminan: i64,
     #[sqlx(try_from = "Tanggal")]
     pub rencana_keluar: Option<Date>,
@@ -119,6 +122,7 @@ pub struct IsiKontrak {
     pub mulai: Date,
     pub sampai: Option<Date>,
     pub tanggal_tagih: i16,
+    pub tagih_sejak: Date,
     pub jaminan: i64,
     pub harga: i64,
     pub periode_bulan: i16,
@@ -147,7 +151,7 @@ pub struct Pemeriksaan {
 }
 
 const KONTRAK: &str = "SELECT k.id, k.penghuni_id, p.nama, m.properti_id, k.kamar_id, m.nomor,
-        k.status::text AS status, k.mulai, k.sampai, k.tanggal_tagih, k.jaminan, k.rencana_keluar,
+        k.status::text AS status, k.mulai, k.sampai, k.tanggal_tagih, k.tagih_sejak, k.jaminan, k.rencana_keluar,
         k.berakhir, k.alasan_batal, k.dibuat_oleh, u.nama AS pembuat
     FROM kontrak k
     JOIN penghuni p ON p.id = k.penghuni_id
@@ -283,8 +287,8 @@ impl Ruang {
     ) -> Result<Uuid, sqlx::Error> {
         let id = sqlx::query_scalar(
             "INSERT INTO kontrak (organisasi_id, penghuni_id, kamar_id, status, mulai, sampai,
-                                  tanggal_tagih, jaminan, dibuat_oleh)
-             VALUES ($1, $2, $3, $4::text::status_kontrak, $5, $6, $7, $8, $9) RETURNING id",
+                                  tanggal_tagih, tagih_sejak, jaminan, dibuat_oleh)
+             VALUES ($1, $2, $3, $4::text::status_kontrak, $5, $6, $7, $8, $9, $10) RETURNING id",
         )
         .bind(self.organisasi)
         .bind(penghuni)
@@ -293,6 +297,7 @@ impl Ruang {
         .bind(isi.mulai.to_sqlx())
         .bind(isi.sampai.map(ToSqlx::to_sqlx))
         .bind(isi.tanggal_tagih)
+        .bind(isi.tagih_sejak.to_sqlx())
         .bind(isi.jaminan)
         .bind(self.pelaku)
         .fetch_one(self.koneksi())

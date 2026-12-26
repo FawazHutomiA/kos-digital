@@ -10,7 +10,8 @@ test('status dibaca dari PostgreSQL lewat API', async ({ page, request }) => {
   expect(jadwal.status()).toBe(204);
   await page.goto('/status');
   await expect(page.getByText(/^PostgreSQL \d+/)).toBeVisible();
-  await expect(page.getByText('Berjalan', { exact: true })).toBeVisible();
+  // Jadwal harian dan cadangan harian.
+  await expect(page.getByText('Berjalan', { exact: true })).toHaveCount(2);
   expect(await tidakMelebar(page)).toBe(true);
 });
 

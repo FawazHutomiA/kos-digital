@@ -16,6 +16,15 @@ export function Kolom({ label, bantuan, galat, className, ...sisa }: ComponentPr
   );
 }
 
+export function KolomTeks({ label, bantuan, galat, className, ...sisa }: ComponentProps<'textarea'> & Bersama) {
+  const { ref, atribut, ...bingkai } = useIsian<HTMLTextAreaElement>({ label, bantuan, galat });
+  return (
+    <Bingkai {...bingkai} className={className}>
+      <textarea rows={3} {...sisa} {...atribut} ref={ref} className={`${KELAS} py-2`} />
+    </Bingkai>
+  );
+}
+
 export function Pilihan({ label, bantuan, galat, className, ...sisa }: ComponentProps<'select'> & Bersama) {
   const { ref, atribut, ...bingkai } = useIsian<HTMLSelectElement>({ label, bantuan, galat });
   return (

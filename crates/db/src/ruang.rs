@@ -111,6 +111,13 @@ impl Ruang {
         .await
     }
 
+    pub async fn nama_organisasi(&mut self) -> Result<String, sqlx::Error> {
+        sqlx::query_scalar("SELECT nama FROM organisasi WHERE id = $1")
+            .bind(self.organisasi)
+            .fetch_one(&mut *self.tx)
+            .await
+    }
+
     // ── Properti ────────────────────────────────────────────────────────────
 
     /// Semua properti, atau hanya yang ditugaskan kepada satu anggota.

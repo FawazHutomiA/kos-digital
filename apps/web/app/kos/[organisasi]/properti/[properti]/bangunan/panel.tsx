@@ -61,7 +61,7 @@ export function DaftarLantai({
                         <span className="block break-all">{k.nomor}</span>
                         <span className="block font-normal text-redam">{namaTipe(k.id)}</span>
                       </span>
-                      {k.hunian && <Lencana ragam={k.hunian} />}
+                      {k.warna !== 'lain' && <Lencana ragam={k.warna} />}
                     </KePilihan>
                   </li>
                 ))}
@@ -113,6 +113,7 @@ export function PanelKamar({
         {data.hunian && (
           <p className="mt-2 flex flex-wrap items-center gap-2">
             <Lencana ragam={data.hunian} />
+            {data.pembayaran && <Lencana ragam={data.pembayaran} />}
             {data.kontrak && (
               <Link
                 href={`/kos/${organisasi}/penghuni/${data.kontrak}`}

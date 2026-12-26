@@ -21,6 +21,7 @@ const MENU: { teks: string; path: string; peran: Peran[] }[] = [
   { teks: 'Properti', path: '', peran: ['owner', 'penjaga'] },
   { teks: 'Kamar saya', path: '', peran: ['penghuni'] },
   { teks: 'Penghuni', path: '/penghuni', peran: ['owner', 'penjaga'] },
+  { teks: 'Tagihan', path: '/tagihan', peran: ['owner', 'penjaga', 'penghuni'] },
   { teks: 'Anggota', path: '/anggota', peran: ['owner'] },
   { teks: 'Undangan', path: '/undangan', peran: ['owner', 'penjaga'] },
   { teks: 'Riwayat', path: '/riwayat', peran: ['owner'] },

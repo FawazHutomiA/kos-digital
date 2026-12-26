@@ -12,6 +12,7 @@ import { pesanGalat } from '@/lib/klien';
 import { masaSewa, NAMA_PERIODE } from '@/lib/kontrak';
 import { useKontrak } from '@/lib/kos';
 import { useKos } from '../../kerangka';
+import { BukuTagihan } from '../../tagihan/buku';
 import { Tindakan } from './tindakan';
 
 export default function KontrakHalaman() {
@@ -73,6 +74,8 @@ function Rincian({ kontrak: k }: { kontrak: RincianKontrak }) {
       {k.alasan_batal && <p className="rounded-lg bg-kosong-muda px-4 py-3">Dibatalkan: {k.alasan_batal}</p>}
 
       {peran !== 'penghuni' && <Tindakan kontrak={k} />}
+
+      {k.tahap !== 'usulan' && <BukuTagihan kontrak={k.id} nama={k.nama} />}
 
       <section aria-label="Kontrak">
         <h3 className="mb-3 font-bold text-lg">Kontrak</h3>
@@ -155,6 +158,7 @@ function HasilKeluar({ keluar: h, jaminan }: { keluar: NonNullable<RincianKontra
         ))}
         <Baris judul="Uang jaminan">{rupiah(jaminan)}</Baris>
         <Baris judul="Jumlah potongan">{rupiah(h.jumlah_potongan)}</Baris>
+        {h.untuk_tagihan > 0 && <Baris judul="Dipakai membayar tagihan">{rupiah(h.untuk_tagihan)}</Baris>}
         <Baris judul="Dikembalikan ke penghuni">{rupiah(h.dikembalikan)}</Baris>
         {h.kurang > 0 && <Baris judul="Masih harus dibayar penghuni">{rupiah(h.kurang)}</Baris>}
       </dl>

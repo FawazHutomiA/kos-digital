@@ -24,7 +24,24 @@ export type AnggotaOrganisasi = {
     saya: boolean;
 };
 
+export type AturanTagihan = {
+    /**
+     * Petunjuk pembayaran untuk penghuni, misalnya nomor rekening.
+     */
+    cara_bayar: string;
+    /**
+     * Batas denda untuk satu tagihan.
+     */
+    denda_maks: number;
+    denda_per_hari: number;
+    /**
+     * Hari setelah jatuh tempo sebelum denda mulai dihitung.
+     */
+    tenggang_hari: number;
+};
+
 export type Bangunan = {
+    aturan_tagihan: AturanTagihan | null;
     id: string;
     jumlah_lantai: number;
     /**
@@ -55,6 +72,45 @@ export type BarangDiperiksa = {
     kondisi: Kondisi;
 };
 
+export type BukuKontrak = {
+    /**
+     * Pembayaran baru masih bisa dicatat.
+     */
+    bisa_bayar: boolean;
+    /**
+     * Bukti transfer bisa diunggah.
+     */
+    bisa_unggah: boolean;
+    /**
+     * Petunjuk pembayaran dari owner, misalnya nomor rekening.
+     */
+    cara_bayar: string;
+    /**
+     * Tanggal hari ini di lokasi kos.
+     */
+    hari_ini: string;
+    /**
+     * Dari yang terbaru.
+     */
+    pembayaran: Array<Pembayaran>;
+    /**
+     * Uang yang belum terpakai. Untuk yang sudah keluar, ini harus dikembalikan.
+     */
+    saldo: number | null;
+    /**
+     * Semua yang belum dibayar, termasuk yang belum jatuh tempo.
+     */
+    sisa: number | null;
+    status: StatusBayar;
+    /**
+     * Dari yang terbaru.
+     */
+    tagihan: Array<Tagihan>;
+    tunggakan: number | null;
+};
+
+export type CaraBayar = 'tunai' | 'transfer';
+
 export type Catatan = {
     /**
      * Kode tetap, misalnya `akses_dicabut`.
@@ -82,9 +138,18 @@ export type HasilKeluar = {
      */
     kurang: number;
     potongan: Array<Potongan>;
+    /**
+     * Jaminan yang dipakai membayar tagihan yang belum lunas.
+     */
+    untuk_tagihan: number;
 };
 
 export type Hunian = 'kosong' | 'dipesan' | 'terisi' | 'akan_kosong';
+
+/**
+ * Hanya untuk spesifikasi: isi berkas apa adanya, bukan JSON.
+ */
+export type IsiBerkas = Blob | File;
 
 export type IsiGalat = {
     kode: KodeGalat;
@@ -109,7 +174,11 @@ export type IsianAkhiri = {
      */
     pemeriksaan: Array<IsianPemeriksaan>;
     /**
-     * Potongan lain, misalnya sewa yang belum dibayar.
+     * Pakai sisa jaminan untuk membayar tagihan yang belum lunas.
+     */
+    potong_tunggakan?: boolean;
+    /**
+     * Potongan lain di luar tagihan, misalnya kunci yang hilang.
      */
     potongan: Array<IsianPotongan>;
     /**
@@ -149,6 +218,17 @@ export type IsianBarang = {
 };
 
 export type IsianBatal = {
+    alasan: string;
+};
+
+export type IsianBatalBayar = {
+    /**
+     * Boleh kosong hanya saat menarik ajuan sendiri.
+     */
+    alasan: string | null;
+};
+
+export type IsianBatalTagihan = {
     alasan: string;
 };
 
@@ -212,6 +292,11 @@ export type IsianKontrak = {
      */
     setuju_data: boolean;
     /**
+     * Periode sebelum tanggal ini dianggap sudah dibayar. Kosong berarti
+     * penagihan dimulai dari periode yang sedang berjalan.
+     */
+    tagih_sejak: string | null;
+    /**
      * Tanggal jatuh tempo setiap periode. Kosong berarti sama dengan tanggal mulai.
      */
     tanggal_tagih: number | null;
@@ -227,6 +312,24 @@ export type IsianMasuk = {
 
 export type IsianNama = {
     nama: string;
+};
+
+export type IsianPembayaran = {
+    /**
+     * Bukti transfer yang sudah diunggah. Wajib untuk penghuni.
+     */
+    berkas: string | null;
+    jumlah: number;
+    /**
+     * Dibuat sekali untuk setiap formulir. Permintaan dengan kunci yang sama
+     * hanya dicatat satu kali.
+     */
+    kunci: string;
+    metode: CaraBayar;
+    /**
+     * Tanggal uangnya diterima atau ditransfer.
+     */
+    tanggal: string;
 };
 
 export type IsianPemeriksaan = {
@@ -351,6 +454,7 @@ export type Kamar = {
     kontrak: string | null;
     lantai: number;
     nomor: string;
+    pembayaran: StatusBayar | null;
     penghuni: string | null;
     tipe: string;
 };
@@ -378,12 +482,42 @@ export type Kondisi = 'baik' | 'rusak' | 'hilang';
 
 export type KondisiLayanan = 'berjalan' | 'berhenti' | 'belum_pernah';
 
-export type NamaLayanan = 'jadwal_harian';
+export type Metode = 'tunai' | 'transfer' | 'jaminan';
+
+export type NamaLayanan = 'jadwal_harian' | 'cadangan_harian';
 
 export type OrganisasiSaya = {
     id: string;
     nama: string;
     peran: Peran;
+};
+
+export type Pembayaran = {
+    ada_bukti: boolean;
+    alasan: string | null;
+    buatan_saya: boolean;
+    dicatat_oleh: string;
+    dicatat_pada: string;
+    diputus_oleh: string | null;
+    id: string;
+    /**
+     * Kosong bila Anda tidak boleh melihat nominal dan bukan pencatatnya.
+     */
+    jumlah: number | null;
+    kontrak: string;
+    /**
+     * Misalnya KW-00012. Kosong bila belum pernah disahkan.
+     */
+    kuitansi: string | null;
+    metode: Metode;
+    nama: string;
+    nomor: string;
+    properti: string;
+    status: StatusPembayaran;
+    /**
+     * Tanggal uangnya diterima.
+     */
+    tanggal: string;
 };
 
 export type Penghuni = {
@@ -486,6 +620,34 @@ export type RingkasKontrak = {
     tahap: Tahap;
 };
 
+export type RingkasTagihan = {
+    /**
+     * Jatuh tempo tagihan tertua yang belum lunas.
+     */
+    jatuh_tempo: string | null;
+    kontrak: string;
+    nama: string;
+    nomor: string;
+    properti: string;
+    /**
+     * Uang yang belum terpakai. Untuk yang sudah keluar, ini harus dikembalikan.
+     */
+    saldo: number | null;
+    /**
+     * Sisa tagihan tertua itu. Kosong bila Anda tidak boleh melihat nominal.
+     */
+    sisa: number | null;
+    status: StatusBayar;
+    /**
+     * Sudah keluar, tetapi hitungannya belum selesai.
+     */
+    sudah_keluar: boolean;
+    /**
+     * Semua yang sudah lewat jatuh tempo, termasuk denda.
+     */
+    tunggakan: number | null;
+};
+
 export type Saya = {
     email: string | null;
     id: string;
@@ -515,6 +677,8 @@ export type Status = {
     waktu: string;
 };
 
+export type StatusBayar = 'menunggak' | 'segera' | 'lunas';
+
 export type StatusLayanan = {
     kondisi: KondisiLayanan;
     nama: NamaLayanan;
@@ -522,6 +686,36 @@ export type StatusLayanan = {
      * Kosong bila layanan belum pernah berjalan.
      */
     terakhir: string | null;
+};
+
+export type StatusPembayaran = 'menunggu' | 'sah' | 'ditolak' | 'batal';
+
+export type StatusTagihan = 'menunggak' | 'segera' | 'mendatang' | 'lunas' | 'batal';
+
+export type Tagihan = {
+    alasan_batal: string | null;
+    /**
+     * Awal periode, sekaligus jatuh temponya.
+     */
+    dari: string;
+    denda: number | null;
+    denda_dihapus: boolean;
+    id: string;
+    /**
+     * Nominal di bawah ini kosong bila Anda tidak boleh melihatnya.
+     */
+    jumlah: number | null;
+    /**
+     * Kekurangan dari proses keluar, bukan sewa.
+     */
+    keluar: boolean;
+    /**
+     * Awal periode berikutnya. Kosong bila bukan sewa.
+     */
+    sampai: string | null;
+    sisa: number | null;
+    status: StatusTagihan;
+    terbayar: number | null;
 };
 
 export type Tahap = 'usulan' | 'akan_masuk' | 'aktif' | 'akan_keluar' | 'selesai' | 'batal';
@@ -1097,6 +1291,35 @@ export type BatalkanKontrakResponses = {
 
 export type BatalkanKontrakResponse = BatalkanKontrakResponses[keyof BatalkanKontrakResponses];
 
+export type UnggahBuktiData = {
+    /**
+     * JPEG, PNG, WebP, atau PDF, paling besar 4 MB
+     */
+    body: IsiBerkas;
+    path: {
+        organisasi: string;
+        kontrak: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/kontrak/{kontrak}/berkas';
+};
+
+export type UnggahBuktiErrors = {
+    401: IsiGalat;
+    403: IsiGalat;
+    404: IsiGalat;
+    409: IsiGalat;
+    422: IsiGalat;
+};
+
+export type UnggahBuktiError = UnggahBuktiErrors[keyof UnggahBuktiErrors];
+
+export type UnggahBuktiResponses = {
+    201: Dibuat;
+};
+
+export type UnggahBuktiResponse = UnggahBuktiResponses[keyof UnggahBuktiResponses];
+
 export type AturJaminanData = {
     body: IsianJaminan;
     path: {
@@ -1122,6 +1345,34 @@ export type AturJaminanResponses = {
 };
 
 export type AturJaminanResponse = AturJaminanResponses[keyof AturJaminanResponses];
+
+export type CatatPembayaranData = {
+    body: IsianPembayaran;
+    path: {
+        organisasi: string;
+        kontrak: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/kontrak/{kontrak}/pembayaran';
+};
+
+export type CatatPembayaranErrors = {
+    401: IsiGalat;
+    404: IsiGalat;
+    409: IsiGalat;
+    422: IsiGalat;
+};
+
+export type CatatPembayaranError = CatatPembayaranErrors[keyof CatatPembayaranErrors];
+
+export type CatatPembayaranResponses = {
+    /**
+     * Juga untuk kunci yang sudah pernah dipakai dengan isi yang sama
+     */
+    201: Dibuat;
+};
+
+export type CatatPembayaranResponse = CatatPembayaranResponses[keyof CatatPembayaranResponses];
 
 export type PerpanjangKontrakData = {
     body: IsianPerpanjang;
@@ -1226,6 +1477,155 @@ export type SetujuiKontrakResponses = {
 };
 
 export type SetujuiKontrakResponse = SetujuiKontrakResponses[keyof SetujuiKontrakResponses];
+
+export type BukaTagihanData = {
+    body?: never;
+    path: {
+        organisasi: string;
+        kontrak: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/kontrak/{kontrak}/tagihan';
+};
+
+export type BukaTagihanErrors = {
+    401: IsiGalat;
+    404: IsiGalat;
+};
+
+export type BukaTagihanError = BukaTagihanErrors[keyof BukaTagihanErrors];
+
+export type BukaTagihanResponses = {
+    200: BukuKontrak;
+};
+
+export type BukaTagihanResponse = BukaTagihanResponses[keyof BukaTagihanResponses];
+
+export type DaftarPembayaranData = {
+    body?: never;
+    path: {
+        organisasi: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/pembayaran';
+};
+
+export type DaftarPembayaranErrors = {
+    401: IsiGalat;
+    403: IsiGalat;
+    404: IsiGalat;
+};
+
+export type DaftarPembayaranError = DaftarPembayaranErrors[keyof DaftarPembayaranErrors];
+
+export type DaftarPembayaranResponses = {
+    200: Array<Pembayaran>;
+};
+
+export type DaftarPembayaranResponse = DaftarPembayaranResponses[keyof DaftarPembayaranResponses];
+
+export type BatalkanPembayaranData = {
+    body: IsianBatalBayar;
+    path: {
+        organisasi: string;
+        pembayaran: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/pembayaran/{pembayaran}/batalkan';
+};
+
+export type BatalkanPembayaranErrors = {
+    401: IsiGalat;
+    403: IsiGalat;
+    404: IsiGalat;
+    409: IsiGalat;
+    422: IsiGalat;
+};
+
+export type BatalkanPembayaranError = BatalkanPembayaranErrors[keyof BatalkanPembayaranErrors];
+
+export type BatalkanPembayaranResponses = {
+    204: void;
+};
+
+export type BatalkanPembayaranResponse = BatalkanPembayaranResponses[keyof BatalkanPembayaranResponses];
+
+export type BukaBuktiData = {
+    body?: never;
+    path: {
+        organisasi: string;
+        pembayaran: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/pembayaran/{pembayaran}/bukti';
+};
+
+export type BukaBuktiErrors = {
+    401: IsiGalat;
+    403: IsiGalat;
+    404: IsiGalat;
+};
+
+export type BukaBuktiError = BukaBuktiErrors[keyof BukaBuktiErrors];
+
+export type BukaBuktiResponses = {
+    200: IsiBerkas;
+};
+
+export type BukaBuktiResponse = BukaBuktiResponses[keyof BukaBuktiResponses];
+
+export type BukaKuitansiData = {
+    body?: never;
+    path: {
+        organisasi: string;
+        pembayaran: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/pembayaran/{pembayaran}/kuitansi';
+};
+
+export type BukaKuitansiErrors = {
+    401: IsiGalat;
+    403: IsiGalat;
+    404: IsiGalat;
+    /**
+     * Belum disahkan
+     */
+    409: IsiGalat;
+};
+
+export type BukaKuitansiError = BukaKuitansiErrors[keyof BukaKuitansiErrors];
+
+export type BukaKuitansiResponses = {
+    200: IsiBerkas;
+};
+
+export type BukaKuitansiResponse = BukaKuitansiResponses[keyof BukaKuitansiResponses];
+
+export type SahkanPembayaranData = {
+    body?: never;
+    path: {
+        organisasi: string;
+        pembayaran: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/pembayaran/{pembayaran}/sahkan';
+};
+
+export type SahkanPembayaranErrors = {
+    401: IsiGalat;
+    403: IsiGalat;
+    404: IsiGalat;
+    409: IsiGalat;
+};
+
+export type SahkanPembayaranError = SahkanPembayaranErrors[keyof SahkanPembayaranErrors];
+
+export type SahkanPembayaranResponses = {
+    204: void;
+};
+
+export type SahkanPembayaranResponse = SahkanPembayaranResponses[keyof SahkanPembayaranResponses];
 
 export type AturPenghuniData = {
     body: IsianPenghuni;
@@ -1372,6 +1772,31 @@ export type AturPropertiResponses = {
 
 export type AturPropertiResponse = AturPropertiResponses[keyof AturPropertiResponses];
 
+export type AturTagihanData = {
+    body: AturanTagihan;
+    path: {
+        organisasi: string;
+        properti: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/properti/{properti}/aturan-tagihan';
+};
+
+export type AturTagihanErrors = {
+    401: IsiGalat;
+    403: IsiGalat;
+    404: IsiGalat;
+    422: IsiGalat;
+};
+
+export type AturTagihanError = AturTagihanErrors[keyof AturTagihanErrors];
+
+export type AturTagihanResponses = {
+    204: void;
+};
+
+export type AturTagihanResponse = AturTagihanResponses[keyof AturTagihanResponses];
+
 export type TambahKamarData = {
     body: IsianKamarBaru;
     path: {
@@ -1444,6 +1869,79 @@ export type RiwayatResponses = {
 };
 
 export type RiwayatResponse = RiwayatResponses[keyof RiwayatResponses];
+
+export type DaftarTagihanData = {
+    body?: never;
+    path: {
+        organisasi: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/tagihan';
+};
+
+export type DaftarTagihanErrors = {
+    401: IsiGalat;
+    404: IsiGalat;
+};
+
+export type DaftarTagihanError = DaftarTagihanErrors[keyof DaftarTagihanErrors];
+
+export type DaftarTagihanResponses = {
+    200: Array<RingkasTagihan>;
+};
+
+export type DaftarTagihanResponse = DaftarTagihanResponses[keyof DaftarTagihanResponses];
+
+export type BatalkanTagihanData = {
+    body: IsianBatalTagihan;
+    path: {
+        organisasi: string;
+        tagihan: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/tagihan/{tagihan}/batalkan';
+};
+
+export type BatalkanTagihanErrors = {
+    401: IsiGalat;
+    403: IsiGalat;
+    404: IsiGalat;
+    409: IsiGalat;
+    422: IsiGalat;
+};
+
+export type BatalkanTagihanError = BatalkanTagihanErrors[keyof BatalkanTagihanErrors];
+
+export type BatalkanTagihanResponses = {
+    204: void;
+};
+
+export type BatalkanTagihanResponse = BatalkanTagihanResponses[keyof BatalkanTagihanResponses];
+
+export type HapusDendaData = {
+    body?: never;
+    path: {
+        organisasi: string;
+        tagihan: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/tagihan/{tagihan}/hapus-denda';
+};
+
+export type HapusDendaErrors = {
+    401: IsiGalat;
+    403: IsiGalat;
+    404: IsiGalat;
+    409: IsiGalat;
+};
+
+export type HapusDendaError = HapusDendaErrors[keyof HapusDendaErrors];
+
+export type HapusDendaResponses = {
+    204: void;
+};
+
+export type HapusDendaResponse = HapusDendaResponses[keyof HapusDendaResponses];
 
 export type HapusTipeData = {
     body?: never;

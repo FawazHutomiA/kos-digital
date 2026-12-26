@@ -66,6 +66,8 @@ pub enum Galat {
     TerlaluSering,
     #[error("database: {0}")]
     Database(#[from] sqlx::Error),
+    #[error("berkas: {0:#}")]
+    Berkas(anyhow::Error),
     #[error("jadwal: {0:#}")]
     Jadwal(anyhow::Error),
     #[error("kata sandi: {0:#}")]
@@ -120,7 +122,7 @@ impl IntoResponse for Galat {
                 K::TerlaluSering,
                 "Terlalu banyak percobaan. Coba lagi 15 menit lagi.",
             ),
-            Self::Database(_) | Self::Jadwal(_) | Self::KataSandi(_) => {
+            Self::Database(_) | Self::Berkas(_) | Self::Jadwal(_) | Self::KataSandi(_) => {
                 tracing::error!(sebab = %self, "permintaan gagal");
                 (
                     S::SERVICE_UNAVAILABLE,

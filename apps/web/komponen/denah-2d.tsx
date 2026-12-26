@@ -1,6 +1,6 @@
 import { NAMA_BARANG } from '@/lib/bangunan';
 import { bisaDibuka, type Denah, type KamarDenah, type Pilihan } from '@/lib/denah';
-import { WARNA_HUNIAN } from '@/lib/hunian';
+import { WARNA } from '@/lib/hunian';
 import { alas, type Letak } from '@/lib/tata';
 import { KePilihan } from './ke-pilihan';
 
@@ -31,7 +31,7 @@ function Tampak({ denah, pilihan, onPilih }: Omit<Props, 'letak'>) {
             !bisaDibuka(k) ? (
               <div
                 key={k.id}
-                style={{ flexGrow: k.lebar, background: WARNA_HUNIAN.lain.alas }}
+                style={{ flexGrow: k.lebar, background: WARNA.lain.alas }}
                 className="min-w-14 basis-0 rounded-t-md border border-garis"
               />
             ) : (
@@ -40,7 +40,7 @@ function Tampak({ denah, pilihan, onPilih }: Omit<Props, 'letak'>) {
                 pilihan={{ kamar: k.id }}
                 onPilih={onPilih}
                 tabIndex={-1}
-                style={{ flexGrow: k.lebar, background: WARNA_HUNIAN[k.hunian ?? 'lain'].alas }}
+                style={{ flexGrow: k.lebar, background: WARNA[k.warna].alas }}
                 className="flex min-w-14 basis-0 items-center justify-center rounded-t-md border border-garis px-1 font-bold hover:border-aksen"
               >
                 {k.nomor}

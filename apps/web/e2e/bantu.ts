@@ -37,3 +37,33 @@ export async function tambahProperti(page: Page, nama: string, lantai = 1, kamar
   await page.getByRole('button', { name: 'Buat properti' }).click();
   await expect(page.getByRole('heading', { name: nama })).toBeVisible();
 }
+
+export const menu = (page: Page, name: string) =>
+  page.getByRole('navigation', { name: 'Kos', exact: true }).getByRole('link', { name });
+
+export const tautan = (page: Page) => page.getByLabel('Tautan', { exact: true }).inputValue();
+
+export async function bergabung(browser: Browser, alamat: string, nama: string) {
+  const page = await orangLain(browser, alamat);
+  await page.getByLabel('Nama Anda').fill(nama);
+  await page.getByLabel('Nomor HP').fill(`0812${angka()}`);
+  await page.getByLabel('Buat kata sandi').fill(SANDI);
+  await page.getByRole('button', { name: 'Buat akun dan bergabung' }).click();
+  await expect(page.getByRole('heading', { name: 'Kos Rini' })).toBeVisible();
+  return page;
+}
+
+/** Isian lain memakai nilai bawaannya, kecuali tanggal mulainya diisi. */
+export async function masukkan(page: Page, kamar: string, nama: string, mulai?: string) {
+  await menu(page, 'Properti').click();
+  await page.getByRole('link', { name: /^Melati/ }).click();
+  await page.getByRole('link', { name: new RegExp(`^${kamar}`) }).click();
+  await page.getByRole('link', { name: 'Masukkan penghuni' }).click();
+  await page.getByLabel('Nama penghuni').fill(nama);
+  await page.getByLabel('Nomor HP penghuni').fill('0812 3456 7890');
+  await page.getByLabel(/^Uang jaminan/).fill('500.000');
+  if (mulai) await page.getByLabel('Mulai tinggal').fill(mulai);
+  await page.getByRole('checkbox', { name: /setuju/ }).check();
+  await page.getByRole('button', { name: 'Simpan penghuni' }).click();
+  await expect(page.getByRole('heading', { name: nama, exact: true })).toBeVisible();
+}

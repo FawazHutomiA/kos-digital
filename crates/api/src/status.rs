@@ -30,6 +30,8 @@ pub struct StatusLayanan {
 #[serde(rename_all = "snake_case")]
 pub enum NamaLayanan {
     JadwalHarian,
+    /// Salinan seluruh database di luar Neon.
+    CadanganHarian,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -68,15 +70,22 @@ pub async fn hidup() -> axum::http::StatusCode {
 )]
 pub async fn status(State(app): State<Aplikasi>) -> Result<Json<Status>, Galat> {
     let db = layanan::database(&app.pool).await?;
-    let terakhir = layanan::detak_terakhir(&app.pool, layanan::JADWAL_HARIAN).await?;
+    let mut semua = Vec::new();
+    for (nama, detak) in [
+        (NamaLayanan::JadwalHarian, layanan::JADWAL_HARIAN),
+        (NamaLayanan::CadanganHarian, layanan::CADANGAN),
+    ] {
+        let terakhir = layanan::detak_terakhir(&app.pool, detak).await?;
+        semua.push(StatusLayanan {
+            nama,
+            kondisi: kondisi(terakhir, db.sekarang).into(),
+            terakhir,
+        });
+    }
     Ok(Json(Status {
         versi_api: env!("CARGO_PKG_VERSION"),
         versi_database: db.versi,
         waktu: db.sekarang,
-        layanan: vec![StatusLayanan {
-            nama: NamaLayanan::JadwalHarian,
-            kondisi: kondisi(terakhir, db.sekarang).into(),
-            terakhir,
-        }],
+        layanan: semua,
     }))
 }

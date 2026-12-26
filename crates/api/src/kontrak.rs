@@ -8,6 +8,7 @@ use kos_db::{
     kontrak::{IsiKontrak, IsiPenghuni, Ketentuan as KetentuanDb, Kontrak as KontrakDb, Lingkup},
     kos::{Bangunan, Kamar as KamarDb},
     ruang::Ruang,
+    tagihan::{IsiPembayaran, Metode, Tagihan},
 };
 use kos_domain::{
     akun::{Identitas, Peran},
@@ -15,6 +16,7 @@ use kos_domain::{
         PERIODE, Status, Tahap as TahapDomain, VERSI_PERSETUJUAN, hitung_jaminan, ketentuan_pada,
         tahap,
     },
+    tagihan::{Jadwal, Ketentuan as KetentuanTagihan, hitung},
 };
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
@@ -122,7 +124,7 @@ fn sampai_sah(sampai: Option<Date>, mulai: Date) -> Result<Option<Date>, Galat> 
 }
 
 /// Galat bila tanggal di luar rentang, dengan batasnya disebutkan.
-fn dalam_rentang(kolom: &'static str, t: Date, dari: Date, ke: Date) -> Result<Date, Galat> {
+pub fn dalam_rentang(kolom: &'static str, t: Date, dari: Date, ke: Date) -> Result<Date, Galat> {
     if (dari..=ke).contains(&t) {
         return Ok(t);
     }
@@ -206,7 +208,7 @@ pub struct RingkasKontrak {
 }
 
 /// Penghuni selalu boleh melihat nominal kontraknya sendiri.
-fn lihat_nominal(saya: &Anggota) -> bool {
+pub fn lihat_nominal(saya: &Anggota) -> bool {
     saya.lihat_nominal || saya.peran == Peran::Penghuni
 }
 
@@ -325,6 +327,8 @@ pub struct HasilKeluar {
     pub barang: Vec<BarangDiperiksa>,
     pub potongan: Vec<Potongan>,
     pub jumlah_potongan: i64,
+    /// Jaminan yang dipakai membayar tagihan yang belum lunas.
+    pub untuk_tagihan: i64,
     pub dikembalikan: i64,
     /// Yang masih harus dibayar penghuni karena jaminannya tidak cukup.
     pub kurang: i64,
@@ -390,6 +394,7 @@ pub async fn buka(
             .map(|b| b.biaya)
             .chain(potongan.iter().map(|p| p.1));
         let h = hitung_jaminan(k.jaminan, semua);
+        let untuk_tagihan = ruang.dari_jaminan(id).await?;
         Some(HasilKeluar {
             barang: barang
                 .into_iter()
@@ -404,7 +409,8 @@ pub async fn buka(
                 .map(|(keterangan, jumlah)| Potongan { keterangan, jumlah })
                 .collect(),
             jumlah_potongan: h.potongan,
-            dikembalikan: h.dikembalikan,
+            untuk_tagihan,
+            dikembalikan: h.dikembalikan - untuk_tagihan,
             kurang: h.kurang,
         })
     } else {
@@ -468,6 +474,10 @@ pub struct IsianKontrak {
     /// Tanggal jatuh tempo setiap periode. Kosong berarti sama dengan tanggal mulai.
     #[schema(required = true)]
     tanggal_tagih: Option<i16>,
+    /// Periode sebelum tanggal ini dianggap sudah dibayar. Kosong berarti
+    /// penagihan dimulai dari periode yang sedang berjalan.
+    #[schema(required = true, value_type = Option<String>, format = Date)]
+    tagih_sejak: Option<Date>,
     /// Rupiah per bulan. Kosong berarti harga kamar saat ini.
     #[schema(required = true)]
     harga: Option<i64>,
@@ -476,7 +486,7 @@ pub struct IsianKontrak {
     jaminan: Option<i64>,
 }
 
-fn sebutan(nomor: &str, b: &Bangunan) -> String {
+pub fn sebutan(nomor: &str, b: &Bangunan) -> String {
     format!("kamar {nomor} di {}", b.nama)
 }
 
@@ -545,13 +555,36 @@ pub async fn buat(
     if !(1..=31).contains(&tanggal_tagih) {
         return Err(Galat::Isian("tanggal_tagih", "Isi tanggal 1 sampai 31."));
     }
+    let periode_bulan = periode_sah(isian.periode_bulan)?;
+    let jadwal = Jadwal {
+        mulai: isian.mulai,
+        tanggal_tagih,
+        sampai: None,
+        keluar: None,
+        ketentuan: vec![KetentuanTagihan {
+            berlaku: isian.mulai,
+            harga: 0,
+            periode_bulan,
+        }],
+    };
+    let tagih_sejak = match isian.tagih_sejak {
+        // Dua tahun cukup untuk mencatat tunggakan lama tanpa ratusan tagihan.
+        Some(t) => jadwal.awal_sejak(dalam_rentang(
+            "tagih_sejak",
+            t,
+            isian.mulai.max(hari_ini.saturating_sub(2.years())),
+            isian.mulai.max(hari_ini).saturating_add(1.year()),
+        )?),
+        None => jadwal.awal_berjalan(hari_ini),
+    };
     let harga_kini = harga_kamar(&mut ruang, &kamar).await?;
     let isi = IsiKontrak {
+        tagih_sejak,
         kamar: kamar.id,
         mulai: isian.mulai,
         sampai: sampai_sah(isian.sampai, isian.mulai)?,
         tanggal_tagih,
-        periode_bulan: periode_sah(isian.periode_bulan)?,
+        periode_bulan,
         harga: match isian.harga.filter(|_| saya.lihat_nominal) {
             Some(h) => harga_sah("harga", h)?,
             None => harga_kini,
@@ -579,6 +612,7 @@ pub async fn buat(
         .buat_kontrak(penghuni, &isi, status)
         .await
         .map_err(terisi)?;
+    ruang.terbitkan(id, hari_ini).await?;
     let aksi = if status == Status::Aktif {
         "kontrak_dibuat"
     } else {
@@ -595,7 +629,7 @@ async fn ada_penghuni(ruang: &mut Ruang, kamar: &KamarDb) -> Result<bool, Galat>
 }
 
 /// Kontrak dalam keadaan terkunci, beserta propertinya dan hari ini di sana.
-async fn kunci_kontrak(
+pub async fn kunci_kontrak(
     ruang: &mut Ruang,
     id: Uuid,
     lingkup: Lingkup,
@@ -658,7 +692,7 @@ pub async fn setujui(
     let (_, id) = jalur;
     saya.wajib(OWNER)?;
     let mut ruang = saya.ruang(&app).await?;
-    let (k, b, _) = kunci_kontrak(&mut ruang, id, Lingkup::Semua).await?;
+    let (k, b, hari_ini) = kunci_kontrak(&mut ruang, id, Lingkup::Semua).await?;
     if k.status.0 != Status::Usulan {
         return Err(Galat::Bentrok(
             "Usulan ini sudah diputuskan. Muat ulang halaman.",
@@ -675,6 +709,7 @@ pub async fn setujui(
     ruang
         .ganti_ketentuan(id, k.mulai, k.kamar_id, harga, periode)
         .await?;
+    ruang.terbitkan(id, hari_ini).await?;
     ruang
         .catat("kontrak_disetujui", &sebutan(&k.nomor, &b))
         .await?;
@@ -719,13 +754,16 @@ pub async fn batalkan(
     let alasan = keterangan_sah("alasan", &isian.alasan, 200)?;
     ruang.batalkan_kontrak(id, &alasan).await?;
     ruang
+        .tutup_tagihan(id, hari_ini, None, "Kontraknya dibatalkan")
+        .await?;
+    ruang
         .catat("kontrak_dibatalkan", &sebutan(&k.nomor, &b))
         .await?;
     ruang.simpan().await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
-fn keterangan_sah(kolom: &'static str, teks: &str, batas: usize) -> Result<String, Galat> {
+pub fn keterangan_sah(kolom: &'static str, teks: &str, batas: usize) -> Result<String, Galat> {
     let rapi = teks.split_whitespace().collect::<Vec<_>>().join(" ");
     if (1..=batas).contains(&rapi.chars().count()) && !rapi.chars().any(char::is_control) {
         Ok(rapi)
@@ -782,7 +820,8 @@ pub async fn perpanjang(
     let sampai = sampai_sah(isian.sampai, berlaku)?;
     let harga = harga_sah("harga", isian.harga)?;
     let periode = periode_sah(isian.periode_bulan)?;
-    if (harga, periode) == (t.harga, t.periode_bulan) {
+    let tetap = (harga, periode) == (t.harga, t.periode_bulan);
+    if tetap {
         // Ketentuannya sama, jadi cukup membuang perubahan yang tadinya dijadwalkan.
         ruang
             .ganti_ketentuan(id, t.berlaku, t.kamar_id, harga, periode)
@@ -793,6 +832,15 @@ pub async fn perpanjang(
             .await?;
     }
     ruang.atur_masa_kontrak(id, sampai).await?;
+    // Tagihan terakhir bisa terpotong oleh akhir masa sewa yang lama atau yang baru.
+    let batas = [k.sampai, sampai].into_iter().flatten().min();
+    ruang
+        .susun_ulang(id, hari_ini, |t| {
+            t.dari > hari_ini
+                || (!tetap && t.dari >= berlaku)
+                || batas.is_some_and(|b| t.sampai.is_some_and(|s| s >= b))
+        })
+        .await?;
     ruang
         .catat("kontrak_diperpanjang", &sebutan(&k.nomor, &b))
         .await?;
@@ -851,6 +899,9 @@ pub async fn pindah(
     ruang.pindahkan_kontrak(id, baru.id).await.map_err(terisi)?;
     ruang
         .ganti_ketentuan(id, tanggal, baru.id, harga, t.periode_bulan)
+        .await?;
+    ruang
+        .susun_ulang(id, hari_ini, |t| t.dari >= tanggal)
         .await?;
     ruang
         .catat(
@@ -931,6 +982,9 @@ pub async fn rencana_keluar(
         .map(|t| dalam_rentang("tanggal", t, awal, awal.saturating_add(2.years())))
         .transpose()?;
     ruang.rencanakan_keluar(id, tanggal).await?;
+    ruang
+        .susun_ulang(id, hari_ini, |t| t.dari > hari_ini)
+        .await?;
     let aksi = if tanggal.is_some() {
         "rencana_keluar_dicatat"
     } else {
@@ -962,8 +1016,11 @@ pub struct IsianAkhiri {
     tanggal: Date,
     /// Semua barang yang masih terpasang di kamarnya, masing-masing satu kali.
     pemeriksaan: Vec<IsianPemeriksaan>,
-    /// Potongan lain, misalnya sewa yang belum dibayar.
+    /// Potongan lain di luar tagihan, misalnya kunci yang hilang.
     potongan: Vec<IsianPotongan>,
+    /// Pakai sisa jaminan untuk membayar tagihan yang belum lunas.
+    #[serde(default)]
+    potong_tunggakan: bool,
 }
 
 /// Akhiri kontrak dengan pemeriksaan barang dan hitungan uang jaminan.
@@ -1033,9 +1090,35 @@ pub async fn akhiri(
             Ok((keterangan, jumlah))
         })
         .collect::<Result<Vec<_>, _>>()?;
+    ruang.terbitkan(id, hari_ini).await?;
     ruang
         .akhiri_kontrak(id, tanggal, &barang, &potongan)
         .await?;
+    ruang
+        .tutup_tagihan(id, hari_ini, Some(tanggal), "Penghuni sudah keluar")
+        .await?;
+    let semua = barang.iter().map(|b| b.2);
+    let h = hitung_jaminan(k.jaminan, semua.chain(potongan.iter().map(|p| p.1)));
+    if h.kurang > 0 {
+        ruang.tagih_kekurangan(id, tanggal, h.kurang).await?;
+    }
+    if isian.potong_tunggakan && h.dikembalikan > 0 {
+        let (tagihan, bayar) = ruang.buku(id).await?;
+        let isi: Vec<_> = tagihan.iter().map(Tagihan::hitungan).collect();
+        let hasil = hitung(&isi, &bayar, tanggal);
+        let sisa: i64 = hasil.posisi.iter().zip(&isi).map(|(p, t)| p.sisa(t)).sum();
+        let jumlah = sisa.min(h.dikembalikan);
+        if jumlah > 0 {
+            let isi = IsiPembayaran {
+                kunci: Uuid::new_v4(),
+                jumlah,
+                tanggal,
+                metode: Metode::Jaminan,
+                berkas: None,
+            };
+            ruang.catat_pembayaran(id, isi, true).await?;
+        }
+    }
     ruang
         .catat("kontrak_selesai", &sebutan(&k.nomor, &b))
         .await?;

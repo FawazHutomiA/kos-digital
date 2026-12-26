@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Denah, KamarDenah, LantaiDenah } from '@/lib/denah';
-import { WARNA_HUNIAN } from '@/lib/hunian';
+import { WARNA } from '@/lib/hunian';
 import { type Bagian, gabung, geser, kotak, tabung } from './bentuk';
 
 /** Tinggi ruang, tebal pelat, dan jarak antarlantai dalam meter. */
@@ -64,7 +64,7 @@ function dindingPintu(lebar: number): Bagian[] {
 function alasKamar(k: KamarDenah, d: Denah): Bagian[] {
   // Kamar yang lebih pendek dari lantainya: garis tepinya menempel di lantai, bukan di pinggir pelat.
   const diPinggir = k.panjang > d.panjang - 0.01;
-  const { tepi, alas } = WARNA_HUNIAN[k.hunian ?? 'lain'];
+  const { tepi, alas } = WARNA[k.warna];
   return [
     [kotak(k.lebar - 0.1, 0.02, k.panjang), alas, [0, 0.01, 0]],
     [

@@ -1,12 +1,12 @@
 'use client';
 
 import { useMutation } from '@tanstack/react-query';
-import { Kolom } from '@/komponen/kolom';
+import { Kolom, KolomTeks } from '@/komponen/kolom';
 import { PesanGalat } from '@/komponen/pesan';
 import { PilihZona } from '@/komponen/pilih-zona';
 import { Tombol } from '@/komponen/tombol';
-import { aturProperti, type ZonaWaktu } from '@/lib/api';
-import { bacaBulat } from '@/lib/bangunan';
+import { type AturanTagihan, aturProperti, aturTagihan, type ZonaWaktu } from '@/lib/api';
+import { bacaBulat, bacaRupiah, isianHarga } from '@/lib/bangunan';
 import { isian } from '@/lib/isian';
 import { api, galatKolom, galatUmum } from '@/lib/klien';
 import { useSegarkan } from '@/lib/kos';
@@ -14,6 +14,16 @@ import { useKos } from '../../../kerangka';
 import { usePropertiIni } from '../kerangka-properti';
 
 export default function PengaturanHalaman() {
+  const p = usePropertiIni();
+  return (
+    <div className="grid gap-10">
+      <DataProperti />
+      {p.aturan_tagihan && <Tagihan aturan={p.aturan_tagihan} />}
+    </div>
+  );
+}
+
+function DataProperti() {
   const { id: organisasi } = useKos();
   const p = usePropertiIni();
   const segarkan = useSegarkan(organisasi);
@@ -51,6 +61,87 @@ export default function PengaturanHalaman() {
       <div className="flex flex-wrap items-center gap-4">
         <Tombol type="submit" ragam="utama" sibuk={kirim.isPending}>
           Simpan
+        </Tombol>
+        <p role="status" className="font-semibold text-lunas">
+          {kirim.isSuccess && 'Tersimpan'}
+        </p>
+      </div>
+    </form>
+  );
+}
+
+function Tagihan({ aturan: a }: { aturan: AturanTagihan }) {
+  const { id: organisasi } = useKos();
+  const p = usePropertiIni();
+  const segarkan = useSegarkan(organisasi);
+  const kirim = useMutation({
+    mutationFn: (f: HTMLFormElement) => {
+      const d = isian(f, 'tenggang', 'denda', 'maks', 'cara_bayar');
+      const body = {
+        tenggang_hari: bacaBulat(d.tenggang),
+        denda_per_hari: bacaRupiah(d.denda),
+        denda_maks: bacaRupiah(d.maks),
+        cara_bayar: d.cara_bayar,
+      };
+      return aturTagihan({ ...api, path: { organisasi, properti: p.id }, body });
+    },
+    onSuccess: segarkan,
+  });
+  const umum = galatUmum(kirim.error);
+  const galat = (kolom: string) => galatKolom(kirim.error, kolom);
+  return (
+    <form
+      noValidate
+      aria-label="Tagihan"
+      className="max-w-lg"
+      onChange={kirim.isSuccess ? kirim.reset : undefined}
+      onSubmit={(e) => {
+        e.preventDefault();
+        kirim.mutate(e.currentTarget);
+      }}
+    >
+      <h3 className="mb-3 font-bold text-lg">Tagihan</h3>
+      {umum && <PesanGalat>{umum}</PesanGalat>}
+      <KolomTeks
+        label="Cara bayar"
+        name="cara_bayar"
+        defaultValue={a.cara_bayar}
+        bantuan="Misalnya nama bank, nomor rekening, dan nama pemiliknya. Terlihat oleh penghuni."
+        galat={galat('cara_bayar')}
+      />
+      <Kolom
+        label="Tenggang sebelum denda (hari)"
+        name="tenggang"
+        inputMode="numeric"
+        autoComplete="off"
+        defaultValue={a.tenggang_hari}
+        bantuan="Dihitung setelah jatuh tempo"
+        galat={galat('tenggang_hari')}
+      />
+      <div className="grid gap-x-4 sm:grid-cols-2">
+        <Kolom
+          label="Denda per hari (rupiah)"
+          name="denda"
+          inputMode="numeric"
+          autoComplete="off"
+          defaultValue={isianHarga(a.denda_per_hari)}
+          bantuan="Isi 0 bila tanpa denda"
+          galat={galat('denda_per_hari')}
+        />
+        <Kolom
+          label="Denda paling banyak (rupiah)"
+          name="maks"
+          inputMode="numeric"
+          autoComplete="off"
+          defaultValue={isianHarga(a.denda_maks)}
+          bantuan="Untuk setiap tagihan"
+          galat={galat('denda_maks')}
+        />
+      </div>
+      <p className="mb-4 text-redam">Denda baru hanya berlaku untuk tagihan yang terbit setelah disimpan.</p>
+      <div className="flex flex-wrap items-center gap-4">
+        <Tombol type="submit" ragam="utama" sibuk={kirim.isPending}>
+          Simpan aturan tagihan
         </Tombol>
         <p role="status" className="font-semibold text-lunas">
           {kirim.isSuccess && 'Tersimpan'}

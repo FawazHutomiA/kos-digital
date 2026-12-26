@@ -1,3 +1,5 @@
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 
 // Uji browser menulis data, jadi hanya boleh memakai database sementara.
@@ -33,6 +35,8 @@ export default defineConfig({
     command: 'node ../../scripts/dev.mjs',
     url: 'http://localhost:3100/api/v1/status',
     // Server yang sudah menyala bisa saja tersambung ke production.
+    // Bukti transfer dan cadangan disimpan di komputer yang sama selama uji.
+    env: { BERKAS_FOLDER: join(tmpdir(), 'tom-kos-uji') },
     reuseExistingServer: false,
     timeout: 600_000,
     gracefulShutdown: { signal: 'SIGTERM', timeout: 10_000 },
