@@ -24,6 +24,31 @@ export type AnggotaOrganisasi = {
     saya: boolean;
 };
 
+export type Bangunan = {
+    id: string;
+    jumlah_lantai: number;
+    /**
+     * Urut lantai lalu nomor, termasuk kamar yang diarsipkan.
+     */
+    kamar: Array<Kamar>;
+    nama: string;
+    tipe: Array<TipeKamar>;
+    zona_waktu: ZonaWaktu;
+};
+
+export type Barang = {
+    /**
+     * Kosong bila masih terpasang.
+     */
+    dilepas: string | null;
+    /**
+     * Kosong bila belum diisi owner.
+     */
+    dipasang: string | null;
+    id: string;
+    jenis: Jenis;
+};
+
 export type Catatan = {
     /**
      * Kode tetap, misalnya `akses_dicabut`.
@@ -61,11 +86,59 @@ export type IsianAnggota = {
     properti: Array<string>;
 };
 
+export type IsianArsip = {
+    diarsipkan: boolean;
+};
+
+/**
+ * Panduan awal: satu tipe kamar, dan jumlah kamar yang sama di setiap lantai.
+ */
+export type IsianBangunan = {
+    barang: Array<Jenis>;
+    /**
+     * Rupiah per bulan.
+     */
+    harga: number;
+    jumlah_lantai: number;
+    kamar_per_lantai: number;
+    lebar_cm: number;
+    nama: string;
+    panjang_cm: number;
+    zona_waktu: ZonaWaktu;
+};
+
+export type IsianBarang = {
+    dipasang: string | null;
+};
+
 export type IsianDaftar = {
     email: string;
     kata_sandi: string;
     nama: string;
     organisasi: string;
+};
+
+export type IsianGanti = {
+    tanggal: string;
+};
+
+export type IsianKamar = {
+    /**
+     * Kosong berarti mengikuti harga tipe.
+     */
+    harga_khusus: number | null;
+    lantai: number;
+    nomor: string;
+    tipe: string;
+};
+
+export type IsianKamarBaru = {
+    /**
+     * Satu atau beberapa nomor sekaligus.
+     */
+    daftar_nomor: Array<string>;
+    lantai: number;
+    tipe: string;
 };
 
 export type IsianMasuk = {
@@ -78,6 +151,12 @@ export type IsianMasuk = {
 
 export type IsianNama = {
     nama: string;
+};
+
+export type IsianProperti = {
+    jumlah_lantai: number;
+    nama: string;
+    zona_waktu: ZonaWaktu;
 };
 
 export type IsianSandiBaru = {
@@ -95,6 +174,17 @@ export type IsianTerima = {
     token: string;
 };
 
+export type IsianTipe = {
+    barang: Array<Jenis>;
+    /**
+     * Rupiah per bulan.
+     */
+    harga: number;
+    lebar_cm: number;
+    nama: string;
+    panjang_cm: number;
+};
+
 export type IsianToken = {
     token: string;
 };
@@ -102,6 +192,20 @@ export type IsianToken = {
 export type IsianUndangan = {
     peran: Peran;
     properti: Array<string>;
+};
+
+export type Jenis = 'ac' | 'kipas' | 'kasur' | 'lemari' | 'meja' | 'kamar_mandi' | 'lampu';
+
+export type Kamar = {
+    diarsipkan: boolean;
+    /**
+     * Harga yang berlaku. Kosong bila Anda tidak boleh melihat nominal.
+     */
+    harga: number | null;
+    id: string;
+    lantai: number;
+    nomor: string;
+    tipe: string;
 };
 
 export type KodeGalat = 'tidak_ditemukan' | 'metode_salah' | 'layanan_terganggu' | 'isian_salah' | 'belum_masuk' | 'masuk_gagal' | 'tidak_diizinkan' | 'bentrok' | 'tautan_tidak_berlaku' | 'terlalu_sering';
@@ -120,7 +224,36 @@ export type Peran = 'owner' | 'penjaga' | 'penghuni';
 
 export type Properti = {
     id: string;
+    /**
+     * Tanpa kamar yang diarsipkan.
+     */
+    jumlah_kamar: number;
+    jumlah_lantai: number;
     nama: string;
+};
+
+export type RincianKamar = {
+    /**
+     * Yang masih terpasang lebih dulu, lalu yang sudah dilepas.
+     */
+    barang: Array<Barang>;
+    diarsipkan: boolean;
+    /**
+     * Harga yang berlaku. Kosong bila Anda tidak boleh melihat nominal.
+     */
+    harga: number | null;
+    /**
+     * Kosong bila mengikuti harga tipe, atau Anda tidak boleh melihat nominal.
+     */
+    harga_khusus: number | null;
+    /**
+     * Tanggal hari ini di lokasi kos.
+     */
+    hari_ini: string;
+    id: string;
+    lantai: number;
+    nomor: string;
+    tipe: TipeKamar;
 };
 
 export type Saya = {
@@ -168,6 +301,18 @@ export type TautanBaru = {
     token: string;
 };
 
+export type TipeKamar = {
+    barang: Array<Jenis>;
+    /**
+     * Rupiah per bulan. Kosong bila Anda tidak boleh melihat nominal.
+     */
+    harga: number | null;
+    id: string;
+    lebar_cm: number;
+    nama: string;
+    panjang_cm: number;
+};
+
 export type Undangan = {
     id: string;
     kedaluwarsa: string;
@@ -187,6 +332,8 @@ export type UndanganBaru = {
      */
     token: string;
 };
+
+export type ZonaWaktu = 'wib' | 'wita' | 'wit';
 
 export type DaftarData = {
     body: IsianDaftar;
@@ -460,6 +607,133 @@ export type BuatTautanSandiResponses = {
 
 export type BuatTautanSandiResponse = BuatTautanSandiResponses[keyof BuatTautanSandiResponses];
 
+export type AturBarangData = {
+    body: IsianBarang;
+    path: {
+        organisasi: string;
+        barang: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/barang/{barang}';
+};
+
+export type AturBarangErrors = {
+    401: IsiGalat;
+    403: IsiGalat;
+    404: IsiGalat;
+    409: IsiGalat;
+    422: IsiGalat;
+};
+
+export type AturBarangError = AturBarangErrors[keyof AturBarangErrors];
+
+export type AturBarangResponses = {
+    204: void;
+};
+
+export type AturBarangResponse = AturBarangResponses[keyof AturBarangResponses];
+
+export type GantiBarangData = {
+    body: IsianGanti;
+    path: {
+        organisasi: string;
+        barang: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/barang/{barang}/ganti';
+};
+
+export type GantiBarangErrors = {
+    401: IsiGalat;
+    403: IsiGalat;
+    404: IsiGalat;
+    409: IsiGalat;
+    422: IsiGalat;
+};
+
+export type GantiBarangError = GantiBarangErrors[keyof GantiBarangErrors];
+
+export type GantiBarangResponses = {
+    201: Dibuat;
+};
+
+export type GantiBarangResponse = GantiBarangResponses[keyof GantiBarangResponses];
+
+export type BukaKamarData = {
+    body?: never;
+    path: {
+        organisasi: string;
+        kamar: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/kamar/{kamar}';
+};
+
+export type BukaKamarErrors = {
+    401: IsiGalat;
+    403: IsiGalat;
+    404: IsiGalat;
+};
+
+export type BukaKamarError = BukaKamarErrors[keyof BukaKamarErrors];
+
+export type BukaKamarResponses = {
+    200: RincianKamar;
+};
+
+export type BukaKamarResponse = BukaKamarResponses[keyof BukaKamarResponses];
+
+export type AturKamarData = {
+    body: IsianKamar;
+    path: {
+        organisasi: string;
+        kamar: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/kamar/{kamar}';
+};
+
+export type AturKamarErrors = {
+    401: IsiGalat;
+    403: IsiGalat;
+    404: IsiGalat;
+    409: IsiGalat;
+    422: IsiGalat;
+};
+
+export type AturKamarError = AturKamarErrors[keyof AturKamarErrors];
+
+export type AturKamarResponses = {
+    204: void;
+};
+
+export type AturKamarResponse = AturKamarResponses[keyof AturKamarResponses];
+
+export type ArsipkanKamarData = {
+    body: IsianArsip;
+    path: {
+        organisasi: string;
+        kamar: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/kamar/{kamar}/arsip';
+};
+
+export type ArsipkanKamarErrors = {
+    401: IsiGalat;
+    403: IsiGalat;
+    404: IsiGalat;
+    409: IsiGalat;
+};
+
+export type ArsipkanKamarError = ArsipkanKamarErrors[keyof ArsipkanKamarErrors];
+
+export type ArsipkanKamarResponses = {
+    204: void;
+};
+
+export type ArsipkanKamarResponse = ArsipkanKamarResponses[keyof ArsipkanKamarResponses];
+
 export type DaftarPropertiData = {
     body?: never;
     path: {
@@ -483,7 +757,7 @@ export type DaftarPropertiResponses = {
 export type DaftarPropertiResponse = DaftarPropertiResponses[keyof DaftarPropertiResponses];
 
 export type BuatPropertiData = {
-    body: IsianNama;
+    body: IsianBangunan;
     path: {
         organisasi: string;
     };
@@ -495,7 +769,6 @@ export type BuatPropertiErrors = {
     401: IsiGalat;
     403: IsiGalat;
     404: IsiGalat;
-    409: IsiGalat;
     422: IsiGalat;
 };
 
@@ -506,6 +779,105 @@ export type BuatPropertiResponses = {
 };
 
 export type BuatPropertiResponse = BuatPropertiResponses[keyof BuatPropertiResponses];
+
+export type BukaPropertiData = {
+    body?: never;
+    path: {
+        organisasi: string;
+        properti: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/properti/{properti}';
+};
+
+export type BukaPropertiErrors = {
+    401: IsiGalat;
+    403: IsiGalat;
+    404: IsiGalat;
+};
+
+export type BukaPropertiError = BukaPropertiErrors[keyof BukaPropertiErrors];
+
+export type BukaPropertiResponses = {
+    200: Bangunan;
+};
+
+export type BukaPropertiResponse = BukaPropertiResponses[keyof BukaPropertiResponses];
+
+export type AturPropertiData = {
+    body: IsianProperti;
+    path: {
+        organisasi: string;
+        properti: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/properti/{properti}';
+};
+
+export type AturPropertiErrors = {
+    401: IsiGalat;
+    403: IsiGalat;
+    404: IsiGalat;
+    422: IsiGalat;
+};
+
+export type AturPropertiError = AturPropertiErrors[keyof AturPropertiErrors];
+
+export type AturPropertiResponses = {
+    204: void;
+};
+
+export type AturPropertiResponse = AturPropertiResponses[keyof AturPropertiResponses];
+
+export type TambahKamarData = {
+    body: IsianKamarBaru;
+    path: {
+        organisasi: string;
+        properti: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/properti/{properti}/kamar';
+};
+
+export type TambahKamarErrors = {
+    401: IsiGalat;
+    403: IsiGalat;
+    404: IsiGalat;
+    422: IsiGalat;
+};
+
+export type TambahKamarError = TambahKamarErrors[keyof TambahKamarErrors];
+
+export type TambahKamarResponses = {
+    204: void;
+};
+
+export type TambahKamarResponse = TambahKamarResponses[keyof TambahKamarResponses];
+
+export type BuatTipeData = {
+    body: IsianTipe;
+    path: {
+        organisasi: string;
+        properti: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/properti/{properti}/tipe';
+};
+
+export type BuatTipeErrors = {
+    401: IsiGalat;
+    403: IsiGalat;
+    404: IsiGalat;
+    422: IsiGalat;
+};
+
+export type BuatTipeError = BuatTipeErrors[keyof BuatTipeErrors];
+
+export type BuatTipeResponses = {
+    201: Dibuat;
+};
+
+export type BuatTipeResponse = BuatTipeResponses[keyof BuatTipeResponses];
 
 export type RiwayatData = {
     body?: never;
@@ -529,6 +901,56 @@ export type RiwayatResponses = {
 };
 
 export type RiwayatResponse = RiwayatResponses[keyof RiwayatResponses];
+
+export type HapusTipeData = {
+    body?: never;
+    path: {
+        organisasi: string;
+        tipe: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/tipe/{tipe}';
+};
+
+export type HapusTipeErrors = {
+    401: IsiGalat;
+    403: IsiGalat;
+    404: IsiGalat;
+    409: IsiGalat;
+};
+
+export type HapusTipeError = HapusTipeErrors[keyof HapusTipeErrors];
+
+export type HapusTipeResponses = {
+    204: void;
+};
+
+export type HapusTipeResponse = HapusTipeResponses[keyof HapusTipeResponses];
+
+export type AturTipeData = {
+    body: IsianTipe;
+    path: {
+        organisasi: string;
+        tipe: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/tipe/{tipe}';
+};
+
+export type AturTipeErrors = {
+    401: IsiGalat;
+    403: IsiGalat;
+    404: IsiGalat;
+    422: IsiGalat;
+};
+
+export type AturTipeError = AturTipeErrors[keyof AturTipeErrors];
+
+export type AturTipeResponses = {
+    204: void;
+};
+
+export type AturTipeResponse = AturTipeResponses[keyof AturTipeResponses];
 
 export type DaftarUndanganData = {
     body?: never;

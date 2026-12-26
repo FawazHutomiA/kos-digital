@@ -2,4 +2,5 @@
 //! sehingga setiap aturan bisa diuji tanpa menyiapkan apa pun.
 
 pub mod akun;
+pub mod kos;
 pub mod layanan;

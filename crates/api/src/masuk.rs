@@ -111,6 +111,8 @@ pub struct Anggota {
     pub id: Uuid,
     pub organisasi: Uuid,
     pub peran: Peran,
+    /// Boleh melihat harga sewa dan nominal tagihan.
+    pub lihat_nominal: bool,
     pub pengguna: Pengguna,
 }
 
@@ -133,6 +135,7 @@ impl FromRequestParts<Aplikasi> for Anggota {
             id: k.id,
             organisasi,
             peran: k.peran.0,
+            lihat_nominal: k.peran.0 == Peran::Owner || k.lihat_nominal,
             pengguna,
         })
     }

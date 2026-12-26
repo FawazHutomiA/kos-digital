@@ -1,0 +1,986 @@
+//! Bangunan kos. Hanya owner yang boleh mengubahnya. Penjaga melihat properti
+//! tugasnya, dan harganya hanya terbaca bila owner mengizinkan.
+
+use axum::{Json, extract::State, http::StatusCode};
+use jiff::{Timestamp, civil::Date};
+use kos_db::{
+    kos::{Barang as BarangDb, IsiKamar, IsiTipe, Kamar as KamarDb, TipeKamar as TipeDb},
+    ruang::Ruang,
+};
+use kos_domain::kos::{
+    HARGA, JenisBarang, KAMAR_PER_LANTAI, KAMAR_PER_PROPERTI, LANTAI, LEBAR_CM, PANJANG_CM, Zona,
+    baca_nomor, nomor_ganda, susun_kamar,
+};
+use serde::{Deserialize, Serialize};
+use utoipa::ToSchema;
+use uuid::Uuid;
+
+use crate::{
+    Aplikasi, Galat,
+    akun::{Dibuat, nama_sah},
+    galat::IsiGalat,
+    masuk::{Anggota, Isi, Jalur},
+    organisasi::{OWNER, PENGELOLA},
+};
+
+/// Bangunan lama masih mungkin, salah ketik tahun tidak.
+const TANGGAL_TERTUA: Date = jiff::civil::date(1950, 1, 1);
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ZonaWaktu {
+    Wib,
+    Wita,
+    Wit,
+}
+
+impl From<ZonaWaktu> for Zona {
+    fn from(z: ZonaWaktu) -> Self {
+        match z {
+            ZonaWaktu::Wib => Self::Wib,
+            ZonaWaktu::Wita => Self::Wita,
+            ZonaWaktu::Wit => Self::Wit,
+        }
+    }
+}
+
+impl From<Zona> for ZonaWaktu {
+    fn from(z: Zona) -> Self {
+        match z {
+            Zona::Wib => Self::Wib,
+            Zona::Wita => Self::Wita,
+            Zona::Wit => Self::Wit,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Jenis {
+    Ac,
+    Kipas,
+    Kasur,
+    Lemari,
+    Meja,
+    KamarMandi,
+    Lampu,
+}
+
+impl From<Jenis> for JenisBarang {
+    fn from(j: Jenis) -> Self {
+        match j {
+            Jenis::Ac => Self::Ac,
+            Jenis::Kipas => Self::Kipas,
+            Jenis::Kasur => Self::Kasur,
+            Jenis::Lemari => Self::Lemari,
+            Jenis::Meja => Self::Meja,
+            Jenis::KamarMandi => Self::KamarMandi,
+            Jenis::Lampu => Self::Lampu,
+        }
+    }
+}
+
+impl From<JenisBarang> for Jenis {
+    fn from(j: JenisBarang) -> Self {
+        match j {
+            JenisBarang::Ac => Self::Ac,
+            JenisBarang::Kipas => Self::Kipas,
+            JenisBarang::Kasur => Self::Kasur,
+            JenisBarang::Lemari => Self::Lemari,
+            JenisBarang::Meja => Self::Meja,
+            JenisBarang::KamarMandi => Self::KamarMandi,
+            JenisBarang::Lampu => Self::Lampu,
+        }
+    }
+}
+
+// ── Pemeriksaan isian ───────────────────────────────────────────────────────
+
+fn lantai_sah(kolom: &'static str, lantai: i16) -> Result<i16, Galat> {
+    if LANTAI.contains(&lantai) {
+        Ok(lantai)
+    } else {
+        Err(Galat::Isian(kolom, "Isi jumlah lantai 1 sampai 6."))
+    }
+}
+
+fn harga_sah(kolom: &'static str, harga: i64) -> Result<i64, Galat> {
+    if HARGA.contains(&harga) {
+        Ok(harga)
+    } else {
+        Err(Galat::Isian(
+            kolom,
+            "Isi harga dengan angka, paling banyak Rp1.000.000.000.",
+        ))
+    }
+}
+
+fn tipe_sah(
+    nama: String,
+    lebar_cm: i32,
+    panjang_cm: i32,
+    harga: i64,
+    barang: Vec<Jenis>,
+) -> Result<IsiTipe, Galat> {
+    if !LEBAR_CM.contains(&lebar_cm) {
+        return Err(Galat::Isian("lebar_cm", "Isi lebar 2,4 sampai 6 meter."));
+    }
+    if !PANJANG_CM.contains(&panjang_cm) {
+        return Err(Galat::Isian(
+            "panjang_cm",
+            "Isi panjang 2,4 sampai 7 meter.",
+        ));
+    }
+    let harga = harga_sah("harga", harga)?;
+    let mut barang: Vec<JenisBarang> = barang.into_iter().map(Into::into).collect();
+    barang.sort_unstable();
+    barang.dedup();
+    Ok(IsiTipe {
+        nama,
+        lebar_cm,
+        panjang_cm,
+        harga,
+        barang,
+    })
+}
+
+fn nama_tipe_ganda(e: sqlx::Error) -> Galat {
+    ganda(e, "nama", "Sudah ada tipe kamar dengan nama ini.")
+}
+
+fn nama_properti_ganda(e: sqlx::Error) -> Galat {
+    ganda(e, "nama", "Sudah ada properti dengan nama ini.")
+}
+
+fn nomor_kamar_ganda(e: sqlx::Error) -> Galat {
+    ganda(e, "nomor", "Nomor ini sudah dipakai kamar lain.")
+}
+
+fn ganda(e: sqlx::Error, kolom: &'static str, pesan: &'static str) -> Galat {
+    match &e {
+        sqlx::Error::Database(d) if d.is_unique_violation() => Galat::Isian(kolom, pesan),
+        _ => e.into(),
+    }
+}
+
+fn tanggal_sah(kolom: &'static str, tanggal: Date, hari_ini: Date) -> Result<Date, Galat> {
+    if tanggal > hari_ini {
+        return Err(Galat::Isian(
+            kolom,
+            "Tanggalnya belum lewat. Isi hari ini atau sebelumnya.",
+        ));
+    }
+    if tanggal < TANGGAL_TERTUA {
+        return Err(Galat::Isian(kolom, "Periksa lagi tahunnya."));
+    }
+    Ok(tanggal)
+}
+
+// ── Properti ────────────────────────────────────────────────────────────────
+
+#[derive(Serialize, ToSchema)]
+pub struct Properti {
+    pub id: Uuid,
+    pub nama: String,
+    pub jumlah_lantai: i16,
+    /// Tanpa kamar yang diarsipkan.
+    pub jumlah_kamar: i64,
+}
+
+/// Owner melihat semua properti, peran lain hanya yang ditugaskan kepadanya.
+#[utoipa::path(get, path = "/organisasi/{organisasi}/properti", operation_id = "daftarProperti",
+    params(("organisasi" = Uuid, Path)), responses(
+    (status = 200, body = [Properti]),
+    (status = 401, body = IsiGalat),
+    (status = 404, body = IsiGalat),
+))]
+pub async fn daftar_properti(
+    State(app): State<Aplikasi>,
+    saya: Anggota,
+) -> Result<Json<Vec<Properti>>, Galat> {
+    let daftar = saya
+        .ruang(&app)
+        .await?
+        .properti(saya.batas_properti())
+        .await?;
+    Ok(Json(
+        daftar
+            .into_iter()
+            .map(|p| Properti {
+                id: p.id,
+                nama: p.nama,
+                jumlah_lantai: p.jumlah_lantai,
+                jumlah_kamar: p.jumlah_kamar,
+            })
+            .collect(),
+    ))
+}
+
+/// Panduan awal: satu tipe kamar, dan jumlah kamar yang sama di setiap lantai.
+#[derive(Deserialize, ToSchema)]
+pub struct IsianBangunan {
+    nama: String,
+    zona_waktu: ZonaWaktu,
+    jumlah_lantai: i16,
+    kamar_per_lantai: i16,
+    lebar_cm: i32,
+    panjang_cm: i32,
+    /// Rupiah per bulan.
+    harga: i64,
+    barang: Vec<Jenis>,
+}
+
+#[utoipa::path(post, path = "/organisasi/{organisasi}/properti", operation_id = "buatProperti",
+    params(("organisasi" = Uuid, Path)), request_body = IsianBangunan, responses(
+    (status = 201, body = Dibuat),
+    (status = 401, body = IsiGalat),
+    (status = 403, body = IsiGalat),
+    (status = 404, body = IsiGalat),
+    (status = 422, body = IsiGalat),
+))]
+pub async fn buat_properti(
+    State(app): State<Aplikasi>,
+    saya: Anggota,
+    Isi(isian): Isi<IsianBangunan>,
+) -> Result<(StatusCode, Json<Dibuat>), Galat> {
+    saya.wajib(OWNER)?;
+    let nama = nama_sah("nama", &isian.nama)?;
+    let lantai = lantai_sah("jumlah_lantai", isian.jumlah_lantai)?;
+    if !KAMAR_PER_LANTAI.contains(&isian.kamar_per_lantai) {
+        return Err(Galat::Isian(
+            "kamar_per_lantai",
+            "Isi 1 sampai 30 kamar per lantai.",
+        ));
+    }
+    let tipe = tipe_sah(
+        "Standar".to_owned(),
+        isian.lebar_cm,
+        isian.panjang_cm,
+        isian.harga,
+        isian.barang,
+    )?;
+    let kamar = susun_kamar(lantai, isian.kamar_per_lantai);
+    if kamar.len() > KAMAR_PER_PROPERTI {
+        return Err(Galat::Isian(
+            "kamar_per_lantai",
+            "Satu properti paling banyak 100 kamar.",
+        ));
+    }
+    let zona = Zona::from(isian.zona_waktu);
+
+    let mut ruang = saya.ruang(&app).await?;
+    let id = ruang
+        .buat_properti(&nama, zona, lantai)
+        .await
+        .map_err(nama_properti_ganda)?;
+    let tipe = ruang.buat_tipe(id, &tipe).await?;
+    ruang
+        .tambah_kamar(id, tipe, &kamar, zona.tanggal(Timestamp::now()))
+        .await?;
+    ruang
+        .catat(
+            "properti_dibuat",
+            &format!("{nama} dengan {} kamar", kamar.len()),
+        )
+        .await?;
+    ruang.simpan().await?;
+    Ok((StatusCode::CREATED, Json(Dibuat { id })))
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct TipeKamar {
+    pub id: Uuid,
+    pub nama: String,
+    pub lebar_cm: i32,
+    pub panjang_cm: i32,
+    /// Rupiah per bulan. Kosong bila Anda tidak boleh melihat nominal.
+    #[schema(required = true)]
+    pub harga: Option<i64>,
+    pub barang: Vec<Jenis>,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct Kamar {
+    pub id: Uuid,
+    pub tipe: Uuid,
+    pub nomor: String,
+    pub lantai: i16,
+    /// Harga yang berlaku. Kosong bila Anda tidak boleh melihat nominal.
+    #[schema(required = true)]
+    pub harga: Option<i64>,
+    pub diarsipkan: bool,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct Bangunan {
+    pub id: Uuid,
+    pub nama: String,
+    pub zona_waktu: ZonaWaktu,
+    pub jumlah_lantai: i16,
+    pub tipe: Vec<TipeKamar>,
+    /// Urut lantai lalu nomor, termasuk kamar yang diarsipkan.
+    pub kamar: Vec<Kamar>,
+}
+
+fn tipe_keluar(saya: &Anggota, t: TipeDb) -> TipeKamar {
+    TipeKamar {
+        id: t.id,
+        nama: t.nama,
+        lebar_cm: t.lebar_cm,
+        panjang_cm: t.panjang_cm,
+        harga: saya.lihat_nominal.then_some(t.harga),
+        barang: t.barang.0.into_iter().map(Into::into).collect(),
+    }
+}
+
+/// Satu properti beserta tipe dan kamarnya.
+#[utoipa::path(get, path = "/organisasi/{organisasi}/properti/{properti}", operation_id = "bukaProperti",
+    params(("organisasi" = Uuid, Path), ("properti" = Uuid, Path)), responses(
+    (status = 200, body = Bangunan),
+    (status = 401, body = IsiGalat),
+    (status = 403, body = IsiGalat),
+    (status = 404, body = IsiGalat),
+))]
+pub async fn buka_properti(
+    State(app): State<Aplikasi>,
+    saya: Anggota,
+    Jalur(jalur): Jalur<(Uuid, Uuid)>,
+) -> Result<Json<Bangunan>, Galat> {
+    let (_, id) = jalur;
+    saya.wajib(PENGELOLA)?;
+    let mut ruang = saya.ruang(&app).await?;
+    let b = ruang
+        .bangunan(id, saya.batas_properti())
+        .await?
+        .ok_or(Galat::TidakDitemukan)?;
+    let tipe = ruang.tipe_kamar(id).await?;
+    let kamar = ruang.kamar(id).await?;
+    Ok(Json(Bangunan {
+        id: b.id,
+        nama: b.nama,
+        zona_waktu: b.zona_waktu.0.into(),
+        jumlah_lantai: b.jumlah_lantai,
+        kamar: kamar
+            .into_iter()
+            .map(|k| {
+                let harga = k
+                    .harga_khusus
+                    .or_else(|| tipe.iter().find(|t| t.id == k.tipe_id).map(|t| t.harga));
+                Kamar {
+                    id: k.id,
+                    tipe: k.tipe_id,
+                    nomor: k.nomor,
+                    lantai: k.lantai,
+                    harga: harga.filter(|_| saya.lihat_nominal),
+                    diarsipkan: k.diarsipkan,
+                }
+            })
+            .collect(),
+        tipe: tipe.into_iter().map(|t| tipe_keluar(&saya, t)).collect(),
+    }))
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct IsianProperti {
+    nama: String,
+    zona_waktu: ZonaWaktu,
+    jumlah_lantai: i16,
+}
+
+#[utoipa::path(put, path = "/organisasi/{organisasi}/properti/{properti}", operation_id = "aturProperti",
+    params(("organisasi" = Uuid, Path), ("properti" = Uuid, Path)), request_body = IsianProperti, responses(
+    (status = 204),
+    (status = 401, body = IsiGalat),
+    (status = 403, body = IsiGalat),
+    (status = 404, body = IsiGalat),
+    (status = 422, body = IsiGalat),
+))]
+pub async fn atur_properti(
+    State(app): State<Aplikasi>,
+    saya: Anggota,
+    Jalur(jalur): Jalur<(Uuid, Uuid)>,
+    Isi(isian): Isi<IsianProperti>,
+) -> Result<StatusCode, Galat> {
+    let (_, id) = jalur;
+    saya.wajib(OWNER)?;
+    let mut ruang = saya.ruang(&app).await?;
+    ruang
+        .kunci_bangunan(id)
+        .await?
+        .ok_or(Galat::TidakDitemukan)?;
+    let nama = nama_sah("nama", &isian.nama)?;
+    let lantai = lantai_sah("jumlah_lantai", isian.jumlah_lantai)?;
+    let tertinggi = aktif(&ruang.kamar(id).await?).map(|k| k.lantai).max();
+    if let Some(tertinggi) = tertinggi.filter(|t| *t > lantai) {
+        return Err(Galat::IsianRinci(
+            "jumlah_lantai",
+            format!("Masih ada kamar di lantai {tertinggi}. Pindahkan atau arsipkan dulu."),
+        ));
+    }
+    ruang
+        .atur_properti(id, &nama, isian.zona_waktu.into(), lantai)
+        .await
+        .map_err(nama_properti_ganda)?;
+    ruang.catat("properti_diatur", &nama).await?;
+    ruang.simpan().await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+fn aktif(kamar: &[KamarDb]) -> impl Iterator<Item = &KamarDb> {
+    kamar.iter().filter(|k| !k.diarsipkan)
+}
+
+// ── Tipe kamar ──────────────────────────────────────────────────────────────
+
+#[derive(Deserialize, ToSchema)]
+pub struct IsianTipe {
+    nama: String,
+    lebar_cm: i32,
+    panjang_cm: i32,
+    /// Rupiah per bulan.
+    harga: i64,
+    barang: Vec<Jenis>,
+}
+
+impl IsianTipe {
+    fn periksa(self) -> Result<IsiTipe, Galat> {
+        let nama = nama_sah("nama", &self.nama)?;
+        tipe_sah(
+            nama,
+            self.lebar_cm,
+            self.panjang_cm,
+            self.harga,
+            self.barang,
+        )
+    }
+}
+
+#[utoipa::path(post, path = "/organisasi/{organisasi}/properti/{properti}/tipe", operation_id = "buatTipe",
+    params(("organisasi" = Uuid, Path), ("properti" = Uuid, Path)), request_body = IsianTipe, responses(
+    (status = 201, body = Dibuat),
+    (status = 401, body = IsiGalat),
+    (status = 403, body = IsiGalat),
+    (status = 404, body = IsiGalat),
+    (status = 422, body = IsiGalat),
+))]
+pub async fn buat_tipe(
+    State(app): State<Aplikasi>,
+    saya: Anggota,
+    Jalur(jalur): Jalur<(Uuid, Uuid)>,
+    Isi(isian): Isi<IsianTipe>,
+) -> Result<(StatusCode, Json<Dibuat>), Galat> {
+    let (_, properti) = jalur;
+    saya.wajib(OWNER)?;
+    let mut ruang = saya.ruang(&app).await?;
+    let b = ruang
+        .kunci_bangunan(properti)
+        .await?
+        .ok_or(Galat::TidakDitemukan)?;
+    let isi = isian.periksa()?;
+    let id = ruang
+        .buat_tipe(properti, &isi)
+        .await
+        .map_err(nama_tipe_ganda)?;
+    ruang
+        .catat("tipe_dibuat", &format!("{} di {}", isi.nama, b.nama))
+        .await?;
+    ruang.simpan().await?;
+    Ok((StatusCode::CREATED, Json(Dibuat { id })))
+}
+
+/// Tipe beserta propertinya, dalam keadaan terkunci.
+async fn kunci_tipe(ruang: &mut Ruang, id: Uuid) -> Result<(TipeDb, kos_db::kos::Bangunan), Galat> {
+    let tipe = ruang.satu_tipe(id).await?.ok_or(Galat::TidakDitemukan)?;
+    let b = ruang
+        .kunci_bangunan(tipe.properti_id)
+        .await?
+        .ok_or(Galat::TidakDitemukan)?;
+    Ok((tipe, b))
+}
+
+/// Barang di kamar bertipe ini ikut disesuaikan. Yang dilepas tetap tercatat.
+#[utoipa::path(put, path = "/organisasi/{organisasi}/tipe/{tipe}", operation_id = "aturTipe",
+    params(("organisasi" = Uuid, Path), ("tipe" = Uuid, Path)), request_body = IsianTipe, responses(
+    (status = 204),
+    (status = 401, body = IsiGalat),
+    (status = 403, body = IsiGalat),
+    (status = 404, body = IsiGalat),
+    (status = 422, body = IsiGalat),
+))]
+pub async fn atur_tipe(
+    State(app): State<Aplikasi>,
+    saya: Anggota,
+    Jalur(jalur): Jalur<(Uuid, Uuid)>,
+    Isi(isian): Isi<IsianTipe>,
+) -> Result<StatusCode, Galat> {
+    let (_, id) = jalur;
+    saya.wajib(OWNER)?;
+    let mut ruang = saya.ruang(&app).await?;
+    let (_, b) = kunci_tipe(&mut ruang, id).await?;
+    let isi = isian.periksa()?;
+    ruang
+        .atur_tipe(id, &isi, b.zona_waktu.0.tanggal(Timestamp::now()))
+        .await
+        .map_err(nama_tipe_ganda)?;
+    ruang
+        .catat("tipe_diatur", &format!("{} di {}", isi.nama, b.nama))
+        .await?;
+    ruang.simpan().await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[utoipa::path(delete, path = "/organisasi/{organisasi}/tipe/{tipe}", operation_id = "hapusTipe",
+    params(("organisasi" = Uuid, Path), ("tipe" = Uuid, Path)), responses(
+    (status = 204),
+    (status = 401, body = IsiGalat),
+    (status = 403, body = IsiGalat),
+    (status = 404, body = IsiGalat),
+    (status = 409, body = IsiGalat),
+))]
+pub async fn hapus_tipe(
+    State(app): State<Aplikasi>,
+    saya: Anggota,
+    Jalur(jalur): Jalur<(Uuid, Uuid)>,
+) -> Result<StatusCode, Galat> {
+    let (_, id) = jalur;
+    saya.wajib(OWNER)?;
+    let mut ruang = saya.ruang(&app).await?;
+    let (tipe, b) = kunci_tipe(&mut ruang, id).await?;
+    if !ruang.hapus_tipe(id).await? {
+        return Err(Galat::Bentrok(
+            "Tipe ini masih dipakai kamar, termasuk kamar yang diarsipkan.",
+        ));
+    }
+    ruang
+        .catat("tipe_dihapus", &format!("{} di {}", tipe.nama, b.nama))
+        .await?;
+    ruang.simpan().await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+// ── Kamar ───────────────────────────────────────────────────────────────────
+
+#[derive(Deserialize, ToSchema)]
+pub struct IsianKamarBaru {
+    lantai: i16,
+    tipe: Uuid,
+    /// Satu atau beberapa nomor sekaligus.
+    daftar_nomor: Vec<String>,
+}
+
+#[utoipa::path(post, path = "/organisasi/{organisasi}/properti/{properti}/kamar", operation_id = "tambahKamar",
+    params(("organisasi" = Uuid, Path), ("properti" = Uuid, Path)), request_body = IsianKamarBaru, responses(
+    (status = 204),
+    (status = 401, body = IsiGalat),
+    (status = 403, body = IsiGalat),
+    (status = 404, body = IsiGalat),
+    (status = 422, body = IsiGalat),
+))]
+pub async fn tambah_kamar(
+    State(app): State<Aplikasi>,
+    saya: Anggota,
+    Jalur(jalur): Jalur<(Uuid, Uuid)>,
+    Isi(isian): Isi<IsianKamarBaru>,
+) -> Result<StatusCode, Galat> {
+    const KOLOM: &str = "daftar_nomor";
+    let (_, properti) = jalur;
+    saya.wajib(OWNER)?;
+    let mut ruang = saya.ruang(&app).await?;
+    let b = ruang
+        .kunci_bangunan(properti)
+        .await?
+        .ok_or(Galat::TidakDitemukan)?;
+    tipe_milik(&mut ruang, isian.tipe, properti).await?;
+    lantai_ada("lantai", isian.lantai, b.jumlah_lantai)?;
+    let nomor = isian
+        .daftar_nomor
+        .iter()
+        .map(|n| nomor_sah(KOLOM, n))
+        .collect::<Result<Vec<_>, _>>()?;
+    if nomor.is_empty() {
+        return Err(Galat::Isian(KOLOM, "Isi paling sedikit satu nomor kamar."));
+    }
+    if let Some(n) = nomor_ganda(&nomor) {
+        return Err(Galat::IsianRinci(
+            KOLOM,
+            format!("Nomor {n} ditulis lebih dari sekali."),
+        ));
+    }
+    let ada = ruang.kamar(properti).await?;
+    if let Some(n) = nomor
+        .iter()
+        .find(|n| aktif(&ada).any(|k| k.nomor.eq_ignore_ascii_case(n)))
+    {
+        return Err(Galat::IsianRinci(
+            KOLOM,
+            format!("Nomor {n} sudah dipakai kamar lain."),
+        ));
+    }
+    if aktif(&ada).count() + nomor.len() > KAMAR_PER_PROPERTI {
+        return Err(Galat::Isian(
+            KOLOM,
+            "Satu properti paling banyak 100 kamar.",
+        ));
+    }
+    let sasaran = format!("{} di {}", nomor.join(", "), b.nama);
+    let kamar: Vec<_> = nomor.into_iter().map(|n| (isian.lantai, n)).collect();
+    ruang
+        .tambah_kamar(
+            properti,
+            isian.tipe,
+            &kamar,
+            b.zona_waktu.0.tanggal(Timestamp::now()),
+        )
+        .await?;
+    ruang.catat("kamar_ditambah", &sasaran).await?;
+    ruang.simpan().await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+fn nomor_sah(kolom: &'static str, teks: &str) -> Result<String, Galat> {
+    baca_nomor(teks).ok_or(Galat::Isian(
+        kolom,
+        "Nomor kamar 1 sampai 10 huruf, angka, atau tanda hubung. Contoh: 102 atau A-1.",
+    ))
+}
+
+fn lantai_ada(kolom: &'static str, lantai: i16, jumlah: i16) -> Result<(), Galat> {
+    if (1..=jumlah).contains(&lantai) {
+        Ok(())
+    } else {
+        Err(Galat::IsianRinci(
+            kolom,
+            format!("Properti ini hanya punya {jumlah} lantai."),
+        ))
+    }
+}
+
+/// Tipe milik properti lain diperlakukan seperti tipe yang tidak ada.
+async fn tipe_milik(ruang: &mut Ruang, tipe: Uuid, properti: Uuid) -> Result<TipeDb, Galat> {
+    ruang
+        .satu_tipe(tipe)
+        .await?
+        .filter(|t| t.properti_id == properti)
+        .ok_or(Galat::TidakDitemukan)
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct Barang {
+    pub id: Uuid,
+    pub jenis: Jenis,
+    /// Kosong bila belum diisi owner.
+    #[schema(required = true, value_type = Option<String>, format = Date)]
+    pub dipasang: Option<Date>,
+    /// Kosong bila masih terpasang.
+    #[schema(required = true, value_type = Option<String>, format = Date)]
+    pub dilepas: Option<Date>,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct RincianKamar {
+    pub id: Uuid,
+    pub nomor: String,
+    pub lantai: i16,
+    pub diarsipkan: bool,
+    /// Harga yang berlaku. Kosong bila Anda tidak boleh melihat nominal.
+    #[schema(required = true)]
+    pub harga: Option<i64>,
+    /// Kosong bila mengikuti harga tipe, atau Anda tidak boleh melihat nominal.
+    #[schema(required = true)]
+    pub harga_khusus: Option<i64>,
+    pub tipe: TipeKamar,
+    /// Yang masih terpasang lebih dulu, lalu yang sudah dilepas.
+    pub barang: Vec<Barang>,
+    /// Tanggal hari ini di lokasi kos.
+    #[schema(value_type = String, format = Date)]
+    pub hari_ini: Date,
+}
+
+#[utoipa::path(get, path = "/organisasi/{organisasi}/kamar/{kamar}", operation_id = "bukaKamar",
+    params(("organisasi" = Uuid, Path), ("kamar" = Uuid, Path)), responses(
+    (status = 200, body = RincianKamar),
+    (status = 401, body = IsiGalat),
+    (status = 403, body = IsiGalat),
+    (status = 404, body = IsiGalat),
+))]
+pub async fn buka_kamar(
+    State(app): State<Aplikasi>,
+    saya: Anggota,
+    Jalur(jalur): Jalur<(Uuid, Uuid)>,
+) -> Result<Json<RincianKamar>, Galat> {
+    let (_, id) = jalur;
+    saya.wajib(PENGELOLA)?;
+    let mut ruang = saya.ruang(&app).await?;
+    let k = ruang
+        .satu_kamar(id, saya.batas_properti())
+        .await?
+        .ok_or(Galat::TidakDitemukan)?;
+    let b = ruang
+        .bangunan(k.properti_id, None)
+        .await?
+        .ok_or(Galat::TidakDitemukan)?;
+    let tipe = ruang
+        .satu_tipe(k.tipe_id)
+        .await?
+        .ok_or(Galat::TidakDitemukan)?;
+    let barang = ruang.barang(id).await?;
+    Ok(Json(RincianKamar {
+        id: k.id,
+        nomor: k.nomor,
+        lantai: k.lantai,
+        diarsipkan: k.diarsipkan,
+        harga: saya
+            .lihat_nominal
+            .then_some(k.harga_khusus.unwrap_or(tipe.harga)),
+        harga_khusus: k.harga_khusus.filter(|_| saya.lihat_nominal),
+        tipe: tipe_keluar(&saya, tipe),
+        barang: barang
+            .into_iter()
+            .map(|b| Barang {
+                id: b.id,
+                jenis: b.jenis.0.into(),
+                dipasang: b.dipasang,
+                dilepas: b.dilepas,
+            })
+            .collect(),
+        hari_ini: b.zona_waktu.0.tanggal(Timestamp::now()),
+    }))
+}
+
+/// Kamar beserta propertinya, dalam keadaan terkunci.
+async fn kunci_kamar(
+    ruang: &mut Ruang,
+    id: Uuid,
+) -> Result<(KamarDb, kos_db::kos::Bangunan), Galat> {
+    let k = ruang
+        .satu_kamar(id, None)
+        .await?
+        .ok_or(Galat::TidakDitemukan)?;
+    let b = ruang
+        .kunci_bangunan(k.properti_id)
+        .await?
+        .ok_or(Galat::TidakDitemukan)?;
+    // Dibaca ulang, karena bisa berubah selama menunggu kunci.
+    let k = ruang
+        .satu_kamar(id, None)
+        .await?
+        .ok_or(Galat::TidakDitemukan)?;
+    Ok((k, b))
+}
+
+const DI_ARSIP: Galat =
+    Galat::Bentrok("Kamar ini ada di arsip. Pulihkan dulu sebelum mengubahnya.");
+
+#[derive(Deserialize, ToSchema)]
+pub struct IsianKamar {
+    nomor: String,
+    lantai: i16,
+    tipe: Uuid,
+    /// Kosong berarti mengikuti harga tipe.
+    #[schema(required = true)]
+    harga_khusus: Option<i64>,
+}
+
+#[utoipa::path(put, path = "/organisasi/{organisasi}/kamar/{kamar}", operation_id = "aturKamar",
+    params(("organisasi" = Uuid, Path), ("kamar" = Uuid, Path)), request_body = IsianKamar, responses(
+    (status = 204),
+    (status = 401, body = IsiGalat),
+    (status = 403, body = IsiGalat),
+    (status = 404, body = IsiGalat),
+    (status = 409, body = IsiGalat),
+    (status = 422, body = IsiGalat),
+))]
+pub async fn atur_kamar(
+    State(app): State<Aplikasi>,
+    saya: Anggota,
+    Jalur(jalur): Jalur<(Uuid, Uuid)>,
+    Isi(isian): Isi<IsianKamar>,
+) -> Result<StatusCode, Galat> {
+    let (_, id) = jalur;
+    saya.wajib(OWNER)?;
+    let mut ruang = saya.ruang(&app).await?;
+    let (k, b) = kunci_kamar(&mut ruang, id).await?;
+    if k.diarsipkan {
+        return Err(DI_ARSIP);
+    }
+    tipe_milik(&mut ruang, isian.tipe, k.properti_id).await?;
+    lantai_ada("lantai", isian.lantai, b.jumlah_lantai)?;
+    let isi = IsiKamar {
+        nomor: nomor_sah("nomor", &isian.nomor)?,
+        lantai: isian.lantai,
+        tipe: isian.tipe,
+        harga_khusus: isian
+            .harga_khusus
+            .map(|h| harga_sah("harga_khusus", h))
+            .transpose()?,
+    };
+    ruang
+        .atur_kamar(id, &isi, b.zona_waktu.0.tanggal(Timestamp::now()))
+        .await
+        .map_err(nomor_kamar_ganda)?;
+    ruang
+        .catat("kamar_diatur", &format!("{} di {}", isi.nomor, b.nama))
+        .await?;
+    ruang.simpan().await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct IsianArsip {
+    diarsipkan: bool,
+}
+
+/// Arsipkan atau pulihkan kamar. Kamar tidak pernah dihapus.
+#[utoipa::path(put, path = "/organisasi/{organisasi}/kamar/{kamar}/arsip", operation_id = "arsipkanKamar",
+    params(("organisasi" = Uuid, Path), ("kamar" = Uuid, Path)), request_body = IsianArsip, responses(
+    (status = 204),
+    (status = 401, body = IsiGalat),
+    (status = 403, body = IsiGalat),
+    (status = 404, body = IsiGalat),
+    (status = 409, body = IsiGalat),
+))]
+pub async fn arsipkan_kamar(
+    State(app): State<Aplikasi>,
+    saya: Anggota,
+    Jalur(jalur): Jalur<(Uuid, Uuid)>,
+    Isi(isian): Isi<IsianArsip>,
+) -> Result<StatusCode, Galat> {
+    let (_, id) = jalur;
+    saya.wajib(OWNER)?;
+    let mut ruang = saya.ruang(&app).await?;
+    let (k, b) = kunci_kamar(&mut ruang, id).await?;
+    if k.diarsipkan == isian.diarsipkan {
+        return Ok(StatusCode::NO_CONTENT);
+    }
+    if isian.diarsipkan {
+        ruang.arsipkan_kamar(id).await?;
+    } else {
+        let ada = ruang.kamar(k.properti_id).await?;
+        if aktif(&ada).any(|a| a.nomor.eq_ignore_ascii_case(&k.nomor)) {
+            return Err(Galat::Bentrok(
+                "Nomornya sudah dipakai kamar lain. Ganti nomor kamar itu dulu.",
+            ));
+        }
+        if aktif(&ada).count() >= KAMAR_PER_PROPERTI {
+            return Err(Galat::Bentrok("Satu properti paling banyak 100 kamar."));
+        }
+        if k.lantai > b.jumlah_lantai {
+            return Err(Galat::Bentrok(
+                "Lantainya sudah tidak ada. Tambah jumlah lantai di pengaturan dulu.",
+            ));
+        }
+        ruang
+            .pulihkan_kamar(id, b.zona_waktu.0.tanggal(Timestamp::now()))
+            .await?;
+    }
+    let aksi = if isian.diarsipkan {
+        "kamar_diarsipkan"
+    } else {
+        "kamar_dipulihkan"
+    };
+    ruang
+        .catat(aksi, &format!("{} di {}", k.nomor, b.nama))
+        .await?;
+    ruang.simpan().await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+// ── Barang ──────────────────────────────────────────────────────────────────
+
+/// Barang yang masih terpasang, tanggal hari ini di lokasinya, dan sebutannya di riwayat.
+async fn kunci_barang(ruang: &mut Ruang, id: Uuid) -> Result<(BarangDb, Date, String), Galat> {
+    let barang = ruang.satu_barang(id).await?.ok_or(Galat::TidakDitemukan)?;
+    let k = ruang
+        .satu_kamar(barang.kamar_id, None)
+        .await?
+        .ok_or(Galat::TidakDitemukan)?;
+    let b = ruang
+        .bangunan(k.properti_id, None)
+        .await?
+        .ok_or(Galat::TidakDitemukan)?;
+    if k.diarsipkan {
+        return Err(DI_ARSIP);
+    }
+    if barang.dilepas.is_some() {
+        return Err(Galat::Bentrok(
+            "Barang ini sudah dilepas. Muat ulang halaman.",
+        ));
+    }
+    let sebutan = format!("{} kamar {} di {}", barang.jenis.0.nama(), k.nomor, b.nama);
+    Ok((barang, b.zona_waktu.0.tanggal(Timestamp::now()), sebutan))
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct IsianBarang {
+    #[schema(required = true, value_type = Option<String>, format = Date)]
+    dipasang: Option<Date>,
+}
+
+/// Isi atau betulkan tanggal pasang.
+#[utoipa::path(put, path = "/organisasi/{organisasi}/barang/{barang}", operation_id = "aturBarang",
+    params(("organisasi" = Uuid, Path), ("barang" = Uuid, Path)), request_body = IsianBarang, responses(
+    (status = 204),
+    (status = 401, body = IsiGalat),
+    (status = 403, body = IsiGalat),
+    (status = 404, body = IsiGalat),
+    (status = 409, body = IsiGalat),
+    (status = 422, body = IsiGalat),
+))]
+pub async fn atur_barang(
+    State(app): State<Aplikasi>,
+    saya: Anggota,
+    Jalur(jalur): Jalur<(Uuid, Uuid)>,
+    Isi(isian): Isi<IsianBarang>,
+) -> Result<StatusCode, Galat> {
+    let (_, id) = jalur;
+    saya.wajib(OWNER)?;
+    let mut ruang = saya.ruang(&app).await?;
+    let (_, hari_ini, sebutan) = kunci_barang(&mut ruang, id).await?;
+    let dipasang = isian
+        .dipasang
+        .map(|t| tanggal_sah("dipasang", t, hari_ini))
+        .transpose()?;
+    ruang.atur_barang(id, dipasang).await?;
+    ruang.catat("barang_diatur", &sebutan).await?;
+    ruang.simpan().await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct IsianGanti {
+    #[schema(value_type = String, format = Date)]
+    tanggal: Date,
+}
+
+/// Ganti dengan barang baru sejenis. Barang lama tetap ada di riwayat kamar.
+#[utoipa::path(post, path = "/organisasi/{organisasi}/barang/{barang}/ganti", operation_id = "gantiBarang",
+    params(("organisasi" = Uuid, Path), ("barang" = Uuid, Path)), request_body = IsianGanti, responses(
+    (status = 201, body = Dibuat),
+    (status = 401, body = IsiGalat),
+    (status = 403, body = IsiGalat),
+    (status = 404, body = IsiGalat),
+    (status = 409, body = IsiGalat),
+    (status = 422, body = IsiGalat),
+))]
+pub async fn ganti_barang(
+    State(app): State<Aplikasi>,
+    saya: Anggota,
+    Jalur(jalur): Jalur<(Uuid, Uuid)>,
+    Isi(isian): Isi<IsianGanti>,
+) -> Result<(StatusCode, Json<Dibuat>), Galat> {
+    let (_, lama) = jalur;
+    saya.wajib(OWNER)?;
+    let mut ruang = saya.ruang(&app).await?;
+    let (barang, hari_ini, sebutan) = kunci_barang(&mut ruang, lama).await?;
+    let tanggal = tanggal_sah("tanggal", isian.tanggal, hari_ini)?;
+    if barang.dipasang.is_some_and(|d| tanggal < d) {
+        return Err(Galat::Isian(
+            "tanggal",
+            "Tanggal ganti tidak boleh sebelum barang lama dipasang.",
+        ));
+    }
+    let id = ruang.ganti_barang(&barang, tanggal).await?;
+    ruang.catat("barang_diganti", &sebutan).await?;
+    ruang.simpan().await?;
+    Ok((StatusCode::CREATED, Json(Dibuat { id })))
+}

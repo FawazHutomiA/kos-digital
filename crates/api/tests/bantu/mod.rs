@@ -119,9 +119,10 @@ impl Uji {
         self.kirim("", "POST", "/auth/masuk", isi).await
     }
 
+    /// Properti dengan satu lantai dan satu kamar bernomor 101.
     pub async fn properti(&self, sesi: &str, organisasi: Uuid, nama: &str) -> Uuid {
         let path = format!("/organisasi/{organisasi}/properti");
-        let jawaban = self.kirim(sesi, "POST", &path, json!({"nama": nama})).await;
+        let jawaban = self.kirim(sesi, "POST", &path, panduan(nama, 1, 1)).await;
         id(&jawaban.harus(201).isi["id"])
     }
 
@@ -158,6 +159,14 @@ impl Uji {
             .and_then(|d| d.iter().find(|a| a["nama"] == nama));
         id(&cocok.unwrap_or_else(|| panic!("{nama} tidak ada di {daftar:?}"))["id"])
     }
+}
+
+/// Isian panduan awal.
+pub fn panduan(nama: &str, lantai: i16, per_lantai: i16) -> Value {
+    json!({
+        "nama": nama, "zona_waktu": "wib", "jumlah_lantai": lantai, "kamar_per_lantai": per_lantai,
+        "lebar_cm": 300, "panjang_cm": 400, "harga": 1_000_000, "barang": ["kasur", "ac"],
+    })
 }
 
 #[track_caller]

@@ -1,5 +1,9 @@
-use kos_db::{MIGRASI, akun, ruang::Ruang};
-use kos_domain::akun::Identitas;
+use jiff::Timestamp;
+use kos_db::{MIGRASI, akun, kos::IsiTipe, ruang::Ruang};
+use kos_domain::{
+    akun::Identitas,
+    kos::{JenisBarang, Zona},
+};
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -10,7 +14,20 @@ async fn owner(pool: &PgPool, email: &str, kos: &str) -> sqlx::Result<(Uuid, Uui
         .expect("email baru");
     let organisasi = akun::organisasi(pool, pengguna).await?[0].id;
     let mut ruang = Ruang::mulai(pool, organisasi, pengguna).await?;
-    ruang.buat_properti("Melati").await?;
+    let properti = ruang.buat_properti("Melati", Zona::Wib, 1).await?;
+    let isi = IsiTipe {
+        nama: "Standar".into(),
+        lebar_cm: 300,
+        panjang_cm: 400,
+        harga: 0,
+        barang: vec![JenisBarang::Ac],
+    };
+    let tipe = ruang.buat_tipe(properti, &isi).await?;
+    let hari_ini = Zona::Wib.tanggal(Timestamp::now());
+    ruang
+        .tambah_kamar(properti, tipe, &[(1, "101".into())], hari_ini)
+        .await?;
+    ruang.catat("properti_dibuat", "Melati").await?;
     ruang.simpan().await?;
     Ok((pengguna, organisasi))
 }
@@ -22,7 +39,14 @@ async fn query_tanpa_filter_tidak_membuka_organisasi_lain(pool: PgPool) -> sqlx:
     let (_, b) = owner(&pool, "b@kos.id", "Kos B").await?;
 
     let mut ruang = Ruang::mulai(&pool, a, pengguna_a).await?;
-    for tabel in ["keanggotaan", "properti", "log_audit"] {
+    for tabel in [
+        "keanggotaan",
+        "properti",
+        "tipe_kamar",
+        "kamar",
+        "barang",
+        "log_audit",
+    ] {
         let milik: Vec<Uuid> = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
             "SELECT DISTINCT organisasi_id FROM {tabel}"
         )))
@@ -63,6 +87,8 @@ async fn rahasia_dan_riwayat_terkunci_bagi_aplikasi(pool: PgPool) -> sqlx::Resul
         "UPDATE keanggotaan SET peran = 'owner'",
         "UPDATE log_audit SET aksi = 'lain'",
         "DELETE FROM log_audit",
+        "DELETE FROM kamar",
+        "DELETE FROM barang",
     ] {
         let mut ruang = Ruang::mulai(&pool, a, pengguna).await?;
         let galat = sqlx::query(perintah)

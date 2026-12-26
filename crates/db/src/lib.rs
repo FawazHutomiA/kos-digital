@@ -2,6 +2,7 @@
 
 pub mod akun;
 pub mod antrean;
+pub mod kos;
 pub mod layanan;
 pub mod percobaan;
 pub mod ruang;

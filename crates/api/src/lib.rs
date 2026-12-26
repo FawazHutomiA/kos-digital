@@ -3,6 +3,7 @@
 mod akun;
 mod galat;
 mod jadwal;
+mod kos;
 mod masuk;
 mod organisasi;
 pub mod rahasia;
@@ -56,10 +57,15 @@ fn rute() -> OpenApiRouter<Aplikasi> {
         .routes(routes!(akun::gabung))
         .routes(routes!(akun::terima_undangan))
         .routes(routes!(organisasi::buat))
-        .routes(routes!(
-            organisasi::daftar_properti,
-            organisasi::buat_properti
-        ))
+        .routes(routes!(kos::daftar_properti, kos::buat_properti))
+        .routes(routes!(kos::buka_properti, kos::atur_properti))
+        .routes(routes!(kos::buat_tipe))
+        .routes(routes!(kos::atur_tipe, kos::hapus_tipe))
+        .routes(routes!(kos::tambah_kamar))
+        .routes(routes!(kos::buka_kamar, kos::atur_kamar))
+        .routes(routes!(kos::arsipkan_kamar))
+        .routes(routes!(kos::atur_barang))
+        .routes(routes!(kos::ganti_barang))
         .routes(routes!(organisasi::daftar_anggota))
         .routes(routes!(organisasi::atur_anggota, organisasi::cabut_anggota))
         .routes(routes!(organisasi::buat_tautan_sandi))

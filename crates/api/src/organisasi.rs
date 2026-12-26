@@ -17,8 +17,8 @@ use crate::{
     rahasia,
 };
 
-const OWNER: &[Peran] = &[Peran::Owner];
-const PENGELOLA: &[Peran] = &[Peran::Owner, Peran::Penjaga];
+pub const OWNER: &[Peran] = &[Peran::Owner];
+pub const PENGELOLA: &[Peran] = &[Peran::Owner, Peran::Penjaga];
 
 #[derive(Deserialize, ToSchema)]
 pub struct IsianNama {
@@ -38,68 +38,6 @@ pub async fn buat(
 ) -> Result<(StatusCode, Json<Dibuat>), Galat> {
     let nama = nama_sah("nama", &isian.nama)?;
     let id = akun::buat_organisasi(&app.pool, saya.pengguna.id, &nama).await?;
-    Ok((StatusCode::CREATED, Json(Dibuat { id })))
-}
-
-// ── Properti ────────────────────────────────────────────────────────────────
-
-#[derive(Serialize, ToSchema)]
-pub struct Properti {
-    pub id: Uuid,
-    pub nama: String,
-}
-
-/// Owner melihat semua properti, peran lain hanya yang ditugaskan kepadanya.
-#[utoipa::path(get, path = "/organisasi/{organisasi}/properti", operation_id = "daftarProperti",
-    params(("organisasi" = Uuid, Path)), responses(
-    (status = 200, body = [Properti]),
-    (status = 401, body = IsiGalat),
-    (status = 404, body = IsiGalat),
-))]
-pub async fn daftar_properti(
-    State(app): State<Aplikasi>,
-    saya: Anggota,
-) -> Result<Json<Vec<Properti>>, Galat> {
-    let daftar = saya
-        .ruang(&app)
-        .await?
-        .properti(saya.batas_properti())
-        .await?;
-    Ok(Json(
-        daftar
-            .into_iter()
-            .map(|p| Properti {
-                id: p.id,
-                nama: p.nama,
-            })
-            .collect(),
-    ))
-}
-
-#[utoipa::path(post, path = "/organisasi/{organisasi}/properti", operation_id = "buatProperti",
-    params(("organisasi" = Uuid, Path)), request_body = IsianNama, responses(
-    (status = 201, body = Dibuat),
-    (status = 401, body = IsiGalat),
-    (status = 403, body = IsiGalat),
-    (status = 404, body = IsiGalat),
-    (status = 409, body = IsiGalat),
-    (status = 422, body = IsiGalat),
-))]
-pub async fn buat_properti(
-    State(app): State<Aplikasi>,
-    saya: Anggota,
-    Isi(isian): Isi<IsianNama>,
-) -> Result<(StatusCode, Json<Dibuat>), Galat> {
-    saya.wajib(OWNER)?;
-    let nama = nama_sah("nama", &isian.nama)?;
-    let mut ruang = saya.ruang(&app).await?;
-    let id = ruang.buat_properti(&nama).await.map_err(|e| match &e {
-        sqlx::Error::Database(d) if d.is_unique_violation() => {
-            Galat::Bentrok("Sudah ada properti dengan nama ini.")
-        }
-        _ => e.into(),
-    })?;
-    ruang.simpan().await?;
     Ok((StatusCode::CREATED, Json(Dibuat { id })))
 }
 

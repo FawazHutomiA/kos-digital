@@ -38,6 +38,17 @@ const SEMUA: &[&str] = &["owner", "penjaga", "penghuni"];
 const ORGANISASI: &[(&str, &[&str])] = &[
     ("GET /organisasi/{organisasi}/properti", SEMUA),
     ("POST /organisasi/{organisasi}/properti", O),
+    ("GET /organisasi/{organisasi}/properti/{properti}", OP),
+    ("PUT /organisasi/{organisasi}/properti/{properti}", O),
+    ("POST /organisasi/{organisasi}/properti/{properti}/tipe", O),
+    ("POST /organisasi/{organisasi}/properti/{properti}/kamar", O),
+    ("PUT /organisasi/{organisasi}/tipe/{tipe}", O),
+    ("DELETE /organisasi/{organisasi}/tipe/{tipe}", O),
+    ("GET /organisasi/{organisasi}/kamar/{kamar}", OP),
+    ("PUT /organisasi/{organisasi}/kamar/{kamar}", O),
+    ("PUT /organisasi/{organisasi}/kamar/{kamar}/arsip", O),
+    ("PUT /organisasi/{organisasi}/barang/{barang}", O),
+    ("POST /organisasi/{organisasi}/barang/{barang}/ganti", O),
     ("GET /organisasi/{organisasi}/anggota", O),
     ("PUT /organisasi/{organisasi}/anggota/{anggota}", O),
     ("DELETE /organisasi/{organisasi}/anggota/{anggota}", O),
@@ -82,11 +93,13 @@ struct Sasaran {
     organisasi: Uuid,
     properti: Uuid,
     pembuat: Uuid,
+    /// Tipe dari percobaan terakhir, dipakai di isian kamar.
+    tipe: Uuid,
 }
 
 impl Sasaran {
-    /// Anggota dan undangan baru untuk setiap percobaan, karena sebagian rute menghapusnya.
-    async fn siapkan(&self, pool: &PgPool, rute: &str) -> (String, String, Vec<Uuid>) {
+    /// Sasaran baru untuk setiap percobaan, karena sebagian rute menghapusnya.
+    async fn siapkan(&mut self, pool: &PgPool, rute: &str) -> (String, String, Vec<Uuid>) {
         let (anggota, undangan): (Uuid, Uuid) = sqlx::query_as(
             "WITH p AS (
                  INSERT INTO pengguna (nama, email, kata_sandi)
@@ -106,24 +119,70 @@ impl Sasaran {
         .fetch_one(pool)
         .await
         .expect("sasaran");
+        // Kamar dari percobaan sebelumnya disingkirkan supaya batas 100 kamar tidak tercapai.
+        sqlx::query("UPDATE kamar SET diarsipkan_pada = now() WHERE properti_id = $1")
+            .bind(self.properti)
+            .execute(pool)
+            .await
+            .expect("arsipkan");
+        // Tipe yang akan dihapus tidak boleh sedang dipakai kamar.
+        let (tipe, kamar, barang): (Uuid, Uuid, Uuid) = sqlx::query_as(
+            "WITH t AS (
+                 INSERT INTO tipe_kamar (organisasi_id, properti_id, nama, lebar_cm, panjang_cm, harga, barang)
+                 SELECT $1, $2, gen_random_uuid()::text, 300, 400, 0, '{ac}' FROM generate_series(1, 2)
+                 RETURNING id
+             ), k AS (
+                 INSERT INTO kamar (organisasi_id, properti_id, tipe_id, nomor, lantai)
+                 SELECT $1, $2, max(id::text)::uuid, left(gen_random_uuid()::text, 8), 1 FROM t RETURNING id
+             ), b AS (
+                 INSERT INTO barang (organisasi_id, kamar_id, jenis) SELECT $1, id, 'ac' FROM k RETURNING id
+             )
+             SELECT (SELECT min(id::text)::uuid FROM t), k.id, b.id FROM k, b",
+        )
+        .bind(self.organisasi)
+        .bind(self.properti)
+        .fetch_one(pool)
+        .await
+        .expect("sasaran bangunan");
+        self.tipe = tipe;
         let (metode, path) = rute.split_once(' ').expect("metode dan path");
         let path = path
             .replace("{anggota}", &anggota.to_string())
-            .replace("{undangan}", &undangan.to_string());
+            .replace("{undangan}", &undangan.to_string())
+            .replace("{properti}", &self.properti.to_string())
+            .replace("{tipe}", &tipe.to_string())
+            .replace("{kamar}", &kamar.to_string())
+            .replace("{barang}", &barang.to_string());
         (
             metode.to_owned(),
             path,
-            vec![self.properti, anggota, undangan],
+            vec![self.properti, anggota, undangan, tipe, kamar, barang],
         )
     }
 
     /// Memenuhi isian semua rute sekaligus. Kolom yang tidak dikenal diabaikan API.
     fn isian(&self) -> Value {
+        let acak = Uuid::new_v4().to_string();
         json!({
-            "nama": Uuid::now_v7().to_string(),
+            "nama": acak,
             "properti": [self.properti],
             "lihat_nominal": false,
             "peran": "penghuni",
+            "zona_waktu": "wib",
+            "jumlah_lantai": 1,
+            "kamar_per_lantai": 1,
+            "lebar_cm": 300,
+            "panjang_cm": 400,
+            "harga": 1_000_000,
+            "harga_khusus": null,
+            "barang": ["ac"],
+            "lantai": 1,
+            "tipe": self.tipe,
+            "nomor": acak[..8],
+            "daftar_nomor": [acak[24..34]],
+            "diarsipkan": true,
+            "dipasang": "2026-01-01",
+            "tanggal": "2026-01-01",
         })
     }
 }
@@ -157,6 +216,7 @@ async fn rute_menolak_yang_tidak_berhak(pool: PgPool) {
             organisasi: a,
             properti,
             pembuat: pengguna(&u, &owner).await,
+            tipe: Uuid::nil(),
         };
         let ke =
             |path: &str, organisasi: Uuid| path.replace("{organisasi}", &organisasi.to_string());

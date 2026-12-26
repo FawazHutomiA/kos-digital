@@ -12,7 +12,7 @@ use crate::akun::PeranDb;
 
 pub struct Ruang {
     tx: Transaction<'static, Postgres>,
-    organisasi: Uuid,
+    pub(crate) organisasi: Uuid,
     pelaku: Uuid,
 }
 
@@ -20,6 +20,9 @@ pub struct Ruang {
 pub struct Properti {
     pub id: Uuid,
     pub nama: String,
+    pub jumlah_lantai: i16,
+    /// Tanpa kamar yang diarsipkan.
+    pub jumlah_kamar: i64,
 }
 
 #[derive(Debug, FromRow)]
@@ -112,7 +115,9 @@ impl Ruang {
     /// Semua properti, atau hanya yang ditugaskan kepada satu anggota.
     pub async fn properti(&mut self, anggota: Option<Uuid>) -> Result<Vec<Properti>, sqlx::Error> {
         sqlx::query_as(
-            "SELECT id, nama FROM properti p
+            "SELECT id, nama, jumlah_lantai,
+                    (SELECT count(*) FROM kamar k WHERE k.properti_id = p.id AND k.diarsipkan_pada IS NULL) AS jumlah_kamar
+             FROM properti p
              WHERE $1::uuid IS NULL OR EXISTS (
                  SELECT FROM penugasan t WHERE t.properti_id = p.id AND t.keanggotaan_id = $1
              )
@@ -121,18 +126,6 @@ impl Ruang {
         .bind(anggota)
         .fetch_all(&mut *self.tx)
         .await
-    }
-
-    pub async fn buat_properti(&mut self, nama: &str) -> Result<Uuid, sqlx::Error> {
-        let id = sqlx::query_scalar(
-            "INSERT INTO properti (organisasi_id, nama) VALUES ($1, $2) RETURNING id",
-        )
-        .bind(self.organisasi)
-        .bind(nama)
-        .fetch_one(&mut *self.tx)
-        .await?;
-        self.catat("properti_dibuat", nama).await?;
-        Ok(id)
     }
 
     // ── Anggota ─────────────────────────────────────────────────────────────

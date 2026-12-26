@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AkhiriSesiData, AkhiriSesiErrors, AkhiriSesiResponses, AturAnggotaData, AturAnggotaErrors, AturAnggotaResponses, BatalkanUndanganData, BatalkanUndanganErrors, BatalkanUndanganResponses, BuatOrganisasiData, BuatOrganisasiErrors, BuatOrganisasiResponses, BuatPropertiData, BuatPropertiErrors, BuatPropertiResponses, BuatTautanSandiData, BuatTautanSandiErrors, BuatTautanSandiResponses, BuatUndanganData, BuatUndanganErrors, BuatUndanganResponses, CabutAnggotaData, CabutAnggotaErrors, CabutAnggotaResponses, DaftarAnggotaData, DaftarAnggotaErrors, DaftarAnggotaResponses, DaftarData, DaftarErrors, DaftarPropertiData, DaftarPropertiErrors, DaftarPropertiResponses, DaftarResponses, DaftarSesiData, DaftarSesiErrors, DaftarSesiResponses, DaftarUndanganData, DaftarUndanganErrors, DaftarUndanganResponses, GabungData, GabungErrors, GabungResponses, HidupData, HidupResponses, KeluarData, KeluarErrors, KeluarResponses, MasukData, MasukErrors, MasukResponses, PeriksaUndanganData, PeriksaUndanganErrors, PeriksaUndanganResponses, RiwayatData, RiwayatErrors, RiwayatResponses, SandiBaruData, SandiBaruErrors, SandiBaruResponses, SayaData, SayaErrors, SayaResponses, StatusData, StatusErrors, StatusResponses, TerimaUndanganData, TerimaUndanganErrors, TerimaUndanganResponses } from './types.gen';
+import type { AkhiriSesiData, AkhiriSesiErrors, AkhiriSesiResponses, ArsipkanKamarData, ArsipkanKamarErrors, ArsipkanKamarResponses, AturAnggotaData, AturAnggotaErrors, AturAnggotaResponses, AturBarangData, AturBarangErrors, AturBarangResponses, AturKamarData, AturKamarErrors, AturKamarResponses, AturPropertiData, AturPropertiErrors, AturPropertiResponses, AturTipeData, AturTipeErrors, AturTipeResponses, BatalkanUndanganData, BatalkanUndanganErrors, BatalkanUndanganResponses, BuatOrganisasiData, BuatOrganisasiErrors, BuatOrganisasiResponses, BuatPropertiData, BuatPropertiErrors, BuatPropertiResponses, BuatTautanSandiData, BuatTautanSandiErrors, BuatTautanSandiResponses, BuatTipeData, BuatTipeErrors, BuatTipeResponses, BuatUndanganData, BuatUndanganErrors, BuatUndanganResponses, BukaKamarData, BukaKamarErrors, BukaKamarResponses, BukaPropertiData, BukaPropertiErrors, BukaPropertiResponses, CabutAnggotaData, CabutAnggotaErrors, CabutAnggotaResponses, DaftarAnggotaData, DaftarAnggotaErrors, DaftarAnggotaResponses, DaftarData, DaftarErrors, DaftarPropertiData, DaftarPropertiErrors, DaftarPropertiResponses, DaftarResponses, DaftarSesiData, DaftarSesiErrors, DaftarSesiResponses, DaftarUndanganData, DaftarUndanganErrors, DaftarUndanganResponses, GabungData, GabungErrors, GabungResponses, GantiBarangData, GantiBarangErrors, GantiBarangResponses, HapusTipeData, HapusTipeErrors, HapusTipeResponses, HidupData, HidupResponses, KeluarData, KeluarErrors, KeluarResponses, MasukData, MasukErrors, MasukResponses, PeriksaUndanganData, PeriksaUndanganErrors, PeriksaUndanganResponses, RiwayatData, RiwayatErrors, RiwayatResponses, SandiBaruData, SandiBaruErrors, SandiBaruResponses, SayaData, SayaErrors, SayaResponses, StatusData, StatusErrors, StatusResponses, TambahKamarData, TambahKamarErrors, TambahKamarResponses, TerimaUndanganData, TerimaUndanganErrors, TerimaUndanganResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -101,6 +101,53 @@ export const aturAnggota = <ThrowOnError extends boolean = false>(options: Optio
 export const buatTautanSandi = <ThrowOnError extends boolean = false>(options: Options<BuatTautanSandiData, ThrowOnError>): RequestResult<BuatTautanSandiResponses, BuatTautanSandiErrors, ThrowOnError> => (options.client ?? client).post<BuatTautanSandiResponses, BuatTautanSandiErrors, ThrowOnError>({ url: '/api/v1/organisasi/{organisasi}/anggota/{anggota}/tautan-sandi', ...options });
 
 /**
+ * Isi atau betulkan tanggal pasang.
+ */
+export const aturBarang = <ThrowOnError extends boolean = false>(options: Options<AturBarangData, ThrowOnError>): RequestResult<AturBarangResponses, AturBarangErrors, ThrowOnError> => (options.client ?? client).put<AturBarangResponses, AturBarangErrors, ThrowOnError>({
+    url: '/api/v1/organisasi/{organisasi}/barang/{barang}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Ganti dengan barang baru sejenis. Barang lama tetap ada di riwayat kamar.
+ */
+export const gantiBarang = <ThrowOnError extends boolean = false>(options: Options<GantiBarangData, ThrowOnError>): RequestResult<GantiBarangResponses, GantiBarangErrors, ThrowOnError> => (options.client ?? client).post<GantiBarangResponses, GantiBarangErrors, ThrowOnError>({
+    url: '/api/v1/organisasi/{organisasi}/barang/{barang}/ganti',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const bukaKamar = <ThrowOnError extends boolean = false>(options: Options<BukaKamarData, ThrowOnError>): RequestResult<BukaKamarResponses, BukaKamarErrors, ThrowOnError> => (options.client ?? client).get<BukaKamarResponses, BukaKamarErrors, ThrowOnError>({ url: '/api/v1/organisasi/{organisasi}/kamar/{kamar}', ...options });
+
+export const aturKamar = <ThrowOnError extends boolean = false>(options: Options<AturKamarData, ThrowOnError>): RequestResult<AturKamarResponses, AturKamarErrors, ThrowOnError> => (options.client ?? client).put<AturKamarResponses, AturKamarErrors, ThrowOnError>({
+    url: '/api/v1/organisasi/{organisasi}/kamar/{kamar}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Arsipkan atau pulihkan kamar. Kamar tidak pernah dihapus.
+ */
+export const arsipkanKamar = <ThrowOnError extends boolean = false>(options: Options<ArsipkanKamarData, ThrowOnError>): RequestResult<ArsipkanKamarResponses, ArsipkanKamarErrors, ThrowOnError> => (options.client ?? client).put<ArsipkanKamarResponses, ArsipkanKamarErrors, ThrowOnError>({
+    url: '/api/v1/organisasi/{organisasi}/kamar/{kamar}/arsip',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
  * Owner melihat semua properti, peran lain hanya yang ditugaskan kepadanya.
  */
 export const daftarProperti = <ThrowOnError extends boolean = false>(options: Options<DaftarPropertiData, ThrowOnError>): RequestResult<DaftarPropertiResponses, DaftarPropertiErrors, ThrowOnError> => (options.client ?? client).get<DaftarPropertiResponses, DaftarPropertiErrors, ThrowOnError>({ url: '/api/v1/organisasi/{organisasi}/properti', ...options });
@@ -115,9 +162,55 @@ export const buatProperti = <ThrowOnError extends boolean = false>(options: Opti
 });
 
 /**
+ * Satu properti beserta tipe dan kamarnya.
+ */
+export const bukaProperti = <ThrowOnError extends boolean = false>(options: Options<BukaPropertiData, ThrowOnError>): RequestResult<BukaPropertiResponses, BukaPropertiErrors, ThrowOnError> => (options.client ?? client).get<BukaPropertiResponses, BukaPropertiErrors, ThrowOnError>({ url: '/api/v1/organisasi/{organisasi}/properti/{properti}', ...options });
+
+export const aturProperti = <ThrowOnError extends boolean = false>(options: Options<AturPropertiData, ThrowOnError>): RequestResult<AturPropertiResponses, AturPropertiErrors, ThrowOnError> => (options.client ?? client).put<AturPropertiResponses, AturPropertiErrors, ThrowOnError>({
+    url: '/api/v1/organisasi/{organisasi}/properti/{properti}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const tambahKamar = <ThrowOnError extends boolean = false>(options: Options<TambahKamarData, ThrowOnError>): RequestResult<TambahKamarResponses, TambahKamarErrors, ThrowOnError> => (options.client ?? client).post<TambahKamarResponses, TambahKamarErrors, ThrowOnError>({
+    url: '/api/v1/organisasi/{organisasi}/properti/{properti}/kamar',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const buatTipe = <ThrowOnError extends boolean = false>(options: Options<BuatTipeData, ThrowOnError>): RequestResult<BuatTipeResponses, BuatTipeErrors, ThrowOnError> => (options.client ?? client).post<BuatTipeResponses, BuatTipeErrors, ThrowOnError>({
+    url: '/api/v1/organisasi/{organisasi}/properti/{properti}/tipe',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
  * Seratus perubahan terakhir di organisasi ini.
  */
 export const riwayat = <ThrowOnError extends boolean = false>(options: Options<RiwayatData, ThrowOnError>): RequestResult<RiwayatResponses, RiwayatErrors, ThrowOnError> => (options.client ?? client).get<RiwayatResponses, RiwayatErrors, ThrowOnError>({ url: '/api/v1/organisasi/{organisasi}/riwayat', ...options });
+
+export const hapusTipe = <ThrowOnError extends boolean = false>(options: Options<HapusTipeData, ThrowOnError>): RequestResult<HapusTipeResponses, HapusTipeErrors, ThrowOnError> => (options.client ?? client).delete<HapusTipeResponses, HapusTipeErrors, ThrowOnError>({ url: '/api/v1/organisasi/{organisasi}/tipe/{tipe}', ...options });
+
+/**
+ * Barang di kamar bertipe ini ikut disesuaikan. Yang dilepas tetap tercatat.
+ */
+export const aturTipe = <ThrowOnError extends boolean = false>(options: Options<AturTipeData, ThrowOnError>): RequestResult<AturTipeResponses, AturTipeErrors, ThrowOnError> => (options.client ?? client).put<AturTipeResponses, AturTipeErrors, ThrowOnError>({
+    url: '/api/v1/organisasi/{organisasi}/tipe/{tipe}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 export const daftarUndangan = <ThrowOnError extends boolean = false>(options: Options<DaftarUndanganData, ThrowOnError>): RequestResult<DaftarUndanganResponses, DaftarUndanganErrors, ThrowOnError> => (options.client ?? client).get<DaftarUndanganResponses, DaftarUndanganErrors, ThrowOnError>({ url: '/api/v1/organisasi/{organisasi}/undangan', ...options });
 

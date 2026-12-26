@@ -3,6 +3,8 @@
 //! `kode` tetap dan boleh diandalkan frontend. `pesan` untuk dibaca manusia.
 //! Penyebab teknis hanya masuk log, tidak pernah dikirim ke luar.
 
+use std::borrow::Cow;
+
 use axum::{
     Json,
     http::StatusCode,
@@ -30,7 +32,8 @@ pub enum KodeGalat {
 pub struct IsiGalat {
     pub kode: KodeGalat,
     /// Kalimat bahasa Indonesia yang aman ditampilkan ke pengguna.
-    pub pesan: &'static str,
+    #[schema(value_type = String)]
+    pub pesan: Cow<'static, str>,
     /// Nama isian yang perlu diperbaiki, bila ada.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub kolom: Option<&'static str>,
@@ -44,6 +47,9 @@ pub enum Galat {
     MetodeSalah,
     #[error("isian salah: {0}")]
     Isian(&'static str, &'static str),
+    /// Seperti `Isian`, untuk pesan yang menyebut isi yang salah.
+    #[error("isian salah: {0}")]
+    IsianRinci(&'static str, String),
     #[error("permintaan tidak bisa dibaca")]
     PermintaanRusak,
     #[error("belum masuk")]
@@ -82,6 +88,7 @@ impl IntoResponse for Galat {
                 "Permintaan ini tidak didukung.",
             ),
             Self::Isian(_, pesan) => (S::UNPROCESSABLE_ENTITY, K::IsianSalah, *pesan),
+            Self::IsianRinci(_, pesan) => (S::UNPROCESSABLE_ENTITY, K::IsianSalah, pesan.as_str()),
             Self::PermintaanRusak => (
                 S::BAD_REQUEST,
                 K::IsianSalah,
@@ -122,10 +129,11 @@ impl IntoResponse for Galat {
                 )
             }
         };
-        let kolom = match self {
-            Self::Isian(kolom, _) => Some(kolom),
+        let kolom = match &self {
+            Self::Isian(kolom, _) | Self::IsianRinci(kolom, _) => Some(*kolom),
             _ => None,
         };
+        let pesan = Cow::Owned(pesan.to_owned());
         (status, Json(IsiGalat { kode, pesan, kolom })).into_response()
     }
 }
