@@ -1,4 +1,4 @@
-# Kos Digital
+# Tom Kos
 
 Sistem pengelolaan kos berbasis AI dengan tampilan kamar 3D, dibuat sebagai SaaS untuk pemilik, penjaga, dan penghuni kos.
 

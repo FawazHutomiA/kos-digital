@@ -32,7 +32,7 @@ pub struct Aplikasi {
 }
 
 #[derive(OpenApi)]
-#[openapi(info(title = "Kos Digital", description = "API SaaS pengelolaan kos."))]
+#[openapi(info(title = "Tom Kos", description = "API SaaS pengelolaan kos."))]
 struct Dokumen;
 
 fn rute() -> OpenApiRouter<Aplikasi> {

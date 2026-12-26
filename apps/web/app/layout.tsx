@@ -3,7 +3,7 @@ import Link from 'next/link';
 import './globals.css';
 import { Penyedia } from './penyedia';
 
-export const metadata: Metadata = { title: { default: 'Kos Digital', template: '%s · Kos Digital' } };
+export const metadata: Metadata = { title: { default: 'Tom Kos', template: '%s · Tom Kos' } };
 export const viewport: Viewport = { themeColor: '#ffffff' };
 
 export default function Kerangka({ children }: LayoutProps<'/'>) {
@@ -16,7 +16,7 @@ export default function Kerangka({ children }: LayoutProps<'/'>) {
         <header className="border-garis border-b bg-kertas">
           <div className="mx-auto flex min-h-14 max-w-5xl flex-wrap items-center gap-x-6 px-5">
             <Link href="/" className="py-3 font-extrabold text-[17px]">
-              Kos Digital
+              Tom Kos
             </Link>
             <nav aria-label="Utama" className="flex gap-5 font-semibold text-redam">
               <Link href="/" className="py-3 hover:text-tinta">

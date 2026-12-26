@@ -1,4 +1,4 @@
-# Konsep SaaS Kos Digital 3D
+# Konsep SaaS Tom Kos 3D
 
 Versi 1, 26 Desember 2026. Status: menunggu persetujuan. Nama produk belum ditentukan.
 
@@ -416,15 +416,15 @@ Prototipe tetap disimpan sebagai pembanding perilaku sampai Sprint 6 selesai.
 
 Pilihan bawaan dipakai jika tidak ada masukan. Tidak ada yang menghalangi Sprint 0.
 
-| Keputusan                             | Pilihan bawaan                | Paling lambat |
-| ------------------------------------- | ----------------------------- | ------------- |
-| Penjaga boleh melihat nominal tagihan | Tidak, owner bisa mengizinkan | Sprint 1      |
-| Nama produk dan domain                | Nama sementara "Kos Digital"  | Sprint 1      |
-| Pembayaran rilis pertama              | Manual dengan bukti transfer  | Sprint 5      |
-| Kos untuk pilot                       | 2–3 kos kenalan               | Sprint 8      |
-| Model AI                              | Ditentukan hasil uji          | Sprint 9      |
-| Harga paket                           | Tabel di bagian 7             | Sprint 10     |
-| Badan usaha dan konsultan hukum       | Belum ada                     | Sprint 11     |
+| Keputusan                             | Pilihan bawaan                  | Paling lambat |
+| ------------------------------------- | ------------------------------- | ------------- |
+| Penjaga boleh melihat nominal tagihan | Tidak, owner bisa mengizinkan   | Sprint 1      |
+| Nama produk dan domain                | "Tom Kos", domain belum dipilih | Sprint 1      |
+| Pembayaran rilis pertama              | Manual dengan bukti transfer    | Sprint 5      |
+| Kos untuk pilot                       | 2–3 kos kenalan                 | Sprint 8      |
+| Model AI                              | Ditentukan hasil uji            | Sprint 9      |
+| Harga paket                           | Tabel di bagian 7               | Sprint 10     |
+| Badan usaha dan konsultan hukum       | Belum ada                       | Sprint 11     |
 
 ## 15. Risiko
 
