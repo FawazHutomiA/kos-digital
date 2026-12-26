@@ -27,7 +27,7 @@ const ID_PERMINTAAN: HeaderName = HeaderName::from_static("x-request-id");
 #[derive(Clone)]
 pub struct Aplikasi {
     pub pool: PgPool,
-    /// Kata kunci dari Vercel Cron. Bila kosong, jadwal tidak bisa dipanggil.
+    /// Kata kunci dari Vercel Schedules. Bila kosong, jadwal tidak bisa dipanggil.
     pub rahasia_cron: Option<Arc<str>>,
 }
 

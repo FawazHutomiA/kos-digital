@@ -248,7 +248,7 @@ flowchart LR
   N -->|data awal halaman| R
   R --> P[(PostgreSQL)]
   R --> S[(Penyimpanan file S3)]
-  J[Vercel Cron] -->|sekali sehari| R
+  J[Vercel Schedules] -->|sekali sehari| R
   R --> E[Email dan push]
   R --> A[Claude API]
 ```

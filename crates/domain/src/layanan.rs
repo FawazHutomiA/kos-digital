@@ -2,7 +2,7 @@
 
 use jiff::{SignedDuration, Timestamp};
 
-/// Jadwal berjalan sekali sehari, dan Vercel boleh bergeser sampai satu jam.
+/// Jadwal berjalan sekali sehari, dan Vercel boleh bergeser sampai 15 menit.
 /// Detak yang lebih tua dari ini berarti ada jadwal yang terlewat.
 pub const BATAS_DETAK: SignedDuration = SignedDuration::from_hours(26);
 

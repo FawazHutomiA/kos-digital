@@ -19,5 +19,12 @@
     { "source": "/api/(.*)", "destination": { "service": "api" } },
     { "source": "/(.*)", "destination": { "service": "web" } }
   ],
-  "crons": [{ "path": "/api/v1/cron/harian", "schedule": "0 18 * * *" }]
+  "schedules": {
+    "harian": {
+      "schedule": "0 1 * * *",
+      "timezone": "Asia/Jakarta",
+      "path": "/api/v1/cron/harian",
+      "requestMethod": "GET"
+    }
+  }
 }

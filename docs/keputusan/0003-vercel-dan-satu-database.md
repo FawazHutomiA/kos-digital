@@ -19,9 +19,9 @@ Alamat database disimpan di `.env`, yang diabaikan Git. Uji SQLx ikut membaca fi
 
 ## Pekerjaan latar dijalankan oleh jadwal
 
-API di Vercel tidur saat tidak dipakai, jadi tidak ada worker yang menyala terus. Vercel Cron memanggil `/api/v1/cron/harian` setiap pukul 01.00 WIB, lalu antrean dikerjakan sampai habis. Alamat itu hanya menerima panggilan dengan `CRON_SECRET`.
+API di Vercel tidur saat tidak dipakai, jadi tidak ada worker yang menyala terus. Vercel Schedules memanggil `/api/v1/cron/harian` setiap pukul 01.00 WIB, lalu antrean dikerjakan sampai habis. Alamat itu hanya menerima panggilan dengan `CRON_SECRET`.
 
-Paket Hobby hanya mengizinkan jadwal sekali sehari dan bisa bergeser sampai satu jam. Pengingat yang perlu tepat jam membutuhkan paket Pro.
+Paket Hobby mengizinkan jadwal paling sering setiap 15 menit, dengan pergeseran sampai 15 menit. Itu cukup untuk tagihan dan pengingat harian. Cron Jobs tidak dipakai karena sudah dinyatakan usang oleh Vercel. Schedules masih beta.
 
 ## Batas yang perlu diingat
 

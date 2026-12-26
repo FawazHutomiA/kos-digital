@@ -6,7 +6,7 @@ use subtle::ConstantTimeEq;
 
 use crate::{Aplikasi, Galat};
 
-/// Dipanggil Vercel Cron sekali sehari. Aman dipanggil berulang.
+/// Dipanggil Vercel Schedules sekali sehari. Aman dipanggil berulang.
 ///
 /// Pemanggil tanpa kata kunci mendapat "tidak ditemukan", sama seperti alamat
 /// yang memang tidak ada.
