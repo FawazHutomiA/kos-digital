@@ -1,0 +1,115 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: Web
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - run: pnpm install --no-frozen-lockfile
+      - name: Format dan lint
+        run: pnpm exec biome ci .
+      - name: Tipe
+        run: pnpm --filter @kos/web tipe
+      - name: Uji
+        run: pnpm --filter @kos/web uji
+      - name: Build
+        run: pnpm --filter @kos/web build
+
+  rust:
+    name: Rust dan kecocokan klien API
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DATABASE_URL: postgres://kos:kos-lokal@127.0.0.1:5433/kos
+    services:
+      db:
+        image: postgres:19.0-alpine
+        env:
+          POSTGRES_USER: kos
+          POSTGRES_PASSWORD: kos-lokal
+          POSTGRES_DB: kos
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd "pg_isready -U kos" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Pasang Rust sesuai rust-toolchain.toml
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Format
+        run: cargo fmt --all --check
+      - name: Lint
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Uji
+        run: cargo test --workspace
+      - run: pnpm install --no-frozen-lockfile
+      - name: Klien API harus cocok dengan backend
+        run: node scripts/klien-api.mjs --cek
+
+  browser:
+    name: Uji browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Pasang Rust sesuai rust-toolchain.toml
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm --filter @kos/web exec playwright install --with-deps chromium
+      # Menjalankan semuanya lewat perintah yang sama dengan `pnpm dev`.
+      - run: pnpm --filter @kos/web e2e
+
+  keamanan:
+    name: Celah keamanan pustaka
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: taiki-e/install-action@22bcfa50df7492e061fabef284e558f934ac863e # v2.91.9
+        with:
+          tool: cargo-audit
+      - name: Pustaka Rust
+        run: |
+          cargo generate-lockfile
+          cargo audit
+      - name: Pustaka web
+        if: always()
+        run: |
+          pnpm install --lockfile-only --no-frozen-lockfile
+          pnpm audit
