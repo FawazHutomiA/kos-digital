@@ -60,10 +60,25 @@ Perintah itu menampilkan perubahannya, meminta konfirmasi, dan mencatat waktu un
 
 Setiap push ke `main` dirilis otomatis oleh Vercel. Variabel yang harus ada di proyek Vercel:
 
-| Variabel       | Asal                                         |
-| -------------- | -------------------------------------------- |
-| `DATABASE_URL` | Terisi otomatis dari Neon                    |
-| `CRON_SECRET`  | Teks acak minimal 16 karakter, dibuat sekali |
+| Variabel                | Asal                                                                                                                     |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `DATABASE_URL`          | Terisi otomatis dari Neon                                                                                                |
+| `CRON_SECRET`           | Teks acak minimal 16 karakter, dibuat sekali                                                                             |
+| `BLOB_READ_WRITE_TOKEN` | Vercel → Storage → Blob, untuk bukti transfer dan cadangan. Pilih "Add a read-write token env var" saat menyambungkannya |
+
+## Memulihkan cadangan
+
+Database dicadangkan setiap hari dan disimpan 30 hari. Isinya data semua pelanggan, jadi jangan simpan di Git atau kirim lewat chat.
+
+1. Unduh berkasnya dari Vercel → Storage → Blob → folder `cadangan`.
+2. Buat database PostgreSQL 18 yang kosong, lalu isi `DATABASE_URL_TUJUAN` di terminal dengan alamatnya. Perintah di bawah menolak database yang sudah berisi.
+3. Jalankan, dengan `pg_restore` versi 18 terpasang:
+
+   ```bash
+   cargo run -p kos-api -- pulihkan cadangan.dump
+   ```
+
+Setelah selesai, periksa hasilnya sebelum mengganti `DATABASE_URL` di Vercel.
 
 ## Owner lupa kata sandi
 
@@ -103,7 +118,8 @@ Uji yang membutuhkan database, termasuk uji browser, hanya berjalan di CI pada d
 | `crates/domain`  | Aturan bisnis tanpa database             |
 | `crates/db`      | Query dan migrasi                        |
 | `crates/api`     | API dan spesifikasi OpenAPI              |
-| `crates/worker`  | Pekerjaan di belakang layar              |
+| `crates/worker`  | Pekerjaan di belakang layar dan cadangan |
+| `crates/berkas`  | Penyimpanan bukti transfer dan cadangan  |
 | `alat/klien-api` | Pembuat klien API untuk web              |
 | `scripts`        | Perintah `pnpm` di atas                  |
 | `prototipe`      | Prototipe 3D awal, acuan sampai Sprint 6 |

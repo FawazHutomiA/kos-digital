@@ -161,6 +161,8 @@ Pasangan dari [KONSEP.md](KONSEP.md). Versi 1, 26 Desember 2026.
 - Tagihan kontrak tanggal 31 benar melewati Februari
 - Cadangan database berhasil dipulihkan ke server kosong
 
+**Status:** selesai dibangun 26 Desember 2026, menunggu persetujuan rilis. Keputusannya ada di [catatan 0008](keputusan/0008-tagihan-dan-pembayaran.md). Pemulihan cadangan sudah lolos uji dengan data uji. Pemulihan dari cadangan production dilakukan setelah rilis.
+
 ## Sprint 6: Keluhan, perawatan, dan pengeluaran
 
 **Tujuan:** penjaga punya daftar kerja dan setiap barang punya riwayat.

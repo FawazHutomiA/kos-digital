@@ -12,7 +12,7 @@ Tidak ada database lokal maupun database pengembangan. Aplikasi di komputer peng
 
 1. **Uji otomatis tidak menyentuh production.** Uji yang membutuhkan database berjalan di CI pada PostgreSQL sementara. Uji browser menolak berjalan bila `DATABASE_URL` bukan komputer yang sama.
 2. **Migrasi adalah perintah terpisah.** `pnpm db:migrasi` menampilkan server dan daftar perubahan, lalu meminta konfirmasi. `pnpm dev` hanya memeriksa dan berhenti bila struktur tabel belum sesuai.
-3. **Ada titik pemulihan.** Perintah migrasi mencatat waktunya. Neon paket Free bisa memulihkan sampai 6 jam ke belakang, paket Launch sampai 7 hari.
+3. **Ada titik pemulihan.** Perintah migrasi mencatat waktunya. Neon paket Free bisa memulihkan sampai 6 jam ke belakang, paket Launch sampai 7 hari. Di luar itu ada cadangan harian selama 30 hari.
 4. **Data percobaan masuk ke organisasi "Kos Demo"**, dibuat di Sprint 1 bersama tabel organisasi.
 
 Alamat database disimpan di `.env`, yang diabaikan Git. Uji SQLx ikut membaca file itu, jadi `.cargo/config.toml` mengisi `DATABASE_URL` dengan alamat buntu untuk semua perintah `cargo`. Uji di komputer gagal tersambung, bukan masuk ke production.
@@ -26,4 +26,4 @@ Paket Hobby mengizinkan jadwal paling sering setiap 15 menit, dengan pergeseran 
 ## Batas yang perlu diingat
 
 - Paket Hobby hanya untuk pemakaian pribadi yang tidak komersial. Pindah ke Pro sebelum ada pelanggan yang membayar.
-- Ukuran permintaan paling besar 4,5 MB. Foto dan bukti transfer di Sprint 5 harus diunggah langsung ke penyimpanan file, tidak lewat API.
+- Ukuran permintaan paling besar 4,5 MB. Foto bukti transfer dikecilkan di browser lebih dulu, sehingga tetap bisa lewat API yang memeriksa hak aksesnya. Lihat [catatan 0008](0008-tagihan-dan-pembayaran.md).

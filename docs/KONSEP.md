@@ -324,7 +324,7 @@ Uang disimpan sebagai bilangan bulat rupiah. Tanggal tagihan disimpan sebagai ta
 | Properti   | `properti`, `tipe_kamar`, `kamar`                                                    | Lantai, ukuran, harga                         |
 | Barang     | `barang`, `servis`                                                                   | Umur, harga baru, riwayat biaya               |
 | Hunian     | `penghuni`, `kontrak`, `ketentuan_kontrak`, `pemeriksaan_barang`, `potongan_jaminan` | Data orang, kesepakatan, jaminan              |
-| Uang       | `tagihan`, `pembayaran`, `alokasi`, `setoran`, `pengeluaran`                         | Pokok, denda, cicilan, uang tunai penjaga     |
+| Uang       | `tagihan`, `pembayaran`, `urutan_kuitansi`, `pengeluaran`                            | Pokok, denda, cicilan, uang tunai penjaga     |
 | Layanan    | `keluhan`, `keluhan_log`, `pengumuman`, `notifikasi`                                 | Alur kerja dan pesan                          |
 | File       | `berkas`                                                                             | Bukti transfer, foto, nota                    |
 | AI         | `percakapan`, `pesan_ai`, `pemakaian_ai`                                             | Riwayat dan kuota                             |
@@ -336,23 +336,23 @@ Aturan yang dijaga database:
 - Setiap tabel milik pelanggan punya `organisasi_id`, dan hubungan antartabel menyertakannya. Kamar milik organisasi A tidak bisa dipasangkan dengan kontrak organisasi B.
 - Satu kamar hanya punya satu kontrak aktif pada waktu yang sama.
 - Satu kontrak hanya punya satu tagihan per periode, walaupun pekerjaan otomatis berjalan dua kali.
-- Total alokasi tidak boleh melebihi nilai pembayaran.
+- Pembayaran yang sudah dicatat tidak bisa diubah jumlahnya atau dihapus.
 
 ## 10. API
 
 REST dengan awalan `/api/v1`. Contohnya:
 
-| Rute                            | Fungsi                    | Peran                                   |
-| ------------------------------- | ------------------------- | --------------------------------------- |
-| `POST /auth/masuk`              | Login                     | Semua                                   |
-| `GET /properti/{id}`            | Kamar, tipe, dan data 3D  | Semua; penghuni hanya kamarnya sendiri  |
-| `POST /kontrak`                 | Penghuni masuk            | Owner; penjaga sebagai usulan           |
-| `POST /kontrak/{id}/akhiri`     | Proses keluar             | Owner                                   |
-| `GET /tagihan?status=menunggak` | Daftar tagihan            | Owner, penghuni; penjaga bila diizinkan |
-| `POST /pembayaran`              | Bukti transfer atau tunai | Semua, sesuai matriks                   |
-| `POST /pembayaran/{id}/sahkan`  | Pengesahan                | Owner                                   |
-| `POST /keluhan`                 | Lapor masalah             | Semua                                   |
-| `POST /ai/tanya`                | Jawaban mengalir          | Semua, sesuai kuota                     |
+| Rute                            | Fungsi                    | Peran                                       |
+| ------------------------------- | ------------------------- | ------------------------------------------- |
+| `POST /auth/masuk`              | Login                     | Semua                                       |
+| `GET /properti/{id}`            | Kamar, tipe, dan data 3D  | Semua; penghuni hanya kamarnya sendiri      |
+| `POST /kontrak`                 | Penghuni masuk            | Owner; penjaga sebagai usulan               |
+| `POST /kontrak/{id}/akhiri`     | Proses keluar             | Owner                                       |
+| `GET /tagihan`                  | Daftar tagihan            | Semua; nominal untuk penjaga bila diizinkan |
+| `POST /kontrak/{id}/pembayaran` | Bukti transfer atau tunai | Semua, sesuai matriks                       |
+| `POST /pembayaran/{id}/sahkan`  | Pengesahan                | Owner                                       |
+| `POST /keluhan`                 | Lapor masalah             | Semua                                       |
+| `POST /ai/tanya`                | Jawaban mengalir          | Semua, sesuai kuota                         |
 
 - Permintaan yang menyangkut uang memakai kunci idempotensi, sehingga menekan tombol dua kali tidak mencatat dua pembayaran.
 - Pesan kesalahan punya kode tetap dan teks bahasa Indonesia.
