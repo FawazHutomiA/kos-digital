@@ -6,7 +6,7 @@ Konsep bagian 8 mencatat lima risiko karena semua teknologi memakai versi terbar
 
 | Risiko                         | Hasil                         | Keputusan                                      |
 | ------------------------------ | ----------------------------- | ---------------------------------------------- |
-| PostgreSQL 19                  | Cocok                         | Dipakai, di Neon Singapura                     |
+| PostgreSQL 19                  | Cocok                         | Cocok, tetapi Neon memberi 18.7                |
 | React Three Fiber dan React    | Cocok dengan React 19.3.1     | React ditahan di bawah 19.4                    |
 | TypeScript 7 dan generator API | **Generator gagal**           | Generator dipisah dan memakai TypeScript 6.0.3 |
 | Push notification              | `web-push-native` 0.6.0 cocok | Menggantikan `web-push` di Sprint 7            |
@@ -14,7 +14,7 @@ Konsep bagian 8 mencatat lima risiko karena semua teknologi memakai versi terbar
 
 ## Yang diuji
 
-- **PostgreSQL 19.0:** migrasi, query, dan antrean Apalis berjalan. Sebelum memilih server di Sprint 13, dukungan versi 19 harus dicek. Bila tidak ada, pakai PostgreSQL 18 dan ulangi semua uji.
+- **PostgreSQL 19.0:** migrasi, query, dan antrean Apalis berjalan. Database production dibuat Neon dengan versi 18.7, jadi uji di CI memakai versi itu juga.
 - **React Three Fiber 9.8.2, Drei 10.7.9, three 0.188.0:** satu kamar tergambar dan bisa diklik di ukuran desktop dan HP. Uji ini menetap di `apps/web/e2e`.
 - **TypeScript 7.1.2:** Next.js 16.5.3 berhasil memeriksa tipe dan membuat build. Hey API openapi-ts 0.99.0 berhenti dengan `Cannot read properties of undefined (reading 'AnyKeyword')` karena membutuhkan pustaka kompilator yang tidak lagi disediakan TypeScript 7. Generator kini ada di `alat/klien-api` dengan TypeScript 6. Kode yang dihasilkan tetap diperiksa TypeScript 7.
 - **web-push-native 0.6.0:** pesan yang dienkripsi di Rust dibuka oleh program Node.js terpisah yang ditulis dari standar RFC 8291. Isinya utuh dan tanda tangan VAPID sah. Pengiriman ke layanan push sungguhan belum diuji dan masuk Sprint 7.

@@ -43,7 +43,7 @@ jobs:
       DATABASE_URL: postgres://kos:kos-lokal@127.0.0.1:5433/kos
     services:
       db:
-        image: postgres:19.0-alpine
+        image: postgres:18.7-alpine
         env:
           POSTGRES_USER: kos
           POSTGRES_PASSWORD: kos-lokal
@@ -81,7 +81,7 @@ jobs:
       CRON_SECRET: rahasia-untuk-uji-browser
     services:
       db:
-        image: postgres:19.0-alpine
+        image: postgres:18.7-alpine
         env:
           POSTGRES_USER: kos
           POSTGRES_PASSWORD: kos-lokal

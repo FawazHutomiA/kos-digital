@@ -289,7 +289,7 @@ Versi di bawah adalah rilis stabil terbaru yang saya cek di npm, crates.io, dan 
 
 Memakai versi terbaru membawa lima risiko, dan semuanya sudah diuji di Sprint 0. Rinciannya ada di [catatan uji versi](keputusan/0001-uji-versi.md).
 
-- **PostgreSQL 19** cocok dengan semua pustaka. Databasenya di Neon, Singapura, karena belum ada wilayah Jakarta. Lihat [keputusan 0003](keputusan/0003-vercel-dan-satu-database.md).
+- **PostgreSQL 18.7** dipakai, karena itu versi yang dibuat Neon lewat Vercel. PostgreSQL 19 juga sudah terbukti cocok. Databasenya di Singapura, karena belum ada wilayah Jakarta. Lihat [keputusan 0003](keputusan/0003-vercel-dan-satu-database.md).
 - **React Three Fiber** cocok, tetapi hanya mendukung React di bawah 19.4. React tidak boleh dinaikkan lebih dulu.
 - **TypeScript 7** cocok dengan Next.js, tetapi tidak dengan generator klien API. Generatornya dipisah dan memakai TypeScript 6.
 - **Push notification** memakai `web-push-native` 0.6.0 sebagai pengganti `web-push` yang sudah lama tidak diperbarui.
