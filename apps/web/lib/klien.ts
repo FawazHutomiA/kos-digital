@@ -3,7 +3,7 @@ import { createClient, createConfig } from './api/client';
 
 /** Dipakai komponen server, langsung ke API tanpa lewat domain publik. */
 export const klienServer = () =>
-  createClient(createConfig({ baseUrl: process.env.API_URL ?? 'http://127.0.0.1:8080' }));
+  createClient(createConfig({ baseUrl: (process.env.API_URL ?? 'http://127.0.0.1:8080').replace(/\/+$/, '') }));
 
 /** Dipakai browser, selalu lewat domain yang sama dengan halaman. */
 export const klienBrowser = createClient(createConfig({ baseUrl: '' }));

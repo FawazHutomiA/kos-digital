@@ -7,8 +7,9 @@ const config: NextConfig = {
   poweredByHeader: false,
   agentRules: false,
   experimental: { agentUpgrade: false },
-  // Satu domain untuk halaman dan API. Di server, Caddy yang membagi keduanya.
+  // Satu domain untuk halaman dan API. Di Vercel, vercel.json yang membagi keduanya.
   async rewrites() {
+    if (process.env.VERCEL) return [];
     return [{ source: '/api/:path*', destination: `${process.env.API_URL ?? 'http://127.0.0.1:8080'}/api/:path*` }];
   },
 };
