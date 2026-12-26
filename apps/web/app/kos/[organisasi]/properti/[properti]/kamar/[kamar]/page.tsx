@@ -8,9 +8,10 @@ import { Memuat } from '@/komponen/halaman-kecil';
 import { Kolom } from '@/komponen/kolom';
 import { Kosong, PesanGalat } from '@/komponen/pesan';
 import { PilihLantai, PilihTipe } from '@/komponen/pilih-letak';
-import { Tombol } from '@/komponen/tombol';
+import { kelasTombol, Tombol } from '@/komponen/tombol';
 import { arsipkanKamar, aturBarang, aturKamar, type Barang, gantiBarang, type RincianKamar } from '@/lib/api';
 import { bacaBulat, bacaRupiah, isianHarga, meter, NAMA_BARANG, rupiah, tanggal } from '@/lib/bangunan';
+import { alamatPilihan } from '@/lib/denah';
 import { isian } from '@/lib/isian';
 import { api, galatKolom, galatUmum, pesanGalat } from '@/lib/klien';
 import { useKamar, useSegarkan } from '@/lib/kos';
@@ -39,6 +40,7 @@ export default function RincianHalaman() {
 
 function Rincian({ kamar: k, owner }: { kamar: RincianKamar; owner: boolean }) {
   const { id: organisasi } = useKos();
+  const p = usePropertiIni();
   const [ubah, setUbah] = useState(false);
   const segarkan = useSegarkan(organisasi);
   const arsip = useMutation({
@@ -63,6 +65,14 @@ function Rincian({ kamar: k, owner }: { kamar: RincianKamar; owner: boolean }) {
             </p>
           )}
         </div>
+        {!k.diarsipkan && (
+          <Link
+            href={`/kos/${organisasi}/properti/${p.id}/bangunan${alamatPilihan({ kamar: k.id })}`}
+            className={`${kelasTombol()} justify-self-start`}
+          >
+            Lihat di bangunan 3D
+          </Link>
+        )}
         {k.diarsipkan && (
           <p className="rounded-lg bg-kosong-muda px-4 py-3">
             Kamar ini diarsipkan. Datanya tersimpan, tetapi kamarnya tidak dihitung dan tidak bisa diubah.

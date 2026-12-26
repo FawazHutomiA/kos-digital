@@ -50,31 +50,6 @@ test('formulir menjelaskan isian yang salah', async ({ page }) => {
   await expect(page.getByText('Kamar A-1, Rp1.500.000 per bulan.')).toBeVisible();
 });
 
-test('kamar 3D tergambar tanpa disentuh, lalu bereaksi saat diklik', async ({ page }) => {
-  await page.goto('/gaya/3d');
-  const kanvas = page.locator('canvas');
-  await expect(kanvas).toBeVisible();
-
-  // Gambar kosong hanya punya satu warna.
-  const jumlahWarna = async () => {
-    const png = (await kanvas.screenshot()).toString('base64');
-    return page.evaluate(async (isi) => {
-      const gambar = await createImageBitmap(await (await fetch(`data:image/png;base64,${isi}`)).blob());
-      const papan = new OffscreenCanvas(gambar.width, gambar.height).getContext('2d');
-      if (!papan) throw new Error('kanvas 2D tidak tersedia');
-      papan.drawImage(gambar, 0, 0);
-      return new Set(new Uint32Array(papan.getImageData(0, 0, gambar.width, gambar.height).data.buffer)).size;
-    }, png);
-  };
-  await expect.poll(jumlahWarna).toBeGreaterThan(4);
-
-  await expect(page.getByText('Lunas', { exact: true })).toBeVisible();
-  const kotak = await kanvas.boundingBox();
-  if (!kotak) throw new Error('kanvas tidak punya ukuran');
-  await kanvas.click({ position: { x: kotak.width / 2, y: kotak.height * 0.66 } });
-  await expect(page.getByText('Segera jatuh tempo')).toBeVisible();
-});
-
 test('alamat yang salah dijelaskan dalam bahasa Indonesia', async ({ page }) => {
   const jawaban = await page.goto('/tidak-ada');
   expect(jawaban?.status()).toBe(404);

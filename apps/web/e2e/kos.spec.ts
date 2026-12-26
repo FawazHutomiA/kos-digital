@@ -115,6 +115,12 @@ test('penjaga melihat kamar di properti tugasnya, tetapi tidak bisa mengubahnya'
   await expect(penjaga.getByRole('listitem', { name: 'Kasur' })).toBeVisible();
   await expect(penjaga.getByRole('button', { name: /Ubah|Arsipkan|Ganti|Isi/ })).toHaveCount(0);
 
+  await penjaga.goto(`${properti}/bangunan`);
+  await penjaga.getByRole('link', { name: /^101/ }).click();
+  await expect(penjaga.getByRole('heading', { name: 'Kamar 101' })).toBeVisible();
+  await expect(penjaga.getByRole('region', { name: 'Simulasi' })).toHaveCount(0);
+  await expect(penjaga.getByText(/Rp/)).toHaveCount(0);
+
   await penjaga.goto(`${properti}/pengaturan`);
   await expect(penjaga.getByText('Halaman tidak ditemukan')).toBeVisible();
 });

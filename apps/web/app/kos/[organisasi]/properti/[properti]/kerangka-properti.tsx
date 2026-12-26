@@ -20,9 +20,10 @@ export function usePropertiIni(): Bangunan {
 }
 
 const MENU = [
-  { teks: 'Kamar', path: '' },
-  { teks: 'Tipe kamar', path: '/tipe' },
-  { teks: 'Pengaturan', path: '/pengaturan' },
+  { teks: 'Kamar', path: '', khususOwner: false },
+  { teks: 'Bangunan 3D', path: '/bangunan', khususOwner: false },
+  { teks: 'Tipe kamar', path: '/tipe', khususOwner: true },
+  { teks: 'Pengaturan', path: '/pengaturan', khususOwner: true },
 ];
 
 export function KerangkaProperti({ children }: { children: React.ReactNode }) {
@@ -35,26 +36,25 @@ export function KerangkaProperti({ children }: { children: React.ReactNode }) {
   if (!data) return <Memuat teks="Memuat properti" />;
   // Rincian kamar punya judul dan jalan kembalinya sendiri.
   if (tujuan.startsWith('/kamar/')) return <Properti value={data}>{children}</Properti>;
+  const menu = MENU.filter((m) => kos.peran === 'owner' || !m.khususOwner);
   return (
     <Properti value={data}>
       <h2 className="font-bold text-xl">{data.nama}</h2>
-      {kos.peran === 'owner' && (
-        <nav aria-label={data.nama} className="mt-3">
-          <ul className="flex flex-wrap gap-2 font-semibold">
-            {MENU.map((m) => (
-              <li key={m.path}>
-                <Link
-                  href={`${pangkal}${m.path}`}
-                  aria-current={m.path === tujuan ? 'page' : undefined}
-                  className="inline-flex min-h-11 items-center rounded-lg px-4 text-redam hover:text-tinta aria-[current=page]:bg-aksen-muda aria-[current=page]:text-aksen"
-                >
-                  {m.teks}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      )}
+      <nav aria-label={data.nama} className="mt-3">
+        <ul className="flex flex-wrap gap-2 font-semibold">
+          {menu.map((m) => (
+            <li key={m.path}>
+              <Link
+                href={`${pangkal}${m.path}`}
+                aria-current={m.path === tujuan ? 'page' : undefined}
+                className="inline-flex min-h-11 items-center rounded-lg px-4 text-redam hover:text-tinta aria-[current=page]:bg-aksen-muda aria-[current=page]:text-aksen"
+              >
+                {m.teks}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
       <div className="mt-5">{children}</div>
     </Properti>
   );

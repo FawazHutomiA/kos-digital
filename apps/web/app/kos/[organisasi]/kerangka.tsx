@@ -28,7 +28,7 @@ const MENU: { teks: string; path: string; peran: Peran[] }[] = [
 const HALAMAN: [RegExp, Peran[]][] = [
   [/^\/properti\/baru$/, ['owner']],
   [/^\/properti\/[^/]+\/(tipe|pengaturan)$/, ['owner']],
-  [/^\/properti\/[^/]+(\/kamar\/[^/]+)?$/, ['owner', 'penjaga']],
+  [/^\/properti\/[^/]+(\/bangunan|\/kamar\/[^/]+)?$/, ['owner', 'penjaga']],
 ];
 
 const bolehBuka = (tujuan: string, peran: Peran) =>
