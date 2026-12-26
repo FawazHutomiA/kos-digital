@@ -74,7 +74,10 @@ async fn penjaga_masuk_tanpa_email_lewat_undangan(pool: PgPool) {
 
     let path = format!("/organisasi/{kos}/properti");
     let terlihat = u.get(&penjaga, &path).await.harus(200).isi;
-    assert_eq!(terlihat, json!([{"id": melati, "nama": "Melati"}]));
+    assert_eq!(
+        terlihat,
+        json!([{"id": melati, "nama": "Melati", "jumlah_lantai": 1, "jumlah_kamar": 1}])
+    );
 
     // Penjaga mengundang penghuni ke properti tugasnya saja.
     u.undang(&penjaga, kos, "penghuni", &[melati]).await;
