@@ -1,0 +1,48 @@
+@import "tailwindcss";
+@import "@fontsource-variable/plus-jakarta-sans";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans Variable", system-ui, sans-serif;
+
+  --color-tinta: #1b2330;
+  --color-redam: #566171;
+  --color-garis: #d8dde4;
+  --color-latar: #f3f5f8;
+  --color-kertas: #ffffff;
+  --color-aksen: #243b8f;
+  --color-aksen-tua: #1a2c70;
+  --color-aksen-muda: #e9edfa;
+
+  /* Status kamar. Selalu dipakai bersama ikon dan teks. */
+  --color-lunas: #1f7549;
+  --color-lunas-muda: #e4f3ea;
+  --color-segera: #8a5d00;
+  --color-segera-muda: #fbf0d6;
+  --color-menunggak: #b52f1d;
+  --color-menunggak-muda: #fbe8e5;
+  --color-kosong: #566171;
+  --color-kosong-muda: #e9ecf0;
+  --color-rusak: #6a3fa0;
+  --color-rusak-muda: #f0e9f8;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+  body {
+    @apply bg-latar font-sans text-[15px] text-tinta leading-normal;
+  }
+  :focus-visible {
+    outline: 3px solid #6d86e8;
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

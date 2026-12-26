@@ -1,0 +1,30 @@
+import type { ComponentProps } from 'react';
+
+const RAGAM = {
+  utama: 'border-aksen bg-aksen text-white enabled:hover:bg-aksen-tua',
+  biasa: 'border-garis bg-kertas text-tinta enabled:hover:border-redam',
+  bahaya: 'border-menunggak bg-kertas text-menunggak enabled:hover:bg-menunggak-muda',
+};
+
+type Props = ComponentProps<'button'> & { ragam?: keyof typeof RAGAM; sibuk?: boolean };
+
+/** Saat sibuk tombol tidak bisa ditekan lagi, supaya tidak ada kiriman ganda. */
+export function Tombol({ ragam = 'biasa', sibuk = false, disabled, className = '', children, ...sisa }: Props) {
+  return (
+    <button
+      type="button"
+      {...sisa}
+      disabled={disabled || sibuk}
+      aria-busy={sibuk || undefined}
+      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-4 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-55 ${RAGAM[ragam]} ${className}`}
+    >
+      {sibuk && (
+        <span
+          aria-hidden="true"
+          className="size-4 animate-spin rounded-full border-2 border-current border-r-transparent"
+        />
+      )}
+      {children}
+    </button>
+  );
+}
