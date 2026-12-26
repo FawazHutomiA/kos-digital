@@ -1,0 +1,4 @@
+//! Aturan bisnis murni. Crate ini tidak mengenal database maupun HTTP,
+//! sehingga setiap aturan bisa diuji tanpa menyiapkan apa pun.
+
+pub mod layanan;
