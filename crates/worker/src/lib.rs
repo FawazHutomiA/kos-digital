@@ -13,7 +13,7 @@ use apalis::prelude::*;
 use apalis_postgres::PostgresStorage;
 use jiff::Timestamp;
 use kos_berkas::Gudang;
-use kos_db::{akun, antrean, layanan, tagihan};
+use kos_db::{akun, antrean, berkas, layanan, tagihan};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -61,7 +61,7 @@ pub async fn kerjakan(tugas: Pekerjaan, l: Data<Lingkungan>) -> Result<(), BoxDy
             tracing::info!(%properti, terbit, "tagihan diterbitkan");
         }
         Pekerjaan::BersihkanBerkas => {
-            let letak = tagihan::buang_berkas_lepas(&l.pool).await?;
+            let letak = berkas::buang_berkas_lepas(&l.pool).await?;
             l.gudang.hapus(&letak).await?;
         }
         Pekerjaan::Cadangkan => cadangkan(&l, kini).await?,

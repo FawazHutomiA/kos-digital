@@ -2,9 +2,11 @@
 
 pub mod akun;
 pub mod antrean;
+pub mod berkas;
 pub mod kontrak;
 pub mod kos;
 pub mod layanan;
+pub mod perawatan;
 pub mod percobaan;
 pub mod ruang;
 pub mod tagihan;

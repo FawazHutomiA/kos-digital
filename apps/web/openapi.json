@@ -742,6 +742,99 @@
         }
       }
     },
+    "/api/v1/organisasi/{organisasi}/barang/{barang}/servis": {
+      "post": {
+        "summary": "Catat servis. Biayanya langsung menjadi pengeluaran, jadi tidak perlu dicatat lagi.",
+        "operationId": "catatServis",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "barang",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IsianServis"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Juga untuk kunci yang sudah pernah dipakai dengan isi yang sama",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dibuat"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/organisasi/{organisasi}/kamar/{kamar}": {
       "get": {
         "operationId": "bukaKamar",
@@ -950,6 +1043,323 @@
             }
           },
           "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisasi/{organisasi}/keluhan": {
+      "get": {
+        "summary": "Penghuni hanya melihat laporannya sendiri, penjaga hanya properti tugasnya.",
+        "operationId": "daftarKeluhan",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DaftarKeluhan"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Laporkan masalah di kamar atau area bersama.",
+        "operationId": "buatKeluhan",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IsianKeluhan"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Juga untuk kunci yang sudah pernah dipakai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dibuat"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisasi/{organisasi}/keluhan/{keluhan}": {
+      "get": {
+        "operationId": "bukaKeluhan",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "keluhan",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RincianKeluhan"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisasi/{organisasi}/keluhan/{keluhan}/foto/{foto}": {
+      "get": {
+        "operationId": "bukaFotoKeluhan",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "keluhan",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "foto",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Foto atau PDF",
+            "content": {
+              "application/octet-stream": {}
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisasi/{organisasi}/keluhan/{keluhan}/langkah": {
+      "post": {
+        "summary": "Pindahkan keluhan ke status berikutnya.",
+        "operationId": "langkahKeluhan",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "keluhan",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IsianLangkah"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "422": {
             "content": {
               "application/json": {
                 "schema": {
@@ -2308,6 +2718,305 @@
         }
       }
     },
+    "/api/v1/organisasi/{organisasi}/pengeluaran": {
+      "get": {
+        "summary": "Semua pengeluaran dalam satu bulan, termasuk servis.",
+        "operationId": "daftarPengeluaran",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "bulan",
+            "in": "query",
+            "description": "Tahun dan bulan, misalnya 2026-12. Kosong berarti bulan ini.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BukuPengeluaran"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "catatPengeluaran",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IsianPengeluaran"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Juga untuk kunci yang sudah pernah dipakai dengan isi yang sama",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dibuat"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisasi/{organisasi}/pengeluaran/{pengeluaran}/batalkan": {
+      "post": {
+        "summary": "Batalkan pengeluaran atau servis yang salah catat. Barisnya tetap terlihat.",
+        "operationId": "batalkanPengeluaran",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "pengeluaran",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IsianBatalPengeluaran"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisasi/{organisasi}/pengeluaran/{pengeluaran}/nota": {
+      "get": {
+        "summary": "Penjaga hanya bisa membuka nota servis di properti tugasnya.",
+        "operationId": "bukaNota",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "pengeluaran",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Foto atau PDF",
+            "content": {
+              "application/octet-stream": {}
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/organisasi/{organisasi}/penghuni/{penghuni}": {
       "put": {
         "operationId": "aturPenghuni",
@@ -2787,6 +3496,168 @@
         }
       }
     },
+    "/api/v1/organisasi/{organisasi}/properti/{properti}/berkas": {
+      "post": {
+        "summary": "Unggah foto keluhan atau nota. ID yang dikembalikan disebut saat mengirim formulirnya.",
+        "operationId": "unggahBerkas",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "properti",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "JPEG, PNG, WebP, atau PDF, paling besar 4 MB",
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "$ref": "#/components/schemas/IsiBerkas"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dibuat"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisasi/{organisasi}/properti/{properti}/harga-barang": {
+      "put": {
+        "summary": "Ganti seluruh daftar harga barang baru. Jenis yang tidak disebut menjadi kosong.",
+        "operationId": "aturHargaBarang",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "properti",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/HargaBarang"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/organisasi/{organisasi}/properti/{properti}/kamar": {
       "post": {
         "operationId": "tambahKamar",
@@ -2966,6 +3837,64 @@
                   "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/Catatan"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisasi/{organisasi}/saran-ganti": {
+      "get": {
+        "summary": "Barang yang lebih murah diganti daripada diservis lagi.",
+        "operationId": "daftarSaranGanti",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SaranGanti"
                   }
                 }
               }
@@ -3775,6 +4704,7 @@
           "zona_waktu",
           "jumlah_lantai",
           "aturan_tagihan",
+          "harga_barang",
           "tipe",
           "kamar"
         ],
@@ -3789,6 +4719,16 @@
                 "type": "null"
               }
             ]
+          },
+          "harga_barang": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/HargaBarang"
+            },
+            "description": "Harga barang baru untuk saran ganti. Hanya untuk owner."
           },
           "id": {
             "type": "string",
@@ -3825,7 +4765,8 @@
           "id",
           "jenis",
           "dipasang",
-          "dilepas"
+          "dilepas",
+          "perawatan"
         ],
         "properties": {
           "dilepas": {
@@ -3850,6 +4791,17 @@
           },
           "jenis": {
             "$ref": "#/components/schemas/Jenis"
+          },
+          "perawatan": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Perawatan",
+                "description": "Kosong untuk penghuni."
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -3947,6 +4899,41 @@
           }
         }
       },
+      "BukuPengeluaran": {
+        "type": "object",
+        "required": [
+          "bulan",
+          "jumlah",
+          "pengeluaran",
+          "bisa_unggah",
+          "hari_ini"
+        ],
+        "properties": {
+          "bisa_unggah": {
+            "type": "boolean"
+          },
+          "bulan": {
+            "type": "string",
+            "description": "Tahun dan bulan yang ditampilkan."
+          },
+          "hari_ini": {
+            "type": "string",
+            "format": "date",
+            "description": "Tanggal hari ini di Jakarta."
+          },
+          "jumlah": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Tanpa yang dibatalkan."
+          },
+          "pengeluaran": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Pengeluaran"
+            }
+          }
+        }
+      },
       "CaraBayar": {
         "type": "string",
         "enum": [
@@ -3984,6 +4971,53 @@
           }
         }
       },
+      "CatatanKeluhan": {
+        "type": "object",
+        "required": [
+          "pelaku",
+          "status",
+          "catatan",
+          "waktu"
+        ],
+        "properties": {
+          "catatan": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pelaku": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/StatusKeluhan"
+          },
+          "waktu": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "DaftarKeluhan": {
+        "type": "object",
+        "required": [
+          "keluhan",
+          "bisa_unggah"
+        ],
+        "properties": {
+          "bisa_unggah": {
+            "type": "boolean",
+            "description": "Foto dan nota bisa diunggah."
+          },
+          "keluhan": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Keluhan"
+            },
+            "description": "Yang belum selesai dari yang terlama, lalu 50 yang terakhir selesai."
+          }
+        }
+      },
       "Dibuat": {
         "type": "object",
         "required": [
@@ -3993,6 +5027,23 @@
           "id": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "HargaBarang": {
+        "type": "object",
+        "required": [
+          "jenis",
+          "harga"
+        ],
+        "properties": {
+          "harga": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Rupiah untuk satu barang baru."
+          },
+          "jenis": {
+            "$ref": "#/components/schemas/Jenis"
           }
         }
       },
@@ -4245,6 +5296,17 @@
           }
         }
       },
+      "IsianBatalPengeluaran": {
+        "type": "object",
+        "required": [
+          "alasan"
+        ],
+        "properties": {
+          "alasan": {
+            "type": "string"
+          }
+        }
+      },
       "IsianBatalTagihan": {
         "type": "object",
         "required": [
@@ -4358,6 +5420,55 @@
           }
         }
       },
+      "IsianKeluhan": {
+        "type": "object",
+        "required": [
+          "kunci",
+          "properti",
+          "kamar",
+          "barang",
+          "isi",
+          "foto"
+        ],
+        "properties": {
+          "barang": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Barang yang bermasalah, bila ada."
+          },
+          "foto": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Paling banyak 3 foto yang sudah diunggah."
+          },
+          "isi": {
+            "type": "string"
+          },
+          "kamar": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Kosong berarti area bersama."
+          },
+          "kunci": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Dibuat sekali per formulir. Kiriman ulang dengan kunci yang sama tidak dicatat lagi."
+          },
+          "properti": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "IsianKontrak": {
         "type": "object",
         "required": [
@@ -4451,6 +5562,25 @@
           }
         }
       },
+      "IsianLangkah": {
+        "type": "object",
+        "required": [
+          "langkah",
+          "catatan"
+        ],
+        "properties": {
+          "catatan": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Wajib saat membuka lagi."
+          },
+          "langkah": {
+            "$ref": "#/components/schemas/Langkah"
+          }
+        }
+      },
       "IsianMasuk": {
         "type": "object",
         "required": [
@@ -4534,6 +5664,53 @@
           },
           "kondisi": {
             "$ref": "#/components/schemas/Kondisi"
+          }
+        }
+      },
+      "IsianPengeluaran": {
+        "type": "object",
+        "required": [
+          "kunci",
+          "properti",
+          "kategori",
+          "tanggal",
+          "jumlah",
+          "catatan",
+          "berkas"
+        ],
+        "properties": {
+          "berkas": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Nota yang sudah diunggah."
+          },
+          "catatan": {
+            "type": "string"
+          },
+          "jumlah": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Rupiah."
+          },
+          "kategori": {
+            "$ref": "#/components/schemas/Kategori",
+            "description": "Selain servis, yang dicatat dari barangnya."
+          },
+          "kunci": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Dibuat sekali per formulir. Kiriman ulang dengan kunci yang sama tidak dicatat lagi."
+          },
+          "properti": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tanggal": {
+            "type": "string",
+            "format": "date"
           }
         }
       },
@@ -4687,6 +5864,53 @@
           }
         }
       },
+      "IsianServis": {
+        "type": "object",
+        "required": [
+          "kunci",
+          "tanggal",
+          "jumlah",
+          "catatan",
+          "berkas",
+          "keluhan"
+        ],
+        "properties": {
+          "berkas": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Foto nota yang sudah diunggah. Wajib bagi penjaga bila ada biayanya."
+          },
+          "catatan": {
+            "type": "string",
+            "description": "Apa yang dikerjakan."
+          },
+          "jumlah": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Rupiah. Nol bila gratis, misalnya masih garansi."
+          },
+          "keluhan": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Keluhan yang dibereskan servis ini."
+          },
+          "kunci": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Dibuat sekali per formulir. Kiriman ulang dengan kunci yang sama tidak dicatat lagi."
+          },
+          "tanggal": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
       "IsianSetuju": {
         "type": "object",
         "required": [
@@ -4832,7 +6056,8 @@
           "hunian",
           "kontrak",
           "penghuni",
-          "pembayaran"
+          "pembayaran",
+          "keluhan"
         ],
         "properties": {
           "diarsipkan": {
@@ -4860,6 +6085,11 @@
           "id": {
             "type": "string",
             "format": "uuid"
+          },
+          "keluhan": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Yang belum selesai. Penghuni hanya menghitung laporannya sendiri."
           },
           "kontrak": {
             "type": [
@@ -4896,6 +6126,119 @@
           "tipe": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "Kategori": {
+        "type": "string",
+        "enum": [
+          "servis",
+          "listrik",
+          "air",
+          "internet",
+          "kebersihan",
+          "gaji",
+          "pajak",
+          "barang",
+          "lain"
+        ]
+      },
+      "Keluhan": {
+        "type": "object",
+        "required": [
+          "id",
+          "properti",
+          "nama_properti",
+          "kamar",
+          "nomor",
+          "barang",
+          "jenis",
+          "pelapor",
+          "laporan_saya",
+          "isi",
+          "status",
+          "dibuat_pada",
+          "berubah_pada",
+          "foto",
+          "langkah"
+        ],
+        "properties": {
+          "barang": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "berubah_pada": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "dibuat_pada": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "foto": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "ID berkas fotonya."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "isi": {
+            "type": "string"
+          },
+          "jenis": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Jenis"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kamar": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Kosong untuk area bersama."
+          },
+          "langkah": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Langkah"
+            },
+            "description": "Yang boleh Anda lakukan sekarang."
+          },
+          "laporan_saya": {
+            "type": "boolean"
+          },
+          "nama_properti": {
+            "type": "string"
+          },
+          "nomor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pelapor": {
+            "type": "string"
+          },
+          "properti": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/StatusKeluhan"
           }
         }
       },
@@ -4964,6 +6307,15 @@
           "berjalan",
           "berhenti",
           "belum_pernah"
+        ]
+      },
+      "Langkah": {
+        "type": "string",
+        "enum": [
+          "kerjakan",
+          "selesaikan",
+          "tutup",
+          "buka_lagi"
         ]
       },
       "Metode": {
@@ -5093,6 +6445,102 @@
           }
         }
       },
+      "Pengeluaran": {
+        "type": "object",
+        "required": [
+          "id",
+          "properti",
+          "nama_properti",
+          "kategori",
+          "kamar",
+          "nomor",
+          "jenis",
+          "keluhan",
+          "tanggal",
+          "jumlah",
+          "catatan",
+          "ada_nota",
+          "dicatat_oleh",
+          "dicatat_pada",
+          "alasan_batal"
+        ],
+        "properties": {
+          "ada_nota": {
+            "type": "boolean"
+          },
+          "alasan_batal": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Terisi bila dibatalkan. Yang dibatalkan tidak ikut dihitung."
+          },
+          "catatan": {
+            "type": "string"
+          },
+          "dicatat_oleh": {
+            "type": "string"
+          },
+          "dicatat_pada": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "jenis": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Jenis"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "jumlah": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Rupiah."
+          },
+          "kamar": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Hanya untuk servis."
+          },
+          "kategori": {
+            "$ref": "#/components/schemas/Kategori"
+          },
+          "keluhan": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "nama_properti": {
+            "type": "string"
+          },
+          "nomor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "properti": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tanggal": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
       "Penghuni": {
         "type": "object",
         "required": [
@@ -5141,6 +6589,38 @@
           "penjaga",
           "penghuni"
         ]
+      },
+      "Perawatan": {
+        "type": "object",
+        "description": "Riwayat servis satu barang.",
+        "required": [
+          "servis",
+          "kali_setahun",
+          "biaya_setahun",
+          "saran_ganti"
+        ],
+        "properties": {
+          "biaya_setahun": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "kali_setahun": {
+            "type": "integer",
+            "description": "Selama 365 hari terakhir.",
+            "minimum": 0
+          },
+          "saran_ganti": {
+            "type": "boolean",
+            "description": "Lebih murah diganti daripada diservis lagi. Hanya dihitung bila harga\nbarunya sudah diisi owner."
+          },
+          "servis": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Pengeluaran"
+            },
+            "description": "Dari yang terbaru, tanpa yang dibatalkan."
+          }
+        }
       },
       "Potongan": {
         "type": "object",
@@ -5196,6 +6676,7 @@
           "harga_khusus",
           "tipe",
           "barang",
+          "bisa_unggah",
           "hari_ini"
         ],
         "properties": {
@@ -5205,6 +6686,10 @@
               "$ref": "#/components/schemas/Barang"
             },
             "description": "Yang masih terpasang lebih dulu, lalu yang sudah dilepas."
+          },
+          "bisa_unggah": {
+            "type": "boolean",
+            "description": "Foto dan nota bisa diunggah."
           },
           "diarsipkan": {
             "type": "boolean"
@@ -5243,6 +6728,43 @@
           },
           "tipe": {
             "$ref": "#/components/schemas/TipeKamar"
+          }
+        }
+      },
+      "RincianKeluhan": {
+        "type": "object",
+        "required": [
+          "keluhan",
+          "riwayat",
+          "servis",
+          "bisa_unggah",
+          "hari_ini"
+        ],
+        "properties": {
+          "bisa_unggah": {
+            "type": "boolean"
+          },
+          "hari_ini": {
+            "type": "string",
+            "format": "date",
+            "description": "Tanggal hari ini di lokasi kos."
+          },
+          "keluhan": {
+            "$ref": "#/components/schemas/Keluhan"
+          },
+          "riwayat": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatatanKeluhan"
+            },
+            "description": "Dari yang paling awal."
+          },
+          "servis": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Pengeluaran"
+            },
+            "description": "Servis yang dicatat untuk keluhan ini. Kosong untuk penghuni."
           }
         }
       },
@@ -5481,6 +7003,55 @@
           }
         }
       },
+      "SaranGanti": {
+        "type": "object",
+        "required": [
+          "barang",
+          "jenis",
+          "properti",
+          "nama_properti",
+          "kamar",
+          "nomor",
+          "kali_setahun",
+          "biaya_setahun",
+          "harga_baru"
+        ],
+        "properties": {
+          "barang": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "biaya_setahun": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "harga_baru": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "jenis": {
+            "$ref": "#/components/schemas/Jenis"
+          },
+          "kali_setahun": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "kamar": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nama_properti": {
+            "type": "string"
+          },
+          "nomor": {
+            "type": "string"
+          },
+          "properti": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "Saya": {
         "type": "object",
         "required": [
@@ -5583,6 +7154,15 @@
           "menunggak",
           "segera",
           "lunas"
+        ]
+      },
+      "StatusKeluhan": {
+        "type": "string",
+        "enum": [
+          "baru",
+          "dikerjakan",
+          "menunggu_konfirmasi",
+          "selesai"
         ]
       },
       "StatusLayanan": {

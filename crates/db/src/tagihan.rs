@@ -154,18 +154,6 @@ pub struct IsiPembayaran {
     pub berkas: Option<Uuid>,
 }
 
-#[derive(Debug, FromRow)]
-pub struct Berkas {
-    pub id: Uuid,
-    pub kontrak_id: Uuid,
-    pub jenis: String,
-}
-
-/// Letak isi berkas di penyimpanan.
-pub fn letak_berkas(organisasi: Uuid, berkas: Uuid) -> String {
-    format!("bukti/{organisasi}/{berkas}")
-}
-
 const TAGIHAN: &str = "SELECT t.id, t.kontrak_id, t.jenis = 'keluar' AS keluar, t.dari, t.sampai,
         t.jumlah, t.tenggang_hari, t.denda_per_hari, t.denda_maks, t.denda_dihapus, t.alasan_batal
     FROM tagihan t";
@@ -619,49 +607,6 @@ impl Ruang {
         Ok(())
     }
 
-    // ── Berkas ──────────────────────────────────────────────────────────────
-
-    pub async fn buat_berkas(
-        &mut self,
-        id: Uuid,
-        kontrak: Uuid,
-        jenis: &str,
-        ukuran: i32,
-    ) -> Result<(), sqlx::Error> {
-        sqlx::query(
-            "INSERT INTO berkas (id, organisasi_id, kontrak_id, jenis, ukuran, pengunggah_id)
-             VALUES ($1, $2, $3, $4, $5, $6)",
-        )
-        .bind(id)
-        .bind(self.organisasi)
-        .bind(kontrak)
-        .bind(jenis)
-        .bind(ukuran)
-        .bind(self.pelaku)
-        .execute(self.koneksi())
-        .await?;
-        Ok(())
-    }
-
-    pub async fn satu_berkas(&mut self, id: Uuid) -> Result<Option<Berkas>, sqlx::Error> {
-        sqlx::query_as("SELECT id, kontrak_id, jenis FROM berkas WHERE id = $1")
-            .bind(id)
-            .fetch_optional(self.koneksi())
-            .await
-    }
-
-    /// Berkas milik pelaku di kontrak ini yang belum dipakai pembayaran mana pun.
-    pub async fn berkas_bebas(&mut self, kontrak: Uuid) -> Result<Vec<Uuid>, sqlx::Error> {
-        sqlx::query_scalar(
-            "SELECT b.id FROM berkas b WHERE b.kontrak_id = $1 AND b.pengunggah_id = $2
-               AND NOT EXISTS (SELECT FROM pembayaran p WHERE p.berkas_id = b.id)",
-        )
-        .bind(kontrak)
-        .bind(self.pelaku)
-        .fetch_all(self.koneksi())
-        .await
-    }
-
     /// Kontrak yang sedang berjalan atau akan mulai di satu properti.
     pub async fn kontrak_aktif(&mut self, properti: Uuid) -> Result<Vec<Uuid>, sqlx::Error> {
         sqlx::query_scalar(
@@ -717,20 +662,4 @@ pub async fn terbitkan_properti(
     }
     ruang.simpan().await?;
     Ok(terbit)
-}
-
-/// Hapus catatan berkas yang diunggah lebih dari sehari lalu tetapi tidak pernah
-/// dipakai. Hasilnya letak isi yang harus ikut dihapus.
-pub async fn buang_berkas_lepas(pool: &PgPool) -> Result<Vec<String>, sqlx::Error> {
-    let berkas: Vec<(Uuid, Uuid)> = sqlx::query_as(
-        "DELETE FROM berkas b WHERE b.dibuat_pada < now() - interval '1 day'
-           AND NOT EXISTS (SELECT FROM pembayaran p WHERE p.berkas_id = b.id)
-         RETURNING b.organisasi_id, b.id",
-    )
-    .fetch_all(pool)
-    .await?;
-    Ok(berkas
-        .into_iter()
-        .map(|(organisasi, id)| letak_berkas(organisasi, id))
-        .collect())
 }

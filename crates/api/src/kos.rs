@@ -26,6 +26,7 @@ use crate::{
     galat::IsiGalat,
     masuk::{Anggota, Isi, Jalur},
     organisasi::OWNER,
+    perawatan::{HargaBarang, Perawatan, perawatan},
     tagihan::{AturanTagihan, StatusBayar, posisi},
 };
 
@@ -326,6 +327,8 @@ pub struct Kamar {
     /// Kosong bila kamarnya tidak punya penghuni.
     #[schema(required = true)]
     pub pembayaran: Option<StatusBayar>,
+    /// Yang belum selesai. Penghuni hanya menghitung laporannya sendiri.
+    pub keluhan: i64,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, ToSchema)]
@@ -358,6 +361,9 @@ pub struct Bangunan {
     /// Hanya untuk owner.
     #[schema(required = true)]
     pub aturan_tagihan: Option<AturanTagihan>,
+    /// Harga barang baru untuk saran ganti. Hanya untuk owner.
+    #[schema(required = true)]
+    pub harga_barang: Option<Vec<HargaBarang>>,
     pub tipe: Vec<TipeKamar>,
     /// Urut lantai lalu nomor, termasuk kamar yang diarsipkan.
     pub kamar: Vec<Kamar>,
@@ -407,6 +413,11 @@ pub async fn buka_properti(
         .iter()
         .map(|(k, (t, b))| (*k, posisi(t, b, hari_ini).status))
         .collect();
+    let keluhan: HashMap<Uuid, i64> = ruang
+        .keluhan_kamar(id, sendiri)
+        .await?
+        .into_iter()
+        .collect();
     if sendiri {
         let milik: Vec<Uuid> = hunian
             .iter()
@@ -416,11 +427,28 @@ pub async fn buka_properti(
         if milik.is_empty() {
             return Err(Galat::TidakDitemukan);
         }
-        return Ok(Json(samarkan(
-            &saya, b, tipe, kamar, &hunian, &milik, &bayar,
-        )));
+        let mut samar = samarkan(&saya, b, tipe, kamar, &hunian, &milik, &bayar);
+        for k in &mut samar.kamar {
+            k.keluhan = keluhan.get(&k.id).copied().unwrap_or(0);
+        }
+        return Ok(Json(samar));
     }
+    let harga_barang = if saya.peran == Peran::Owner {
+        let harga = ruang.harga_barang(Some(id)).await?;
+        Some(
+            harga
+                .into_iter()
+                .map(|(_, jenis, harga)| HargaBarang {
+                    jenis: jenis.into(),
+                    harga,
+                })
+                .collect(),
+        )
+    } else {
+        None
+    };
     Ok(Json(Bangunan {
+        harga_barang,
         id: b.id,
         nama: b.nama,
         zona_waktu: b.zona_waktu.0.into(),
@@ -439,6 +467,7 @@ pub async fn buka_properti(
                     .harga_khusus
                     .or_else(|| tipe.iter().find(|t| t.id == k.tipe_id).map(|t| t.harga));
                 Kamar {
+                    keluhan: keluhan.get(&k.id).copied().unwrap_or(0),
                     id: k.id,
                     tipe: k.tipe_id,
                     nomor: k.nomor,
@@ -489,6 +518,7 @@ fn samarkan(
             let sendiri = milik.contains(&k.id);
             let h = hunian.iter().find(|h| sendiri && h.kamar_id == k.id);
             Kamar {
+                keluhan: 0,
                 id: if sendiri { k.id } else { samar(i) },
                 tipe: if sendiri {
                     k.tipe_id
@@ -524,6 +554,7 @@ fn samarkan(
         zona_waktu: b.zona_waktu.0.into(),
         jumlah_lantai: b.jumlah_lantai,
         aturan_tagihan: None,
+        harga_barang: None,
         tipe: tipe_dikirim,
         kamar,
     }
@@ -823,6 +854,9 @@ pub struct Barang {
     /// Kosong bila masih terpasang.
     #[schema(required = true, value_type = Option<String>, format = Date)]
     pub dilepas: Option<Date>,
+    /// Kosong untuk penghuni.
+    #[schema(required = true)]
+    pub perawatan: Option<Perawatan>,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -840,6 +874,8 @@ pub struct RincianKamar {
     pub tipe: TipeKamar,
     /// Yang masih terpasang lebih dulu, lalu yang sudah dilepas.
     pub barang: Vec<Barang>,
+    /// Foto dan nota bisa diunggah.
+    pub bisa_unggah: bool,
     /// Tanggal hari ini di lokasi kos.
     #[schema(value_type = String, format = Date)]
     pub hari_ini: Date,
@@ -882,6 +918,13 @@ pub async fn buka_kamar(
         .await?
         .ok_or(Galat::TidakDitemukan)?;
     let barang = ruang.barang(id).await?;
+    let hari_ini = b.zona_waktu.0.tanggal(Timestamp::now());
+    let mut riwayat = if sendiri {
+        HashMap::new()
+    } else {
+        let daftar: Vec<_> = barang.iter().map(|b| (b.id, b.jenis.0)).collect();
+        perawatan(&mut ruang, k.properti_id, &daftar, hari_ini).await?
+    };
     Ok(Json(RincianKamar {
         id: k.id,
         nomor: k.nomor,
@@ -895,13 +938,15 @@ pub async fn buka_kamar(
         barang: barang
             .into_iter()
             .map(|b| Barang {
+                perawatan: riwayat.remove(&b.id),
                 id: b.id,
                 jenis: b.jenis.0.into(),
                 dipasang: b.dipasang,
                 dilepas: b.dilepas,
             })
             .collect(),
-        hari_ini: b.zona_waktu.0.tanggal(Timestamp::now()),
+        bisa_unggah: app.gudang.aktif(),
+        hari_ini,
     }))
 }
 
@@ -1051,10 +1096,16 @@ pub async fn arsipkan_kamar(
 // ── Barang ──────────────────────────────────────────────────────────────────
 
 /// Barang yang masih terpasang, tanggal hari ini di lokasinya, dan sebutannya di riwayat.
-async fn kunci_barang(ruang: &mut Ruang, id: Uuid) -> Result<(BarangDb, Date, String), Galat> {
+///
+/// `anggota` membatasi ke properti yang ditugaskan kepadanya.
+pub async fn kunci_barang(
+    ruang: &mut Ruang,
+    id: Uuid,
+    anggota: Option<Uuid>,
+) -> Result<(BarangDb, KamarDb, Date, String), Galat> {
     let barang = ruang.satu_barang(id).await?.ok_or(Galat::TidakDitemukan)?;
     let k = ruang
-        .satu_kamar(barang.kamar_id, None)
+        .satu_kamar(barang.kamar_id, anggota)
         .await?
         .ok_or(Galat::TidakDitemukan)?;
     let b = ruang
@@ -1070,7 +1121,7 @@ async fn kunci_barang(ruang: &mut Ruang, id: Uuid) -> Result<(BarangDb, Date, St
         ));
     }
     let sebutan = format!("{} kamar {} di {}", barang.jenis.0.nama(), k.nomor, b.nama);
-    Ok((barang, b.zona_waktu.0.tanggal(Timestamp::now()), sebutan))
+    Ok((barang, k, b.zona_waktu.0.tanggal(Timestamp::now()), sebutan))
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -1098,7 +1149,7 @@ pub async fn atur_barang(
     let (_, id) = jalur;
     saya.wajib(OWNER)?;
     let mut ruang = saya.ruang(&app).await?;
-    let (_, hari_ini, sebutan) = kunci_barang(&mut ruang, id).await?;
+    let (_, _, hari_ini, sebutan) = kunci_barang(&mut ruang, id, None).await?;
     let dipasang = isian
         .dipasang
         .map(|t| tanggal_sah("dipasang", t, hari_ini))
@@ -1134,7 +1185,7 @@ pub async fn ganti_barang(
     let (_, lama) = jalur;
     saya.wajib(OWNER)?;
     let mut ruang = saya.ruang(&app).await?;
-    let (barang, hari_ini, sebutan) = kunci_barang(&mut ruang, lama).await?;
+    let (barang, _, hari_ini, sebutan) = kunci_barang(&mut ruang, lama, None).await?;
     let tanggal = tanggal_sah("tanggal", isian.tanggal, hari_ini)?;
     if barang.dipasang.is_some_and(|d| tanggal < d) {
         return Err(Galat::Isian(

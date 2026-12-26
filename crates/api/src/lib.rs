@@ -1,6 +1,7 @@
 //! API HTTP. Semua rute berada di bawah `/api/v1`.
 
 mod akun;
+mod berkas;
 mod galat;
 mod jadwal;
 mod kontrak;
@@ -8,6 +9,7 @@ mod kos;
 mod kuitansi;
 mod masuk;
 mod organisasi;
+mod perawatan;
 pub mod rahasia;
 mod status;
 mod tagihan;
@@ -106,11 +108,25 @@ fn rute() -> OpenApiRouter<Aplikasi> {
         .routes(routes!(tagihan::batalkan_tagihan))
         .routes(routes!(tagihan::hapus_denda))
         .routes(routes!(tagihan::atur))
-        // Satu-satunya kiriman yang boleh besar. Batas umumnya ada di bawah.
+        .routes(routes!(perawatan::daftar, perawatan::buat))
+        .routes(routes!(perawatan::buka))
+        .routes(routes!(perawatan::maju))
+        .routes(routes!(perawatan::buka_foto))
+        .routes(routes!(
+            perawatan::daftar_pengeluaran,
+            perawatan::catat_pengeluaran
+        ))
+        .routes(routes!(perawatan::batalkan_pengeluaran))
+        .routes(routes!(perawatan::buka_nota))
+        .routes(routes!(perawatan::catat_servis))
+        .routes(routes!(perawatan::daftar_saran))
+        .routes(routes!(perawatan::atur_harga))
+        // Hanya unggahan yang boleh besar. Batas umumnya ada di bawah.
         .merge(
             OpenApiRouter::new()
                 .routes(routes!(tagihan::unggah))
-                .layer(DefaultBodyLimit::max(tagihan::BATAS_BERKAS)),
+                .routes(routes!(berkas::unggah))
+                .layer(DefaultBodyLimit::max(berkas::BATAS_BERKAS)),
         )
         .routes(routes!(organisasi::daftar_anggota))
         .routes(routes!(organisasi::atur_anggota, organisasi::cabut_anggota))

@@ -8,7 +8,7 @@
 mod bantu;
 
 use bantu::{PNG, Uji};
-use kos_db::{MIGRASI, tagihan::letak_berkas};
+use kos_db::{MIGRASI, berkas::letak_berkas};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -120,6 +120,38 @@ const ORGANISASI: &[(&str, &[&str])] = &[
         "PUT /organisasi/{organisasi}/properti/{properti}/aturan-tagihan",
         O,
     ),
+    // Penghuni memakai laporannya sendiri. Laporan orang lain diuji di `perawatan.rs`.
+    ("GET /organisasi/{organisasi}/keluhan", SEMUA),
+    ("POST /organisasi/{organisasi}/keluhan", SEMUA),
+    ("GET /organisasi/{organisasi}/keluhan/{keluhan}", SEMUA),
+    (
+        "POST /organisasi/{organisasi}/keluhan/{keluhan}/langkah",
+        SEMUA,
+    ),
+    (
+        "GET /organisasi/{organisasi}/keluhan/{keluhan}/foto/{foto}",
+        SEMUA,
+    ),
+    (
+        "POST /organisasi/{organisasi}/properti/{properti}/berkas",
+        SEMUA,
+    ),
+    ("GET /organisasi/{organisasi}/pengeluaran", O),
+    ("POST /organisasi/{organisasi}/pengeluaran", O),
+    (
+        "POST /organisasi/{organisasi}/pengeluaran/{pengeluaran}/batalkan",
+        O,
+    ),
+    (
+        "GET /organisasi/{organisasi}/pengeluaran/{pengeluaran}/nota",
+        OP,
+    ),
+    ("POST /organisasi/{organisasi}/barang/{barang}/servis", OP),
+    ("GET /organisasi/{organisasi}/saran-ganti", OP),
+    (
+        "PUT /organisasi/{organisasi}/properti/{properti}/harga-barang",
+        O,
+    ),
     ("GET /organisasi/{organisasi}/anggota", O),
     ("PUT /organisasi/{organisasi}/anggota/{anggota}", O),
     ("DELETE /organisasi/{organisasi}/anggota/{anggota}", O),
@@ -171,6 +203,7 @@ struct Sasaran {
     kosong: Uuid,
     barang: Uuid,
     berkas: Uuid,
+    nota: Uuid,
     tanggal: Value,
 }
 
@@ -285,6 +318,58 @@ impl Sasaran {
         let letak = letak_berkas(self.organisasi, bukti);
         let simpan = u.gudang.simpan(&letak, "image/png", PNG.to_vec());
         simpan.await.expect("bukti tersimpan");
+        // Yang lama ditutup supaya batas laporan per penghuni tidak tercapai.
+        sqlx::query("UPDATE keluhan SET status = 'selesai'")
+            .execute(pool)
+            .await
+            .expect("tutup keluhan");
+        // Keluhan berfoto dari pelaku, dan servis bernota untuk keluhan itu.
+        let (keluhan, pengeluaran, foto, nota): (Uuid, Uuid, Uuid, Uuid) = sqlx::query_as(
+            "WITH b AS (
+                 INSERT INTO berkas (organisasi_id, properti_id, jenis, ukuran, pengunggah_id)
+                 SELECT $1, $2, 'image/png', 1, $5 FROM generate_series(1, 2) RETURNING id
+             ), pakai AS (SELECT min(id::text)::uuid AS foto, max(id::text)::uuid AS nota FROM b
+             ), q AS (
+                 INSERT INTO keluhan (organisasi_id, properti_id, kamar_id, barang_id, pelapor_id, kunci, isi)
+                 VALUES ($1, $2, $3, $4, $5, gen_random_uuid(), 'Bocor') RETURNING id
+             ), f AS (
+                 INSERT INTO keluhan_foto (organisasi_id, keluhan_id, berkas_id)
+                 SELECT $1, q.id, foto FROM q, pakai
+             ), x AS (
+                 INSERT INTO pengeluaran (organisasi_id, properti_id, kategori, kamar_id, barang_id, keluhan_id,
+                                          kunci, tanggal, jumlah, catatan, berkas_id, dicatat_oleh)
+                 SELECT $1, $2, 'servis', $3, $4, q.id, gen_random_uuid(), '2026-01-01', 1, 'Cuci', nota, $5
+                 FROM q, pakai RETURNING id
+             )
+             SELECT q.id, x.id, foto, nota FROM q, x, pakai",
+        )
+        .bind(self.organisasi)
+        .bind(self.properti)
+        .bind(kamar)
+        .bind(barang)
+        .bind(self.pembuat)
+        .fetch_one(pool)
+        .await
+        .expect("sasaran keluhan");
+        for berkas in [foto, nota] {
+            let letak = letak_berkas(self.organisasi, berkas);
+            let simpan = u.gudang.simpan(&letak, "image/png", PNG.to_vec());
+            simpan.await.expect("berkas tersimpan");
+        }
+        self.nota = if rute.ends_with("/servis") {
+            sqlx::query_scalar(
+                "INSERT INTO berkas (organisasi_id, properti_id, jenis, ukuran, pengunggah_id)
+                 VALUES ($1, $2, 'image/png', 1, $3) RETURNING id",
+            )
+            .bind(self.organisasi)
+            .bind(self.properti)
+            .bind(self.pembuat)
+            .fetch_one(pool)
+            .await
+            .expect("nota")
+        } else {
+            Uuid::nil()
+        };
         self.berkas = bebas;
         self.tipe = tipe;
         self.kosong = kosong;
@@ -312,6 +397,9 @@ impl Sasaran {
             .replace("{penghuni}", &penghuni.to_string())
             .replace("{tagihan}", &tagihan.to_string())
             .replace("{pembayaran}", &pembayaran.to_string())
+            .replace("{keluhan}", &keluhan.to_string())
+            .replace("{foto}", &foto.to_string())
+            .replace("{pengeluaran}", &pengeluaran.to_string())
             .replace("{barang}", &barang.to_string());
         (
             metode.to_owned(),
@@ -328,12 +416,37 @@ impl Sasaran {
                 penghuni,
                 tagihan,
                 pembayaran,
+                keluhan,
+                pengeluaran,
+                foto,
             ],
         )
     }
 
+    fn isian(&self, rute: &str, peran: &str) -> Value {
+        let mut isi = self.isian_umum(peran);
+        // Nama kolomnya sama dengan rute lain, tetapi isinya berbeda.
+        if rute.ends_with("/harga-barang") {
+            return json!([{"jenis": "ac", "harga": 4_000_000}]);
+        }
+        if rute.ends_with("/keluhan") {
+            isi["kamar"] = Value::Null;
+            isi["barang"] = Value::Null;
+        }
+        if rute.ends_with("/pengeluaran") {
+            isi["berkas"] = Value::Null;
+        }
+        if rute.ends_with("/keluhan") || rute.ends_with("/pengeluaran") {
+            isi["properti"] = json!(self.properti);
+        }
+        if rute.ends_with("/servis") {
+            isi["berkas"] = json!(self.nota);
+        }
+        isi
+    }
+
     /// Memenuhi isian semua rute sekaligus. Kolom yang tidak dikenal diabaikan API.
-    fn isian(&self, peran: &str) -> Value {
+    fn isian_umum(&self, peran: &str) -> Value {
         let acak = Uuid::new_v4().to_string();
         json!({
             "nama": acak,
@@ -378,6 +491,12 @@ impl Sasaran {
             "denda_per_hari": 10_000,
             "denda_maks": 150_000,
             "cara_bayar": "",
+            "isi": "Keran bocor",
+            "foto": [],
+            "langkah": "tutup",
+            "catatan": "Uji",
+            "kategori": "listrik",
+            "keluhan": null,
         })
     }
 }
@@ -417,12 +536,13 @@ async fn rute_menolak_yang_tidak_berhak(pool: PgPool) {
             kosong: Uuid::nil(),
             barang: Uuid::nil(),
             berkas: Uuid::nil(),
+            nota: Uuid::nil(),
             tanggal: Value::Null,
         };
         let ke =
             |path: &str, organisasi: Uuid| path.replace("{organisasi}", &organisasi.to_string());
         let (metode, path, id_a) = milik_a.siapkan(&u, rute).await;
-        let isi = milik_a.isian("owner");
+        let isi = milik_a.isian(rute, "owner");
 
         let tanpa = u.kirim("", &metode, &ke(&path, a), isi.clone()).await;
         assert_eq!(tanpa.kode, 401, "{rute} tanpa masuk");
@@ -437,6 +557,9 @@ async fn rute_menolak_yang_tidak_berhak(pool: PgPool) {
         let menyebut_id_a = !path.ends_with("/anggota")
             && !path.ends_with("/riwayat")
             && !path.ends_with("/properti")
+            && *rute != "GET /organisasi/{organisasi}/keluhan"
+            && *rute != "GET /organisasi/{organisasi}/pengeluaran"
+            && !path.ends_with("/saran-ganti")
             && *rute != "GET /organisasi/{organisasi}/tagihan"
             && *rute != "GET /organisasi/{organisasi}/pembayaran"
             && *rute != "GET /organisasi/{organisasi}/kontrak"
@@ -456,7 +579,7 @@ async fn rute_menolak_yang_tidak_berhak(pool: PgPool) {
             let jawaban = if rute.ends_with("/berkas") {
                 u.unggah(sesi, &ke(&path, a), PNG).await
             } else {
-                u.kirim(sesi, &metode, &ke(&path, a), milik_a.isian(peran))
+                u.kirim(sesi, &metode, &ke(&path, a), milik_a.isian(rute, peran))
                     .await
             };
             if boleh.contains(peran) {
