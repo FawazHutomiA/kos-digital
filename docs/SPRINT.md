@@ -97,7 +97,7 @@ Pasangan dari [KONSEP.md](KONSEP.md). Versi 1, 26 Desember 2026.
 - Mengganti tipe tidak menghilangkan riwayat barang
 - Penjaga bisa melihat properti tugasnya, tetapi tidak bisa mengubah pengaturannya
 
-**Status:** selesai ditulis 26 Desember 2026, menunggu persetujuan untuk dirilis. Keputusannya ada di [catatan 0005](keputusan/0005-kamar-dan-barang.md).
+**Status:** dirilis 26 Desember 2026. Keputusannya ada di [catatan 0005](keputusan/0005-kamar-dan-barang.md).
 
 ## Sprint 3: Kos 3D
 
