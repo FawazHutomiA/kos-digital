@@ -1,10 +1,7 @@
-// Semua pemeriksaan yang dijalankan CI, dalam urutan dari yang paling cepat.
-// Butuh database: docker compose up -d --wait db
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
-import { AKAR, jalankan } from './umum.mjs';
-
-if (existsSync(join(AKAR, '.env'))) process.loadEnvFile(join(AKAR, '.env'));
+// Pemeriksaan CI yang tidak membutuhkan database, dalam urutan dari yang paling cepat.
+// Uji yang membutuhkan database hanya berjalan di CI, pada database sementara.
+// Dengan begitu uji tidak pernah menyentuh production.
+import { jalankan } from './umum.mjs';
 
 const WEB = ['--filter', '@kos/web'];
 const LANGKAH = [
@@ -14,7 +11,7 @@ const LANGKAH = [
   ['Klien API cocok', 'node', ['scripts/klien-api.mjs', '--cek']],
   ['Tipe TypeScript', 'pnpm', [...WEB, 'tipe']],
   ['Uji web', 'pnpm', [...WEB, 'uji']],
-  ['Uji Rust', 'cargo', ['test', '--workspace', '--quiet']],
+  ['Uji aturan bisnis', 'cargo', ['test', '-p', 'kos-domain', '--quiet']],
   ['Build web', 'pnpm', [...WEB, 'build']],
 ];
 

@@ -1,15 +1,12 @@
-// Satu perintah untuk menjalankan semuanya: database, penyimpanan file, API, worker, dan web.
+// Satu perintah untuk menjalankan API dan web di komputer ini.
+// Datanya dibaca dan ditulis langsung ke database di .env.local, yaitu production.
 import { spawn } from 'node:child_process';
-import { copyFileSync, existsSync } from 'node:fs';
 import { createServer } from 'node:net';
-import { join } from 'node:path';
-import { AKAR, gagal, jalankan } from './umum.mjs';
+import { AKAR, gagal, jalankan, migrasiTertunda, muatDatabase } from './umum.mjs';
 
-if (!existsSync(join(AKAR, '.env'))) {
-  copyFileSync(join(AKAR, '.env.example'), join(AKAR, '.env'));
-  console.log('✓ .env dibuat dari .env.example');
-}
-process.loadEnvFile(join(AKAR, '.env'));
+const server = muatDatabase();
+process.env.ALAMAT_API ??= '127.0.0.1:8080';
+process.env.API_URL ??= `http://${process.env.ALAMAT_API}`;
 
 const bebas = (port, host) =>
   new Promise((beri) => {
@@ -22,16 +19,12 @@ const [hostApi, portApi] = process.env.ALAMAT_API.split(':');
 if (!(await bebas(Number(portApi), hostApi))) gagal(`Port ${portApi} untuk API sedang dipakai program lain.`);
 if (!(await bebas(3100))) gagal('Port 3100 untuk web sedang dipakai program lain.');
 
-jalankan('docker', ['compose', 'up', '--detach', '--wait']);
-jalankan('cargo', ['build', '--workspace']);
-jalankan('target/debug/kos-api', ['migrasi']);
+jalankan('cargo', ['build', '-p', 'kos-api']);
+if (migrasiTertunda().length) gagal('Struktur tabel belum sesuai dengan kode ini. Jalankan "pnpm db:migrasi" dulu.');
 
-const proses = [
-  mulai('api', 'target/debug/kos-api', []),
-  mulai('worker', 'target/debug/kos-worker', []),
-  mulai('web', 'pnpm', ['--filter', '@kos/web', 'dev']),
-];
-console.log('\n  Buka http://localhost:3100 · tekan Ctrl+C untuk berhenti\n');
+const proses = [mulai('api', 'target/debug/kos-api', []), mulai('web', 'pnpm', ['--filter', '@kos/web', 'dev'])];
+console.log(`\n  Database: ${server}`);
+console.log('  Buka http://localhost:3100 · tekan Ctrl+C untuk berhenti\n');
 
 function mulai(nama, perintah, argumen) {
   // Grup proses sendiri, supaya anak-anaknya ikut berhenti.

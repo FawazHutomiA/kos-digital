@@ -7,8 +7,9 @@
   },
   "scripts": {
     "dev": "node scripts/dev.mjs",
-    "periksa": "node scripts/periksa.mjs",
-    "api:klien": "node scripts/klien-api.mjs"
+    "db:migrasi": "node scripts/migrasi.mjs",
+    "api:klien": "node scripts/klien-api.mjs",
+    "periksa": "node scripts/periksa.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12"

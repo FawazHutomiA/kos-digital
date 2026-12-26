@@ -1,5 +1,13 @@
 import { defineConfig, devices } from '@playwright/test';
 
+// Uji browser menulis data, jadi hanya boleh memakai database sementara.
+const server = process.env.DATABASE_URL ? new URL(process.env.DATABASE_URL).hostname : '';
+if (!['127.0.0.1', 'localhost'].includes(server)) {
+  throw new Error(
+    'Uji browser ditolak: DATABASE_URL harus database sementara di komputer yang sama, bukan production.',
+  );
+}
+
 export default defineConfig({
   testDir: './e2e',
   forbidOnly: Boolean(process.env.CI),
@@ -20,7 +28,8 @@ export default defineConfig({
   webServer: {
     command: 'node ../../scripts/dev.mjs',
     url: 'http://localhost:3100/api/v1/status',
-    reuseExistingServer: !process.env.CI,
+    // Server yang sudah menyala bisa saja tersambung ke production.
+    reuseExistingServer: false,
     timeout: 600_000,
     gracefulShutdown: { signal: 'SIGTERM', timeout: 10_000 },
   },

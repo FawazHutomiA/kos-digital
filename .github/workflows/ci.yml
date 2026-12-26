@@ -76,6 +76,19 @@ jobs:
     name: Uji browser
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      DATABASE_URL: postgres://kos:kos-lokal@127.0.0.1:5433/kos
+      CRON_SECRET: rahasia-untuk-uji-browser
+    services:
+      db:
+        image: postgres:19.0-alpine
+        env:
+          POSTGRES_USER: kos
+          POSTGRES_PASSWORD: kos-lokal
+          POSTGRES_DB: kos
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd "pg_isready -U kos" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -88,11 +101,29 @@ jobs:
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: pnpm install --no-frozen-lockfile
+      - name: Siapkan tabel di database sementara
+        run: pnpm db:migrasi --ya
       # Menjalankan semuanya lewat perintah yang sama dengan `pnpm dev`, dengan
       # Chrome bawaan server GitHub supaya tidak perlu mengunduh browser.
       - name: Uji browser
         timeout-minutes: 15
         run: CHROMIUM="$(command -v google-chrome)" pnpm --filter @kos/web e2e
+
+  image:
+    name: Image API untuk Vercel
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build --tag kos-api .
+      # Tanpa database pun API harus menyala dan menjelaskan masalahnya.
+      - name: API menyala di port 80
+        run: |
+          docker run --detach --name api --publish 8080:80 --env DATABASE_URL=postgres://kos@127.0.0.1:1/kos kos-api
+          curl --silent --fail --retry 10 --retry-delay 1 --retry-all-errors http://127.0.0.1:8080/api/v1/hidup || { docker logs api; exit 1; }
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:8080/api/v1/status)" = 503
 
   keamanan:
     name: Celah keamanan pustaka

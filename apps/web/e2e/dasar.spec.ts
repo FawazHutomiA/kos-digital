@@ -3,7 +3,11 @@ import { expect, type Page, test } from '@playwright/test';
 const tidakMelebar = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 
-test('status dibaca dari PostgreSQL lewat API', async ({ page }) => {
+test('status dibaca dari PostgreSQL lewat API', async ({ page, request }) => {
+  const jadwal = await request.get('/api/v1/cron/harian', {
+    headers: { authorization: `Bearer ${process.env.CRON_SECRET}` },
+  });
+  expect(jadwal.status()).toBe(204);
   await page.goto('/');
   await expect(page.getByText(/^PostgreSQL \d+/)).toBeVisible();
   await expect(page.getByText('Berjalan', { exact: true })).toBeVisible();
