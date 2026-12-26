@@ -303,7 +303,7 @@ apps/web            Next.js
   app/(owner)       dasbor owner
   app/(penjaga)     tugas penjaga
   app/(penghuni)    portal penghuni
-  features/kos3d    bangunan, kamera, perabot
+  komponen/kos3d    bangunan, kamera, perabot
 crates/domain       aturan uang, kontrak, status (tanpa database)
 crates/db           query dan migrasi
 crates/api          Axum, login, hak akses
@@ -345,7 +345,7 @@ REST dengan awalan `/api/v1`. Contohnya:
 | Rute                            | Fungsi                    | Peran                                   |
 | ------------------------------- | ------------------------- | --------------------------------------- |
 | `POST /auth/masuk`              | Login                     | Semua                                   |
-| `GET /properti/{id}/bangunan`   | Data 3D sesuai peran      | Semua                                   |
+| `GET /properti/{id}`            | Kamar, tipe, dan data 3D  | Owner, penjaga; penghuni mulai Sprint 4 |
 | `POST /kontrak`                 | Penghuni masuk            | Owner; penjaga sebagai usulan           |
 | `POST /kontrak/{id}/akhiri`     | Proses keluar             | Owner                                   |
 | `GET /tagihan?status=menunggak` | Daftar tagihan            | Owner, penghuni; penjaga bila diizinkan |

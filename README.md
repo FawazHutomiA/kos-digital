@@ -43,6 +43,7 @@ Buka <http://localhost:3100>. Build pertama perlu beberapa menit. Tekan `Ctrl+C`
 | <http://localhost:3100>               | Web                           |
 | <http://localhost:3100/status>        | Status sistem                 |
 | <http://localhost:3100/gaya>          | Dasar desain (hanya di lokal) |
+| <http://localhost:3100/uji-3d>        | Uji kelancaran 3D, 100 kamar  |
 | <http://localhost:3100/api/v1/status> | API, lewat domain yang sama   |
 
 ## Mengubah struktur tabel
