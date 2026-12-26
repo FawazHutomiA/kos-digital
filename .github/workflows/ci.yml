@@ -88,9 +88,11 @@ jobs:
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: pnpm install --no-frozen-lockfile
-      - run: pnpm --filter @kos/web exec playwright install --with-deps chromium
-      # Menjalankan semuanya lewat perintah yang sama dengan `pnpm dev`.
-      - run: pnpm --filter @kos/web e2e
+      # Menjalankan semuanya lewat perintah yang sama dengan `pnpm dev`, dengan
+      # Chrome bawaan server GitHub supaya tidak perlu mengunduh browser.
+      - name: Uji browser
+        timeout-minutes: 15
+        run: CHROMIUM="$(command -v google-chrome)" pnpm --filter @kos/web e2e
 
   keamanan:
     name: Celah keamanan pustaka
