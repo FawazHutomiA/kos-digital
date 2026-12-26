@@ -12,6 +12,9 @@ export default defineConfig({
   testDir: './e2e',
   forbidOnly: Boolean(process.env.CI),
   workers: 2,
+  // Mesin CI jauh lebih lambat dan menggambar 3D tanpa kartu grafis. Kelancaran 3D diukur di /uji-3d, bukan di sini.
+  timeout: 90_000,
+  expect: { timeout: 15_000 },
   reporter: process.env.CI ? 'github' : 'list',
   use: {
     baseURL: 'http://localhost:3100',
@@ -21,8 +24,9 @@ export default defineConfig({
     launchOptions: { executablePath: process.env.CHROMIUM || undefined },
   },
   projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
-    { name: 'hp', use: { ...devices['Pixel 7'] } },
+    { name: 'siapkan', testMatch: /siapkan\.setup\.ts/ },
+    { name: 'desktop', use: { ...devices['Desktop Chrome'] }, dependencies: ['siapkan'] },
+    { name: 'hp', use: { ...devices['Pixel 7'] }, dependencies: ['siapkan'] },
   ],
   // Perintah yang sama dengan yang dipakai sehari-hari.
   webServer: {
