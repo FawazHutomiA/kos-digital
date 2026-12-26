@@ -1,0 +1,4 @@
+[env]
+# Apalis memeriksa query-nya ke database saat kompilasi bila DATABASE_URL terisi.
+# Mode offline memakai data periksa bawaannya, jadi build tidak butuh database.
+SQLX_OFFLINE = "true"

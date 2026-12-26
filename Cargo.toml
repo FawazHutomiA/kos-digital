@@ -1,0 +1,46 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.101"
+publish = false
+
+[workspace.dependencies]
+kos-domain = { path = "crates/domain" }
+kos-db = { path = "crates/db" }
+
+anyhow = "1.0.105"
+apalis = { version = "1.5.0", default-features = false, features = ["tracing"] }
+apalis-postgres = { version = "1.3.0", default-features = false, features = ["migrate", "tokio-comp"] }
+axum = "0.8.9"
+dotenvy = "0.15.7"
+jiff = { version = "1.1.1", features = ["serde"] }
+jiff-sqlx = { version = "1.0.0", features = ["postgres"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1"
+sqlx = { version = "0.9.1", default-features = false, features = ["macros", "migrate", "postgres", "runtime-tokio", "tls-rustls-ring-webpki"] }
+thiserror = "2.0.24"
+tokio = { version = "1.55.0", features = ["macros", "rt-multi-thread", "signal", "time"] }
+tower = "0.5.3"
+tower-http = { version = "0.7.1", features = ["request-id", "timeout", "trace"] }
+tracing = "0.1.45"
+tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
+utoipa = { version = "6.0.0", features = ["axum_extras"] }
+utoipa-axum = "0.3.0"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+unwrap_used = "warn"
+
+# Info debug yang ringkas mempercepat kompilasi dan menghemat ruang disk.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false

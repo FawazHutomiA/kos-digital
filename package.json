@@ -1,0 +1,16 @@
+{
+  "name": "kos-digital",
+  "private": true,
+  "packageManager": "pnpm@12.30.1",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "periksa": "node scripts/periksa.mjs",
+    "api:klien": "node scripts/klien-api.mjs"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12"
+  }
+}
