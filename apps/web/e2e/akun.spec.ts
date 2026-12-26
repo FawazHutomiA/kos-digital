@@ -1,38 +1,10 @@
-import { type Browser, expect, type Page, test } from '@playwright/test';
-
-const SANDI = 'rahasia-untuk-uji';
-const angka = () => String(Math.floor(Math.random() * 1e9)).padStart(9, '0');
-
-const tidakMelebar = (page: Page) =>
-  page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
-
-async function daftar(page: Page) {
-  const email = `owner${angka()}@uji.test`;
-  await page.goto('/daftar');
-  await page.getByLabel('Nama Anda').fill('Bu Rini');
-  await page.getByLabel('Nama usaha kos').fill('Kos Rini');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Kata sandi', { exact: true }).fill(SANDI);
-  await page.getByRole('button', { name: 'Buat akun' }).click();
-  await expect(page.getByRole('heading', { name: 'Kos Rini' })).toBeVisible();
-  return email;
-}
-
-async function orangLain(browser: Browser, tautan: string) {
-  const konteks = await browser.newContext();
-  const page = await konteks.newPage();
-  await page.goto(tautan);
-  return page;
-}
+import { expect, test } from '@playwright/test';
+import { angka, daftar, orangLain, SANDI, tambahProperti, tidakMelebar } from './bantu';
 
 test('penjaga bergabung lewat tautan, bekerja, lalu aksesnya dicabut', async ({ page, browser }) => {
   await daftar(page);
   await expect(page.getByText('Belum ada properti')).toBeVisible();
-  for (const nama of ['Melati', 'Mawar']) {
-    await page.getByLabel('Nama properti').fill(nama);
-    await page.getByRole('button', { name: 'Tambah' }).click();
-    await expect(page.getByRole('listitem').filter({ hasText: nama })).toBeVisible();
-  }
+  for (const nama of ['Melati', 'Mawar']) await tambahProperti(page, nama);
 
   await page.getByRole('link', { name: 'Undangan' }).click();
   await page.getByRole('radio', { name: /Penjaga/ }).check();
@@ -71,7 +43,7 @@ test('penjaga bergabung lewat tautan, bekerja, lalu aksesnya dicabut', async ({ 
 
   await page.getByRole('link', { name: 'Anggota' }).click();
   const kartu = page.getByRole('listitem', { name: 'Pak Joko' });
-  await expect(kartu.getByText('Nominal tagihan disembunyikan.')).toBeVisible();
+  await expect(kartu.getByText('Harga sewa dan nominal tagihan disembunyikan.')).toBeVisible();
   await kartu.getByRole('button', { name: 'Atur tugas' }).click();
   await kartu.getByRole('checkbox', { name: 'Mawar' }).check();
   await kartu.getByRole('button', { name: 'Simpan' }).click();

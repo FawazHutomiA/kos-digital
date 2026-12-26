@@ -1,0 +1,253 @@
+'use client';
+
+import { useMutation } from '@tanstack/react-query';
+import Link from 'next/link';
+import { useParams } from 'next/navigation';
+import { useState } from 'react';
+import { Memuat } from '@/komponen/halaman-kecil';
+import { Kolom } from '@/komponen/kolom';
+import { Kosong, PesanGalat } from '@/komponen/pesan';
+import { PilihLantai, PilihTipe } from '@/komponen/pilih-letak';
+import { Tombol } from '@/komponen/tombol';
+import { arsipkanKamar, aturBarang, aturKamar, type Barang, gantiBarang, type RincianKamar } from '@/lib/api';
+import { bacaBulat, bacaRupiah, isianHarga, meter, NAMA_BARANG, rupiah, tanggal } from '@/lib/bangunan';
+import { isian } from '@/lib/isian';
+import { api, galatKolom, galatUmum, pesanGalat } from '@/lib/klien';
+import { useKamar, useSegarkan } from '@/lib/kos';
+import { useKos } from '../../../../kerangka';
+import { usePropertiIni } from '../../kerangka-properti';
+
+export default function RincianHalaman() {
+  const kos = useKos();
+  const p = usePropertiIni();
+  const { kamar } = useParams<{ kamar: string }>();
+  const { data, error } = useKamar(kos.id, kamar);
+  return (
+    <>
+      <Link
+        href={`/kos/${kos.id}/properti/${p.id}`}
+        className="inline-flex min-h-11 items-center font-semibold text-aksen underline"
+      >
+        Semua kamar {p.nama}
+      </Link>
+      {error && <PesanGalat>{pesanGalat(error)}</PesanGalat>}
+      {!data && !error && <Memuat teks="Memuat kamar" />}
+      {data && <Rincian kamar={data} owner={kos.peran === 'owner'} />}
+    </>
+  );
+}
+
+function Rincian({ kamar: k, owner }: { kamar: RincianKamar; owner: boolean }) {
+  const { id: organisasi } = useKos();
+  const [ubah, setUbah] = useState(false);
+  const segarkan = useSegarkan(organisasi);
+  const arsip = useMutation({
+    mutationFn: (diarsipkan: boolean) =>
+      arsipkanKamar({ ...api, path: { organisasi, kamar: k.id }, body: { diarsipkan } }),
+    onSuccess: segarkan,
+  });
+  const bisaUbah = owner && !k.diarsipkan;
+  const terpasang = k.barang.filter((b) => b.dilepas === null);
+  const dilepas = k.barang.filter((b) => b.dilepas !== null);
+  return (
+    <div className="grid gap-8">
+      <div className="grid gap-4">
+        <div>
+          <h2 className="font-bold text-xl">Kamar {k.nomor}</h2>
+          <p>
+            Lantai {k.lantai} · {k.tipe.nama} · {meter(k.tipe.lebar_cm)} × {meter(k.tipe.panjang_cm)} m
+          </p>
+          {k.harga !== null && (
+            <p>
+              {rupiah(k.harga)} per bulan{k.harga_khusus !== null && ', harga khusus kamar ini'}
+            </p>
+          )}
+        </div>
+        {k.diarsipkan && (
+          <p className="rounded-lg bg-kosong-muda px-4 py-3">
+            Kamar ini diarsipkan. Datanya tersimpan, tetapi kamarnya tidak dihitung dan tidak bisa diubah.
+          </p>
+        )}
+        {arsip.error && <PesanGalat>{pesanGalat(arsip.error)}</PesanGalat>}
+        {owner && !ubah && (
+          <div className="flex flex-wrap gap-3">
+            {bisaUbah && <Tombol onClick={() => setUbah(true)}>Ubah kamar</Tombol>}
+            <Tombol sibuk={arsip.isPending} onClick={() => arsip.mutate(!k.diarsipkan)}>
+              {k.diarsipkan ? 'Pulihkan kamar' : 'Arsipkan kamar'}
+            </Tombol>
+          </div>
+        )}
+        {ubah && <FormulirKamar kamar={k} onTutup={() => setUbah(false)} />}
+      </div>
+
+      <section aria-label="Barang">
+        <h3 className="mb-3 font-bold text-lg">Barang</h3>
+        {terpasang.length === 0 ? (
+          <Kosong judul="Tidak ada barang">Daftar barang mengikuti tipe kamarnya.</Kosong>
+        ) : (
+          <ul className="divide-y divide-garis rounded-xl border border-garis bg-kertas px-5">
+            {terpasang.map((b) => (
+              <BarangTerpasang key={b.id} barang={b} hariIni={k.hari_ini} bisaUbah={bisaUbah} />
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {dilepas.length > 0 && (
+        <section aria-label="Riwayat barang">
+          <h3 className="mb-3 font-bold text-lg">Pernah dipasang</h3>
+          <ul className="divide-y divide-garis rounded-xl border border-garis bg-kertas px-5">
+            {dilepas.map((b) => (
+              <li key={b.id} className="py-3">
+                <p className="font-semibold">{NAMA_BARANG[b.jenis]}</p>
+                <p className="text-redam">
+                  {b.dipasang ? `Dipasang ${tanggal(b.dipasang)}` : 'Tanggal pasang tidak tercatat'}
+                  {b.dilepas && `, dilepas ${tanggal(b.dilepas)}`}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}
+
+function FormulirKamar({ kamar: k, onTutup }: { kamar: RincianKamar; onTutup: () => void }) {
+  const { id: organisasi } = useKos();
+  const p = usePropertiIni();
+  const segarkan = useSegarkan(organisasi);
+  const kirim = useMutation({
+    mutationFn: (f: HTMLFormElement) => {
+      const { nomor, lantai, tipe, harga } = isian(f, 'nomor', 'lantai', 'tipe', 'harga');
+      const harga_khusus = harga.trim() === '' ? null : bacaRupiah(harga);
+      const body = { nomor, lantai: bacaBulat(lantai), tipe, harga_khusus };
+      return aturKamar({ ...api, path: { organisasi, kamar: k.id }, body });
+    },
+    onSuccess: async () => {
+      await segarkan();
+      onTutup();
+    },
+  });
+  const umum = galatUmum(kirim.error);
+  return (
+    <form
+      noValidate
+      className="max-w-lg rounded-xl border border-garis bg-kertas p-5"
+      onSubmit={(e) => {
+        e.preventDefault();
+        kirim.mutate(e.currentTarget);
+      }}
+    >
+      {umum && <PesanGalat>{umum}</PesanGalat>}
+      <div className="grid gap-x-4 sm:grid-cols-2">
+        <Kolom
+          label="Nomor kamar"
+          name="nomor"
+          autoComplete="off"
+          defaultValue={k.nomor}
+          galat={galatKolom(kirim.error, 'nomor')}
+        />
+        <PilihLantai jumlah={p.jumlah_lantai} awal={k.lantai} galat={galatKolom(kirim.error, 'lantai')} />
+      </div>
+      <PilihTipe
+        tipe={p.tipe}
+        awal={k.tipe.id}
+        bantuan="Bila tipenya diganti, barang yang tidak dipakai lagi pindah ke riwayat kamar."
+      />
+      <Kolom
+        label="Harga khusus (rupiah, boleh kosong)"
+        name="harga"
+        inputMode="numeric"
+        autoComplete="off"
+        defaultValue={isianHarga(k.harga_khusus)}
+        bantuan="Kosongkan untuk mengikuti harga tipe."
+        galat={galatKolom(kirim.error, 'harga_khusus')}
+      />
+      <div className="flex flex-wrap gap-3">
+        <Tombol type="submit" ragam="utama" sibuk={kirim.isPending}>
+          Simpan
+        </Tombol>
+        <Tombol onClick={onTutup}>Batal</Tombol>
+      </div>
+    </form>
+  );
+}
+
+function BarangTerpasang({ barang: b, hariIni, bisaUbah }: { barang: Barang; hariIni: string; bisaUbah: boolean }) {
+  const [buka, setBuka] = useState<'tanggal' | 'ganti' | null>(null);
+  const nama = NAMA_BARANG[b.jenis];
+  return (
+    <li aria-label={nama} className="py-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div>
+          <p className="font-semibold">{nama}</p>
+          <p className="text-redam">{b.dipasang ? `Dipasang ${tanggal(b.dipasang)}` : 'Tanggal pasang belum diisi'}</p>
+        </div>
+        {bisaUbah && !buka && (
+          <div className="flex flex-wrap gap-3">
+            <Tombol onClick={() => setBuka('tanggal')}>{b.dipasang ? 'Ubah tanggal' : 'Isi tanggal'}</Tombol>
+            <Tombol onClick={() => setBuka('ganti')}>Ganti baru</Tombol>
+          </div>
+        )}
+      </div>
+      {buka && <FormulirBarang barang={b} hariIni={hariIni} ganti={buka === 'ganti'} onTutup={() => setBuka(null)} />}
+    </li>
+  );
+}
+
+function FormulirBarang({
+  barang: b,
+  hariIni,
+  ganti,
+  onTutup,
+}: {
+  barang: Barang;
+  hariIni: string;
+  ganti: boolean;
+  onTutup: () => void;
+}) {
+  const { id: organisasi } = useKos();
+  const segarkan = useSegarkan(organisasi);
+  const path = { organisasi, barang: b.id };
+  const kirim = useMutation({
+    mutationFn: async (f: HTMLFormElement) => {
+      const { tanggal } = isian(f, 'tanggal');
+      if (ganti) await gantiBarang({ ...api, path, body: { tanggal } });
+      else await aturBarang({ ...api, path, body: { dipasang: tanggal || null } });
+    },
+    onSuccess: async () => {
+      await segarkan();
+      onTutup();
+    },
+  });
+  const umum = galatUmum(kirim.error);
+  // Tanpa noValidate, karena hanya browser yang tahu tanggal yang baru terisi sebagian.
+  return (
+    <form
+      className="mt-3 max-w-xs"
+      onSubmit={(e) => {
+        e.preventDefault();
+        kirim.mutate(e.currentTarget);
+      }}
+    >
+      {umum && <PesanGalat>{umum}</PesanGalat>}
+      <Kolom
+        type="date"
+        name="tanggal"
+        label={ganti ? 'Tanggal diganti' : 'Tanggal dipasang'}
+        max={hariIni}
+        required={ganti}
+        defaultValue={ganti ? hariIni : (b.dipasang ?? '')}
+        bantuan={ganti ? 'Barang lama tetap tercatat di riwayat.' : 'Kosongkan bila tidak tahu.'}
+        galat={galatKolom(kirim.error, ganti ? 'tanggal' : 'dipasang')}
+      />
+      <div className="flex flex-wrap gap-3">
+        <Tombol type="submit" ragam="utama" sibuk={kirim.isPending}>
+          Simpan
+        </Tombol>
+        <Tombol onClick={onTutup}>Batal</Tombol>
+      </div>
+    </form>
+  );
+}

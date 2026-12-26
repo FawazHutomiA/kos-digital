@@ -82,7 +82,7 @@ export default function UndanganHalaman() {
 
 const KETERANGAN: Record<Peran, string> = {
   owner: 'Akses penuh ke semua properti, termasuk mencabut akses Anda.',
-  penjaga: 'Hanya properti yang ditugaskan. Nominal tagihan disembunyikan kecuali Anda izinkan.',
+  penjaga: 'Hanya properti yang ditugaskan. Harga sewa dan nominal tagihan disembunyikan kecuali Anda izinkan.',
   penghuni: 'Hanya kamar, tagihan, dan keluhannya sendiri.',
 };
 

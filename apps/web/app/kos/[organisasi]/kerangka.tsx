@@ -24,6 +24,16 @@ const MENU: { teks: string; path: string; peran: Peran[] }[] = [
   { teks: 'Riwayat', path: '/riwayat', peran: ['owner'] },
 ];
 
+/** Halaman di luar menu. Aturan pertama yang cocok yang berlaku. */
+const HALAMAN: [RegExp, Peran[]][] = [
+  [/^\/properti\/baru$/, ['owner']],
+  [/^\/properti\/[^/]+\/(tipe|pengaturan)$/, ['owner']],
+  [/^\/properti\/[^/]+(\/kamar\/[^/]+)?$/, ['owner', 'penjaga']],
+];
+
+const bolehBuka = (tujuan: string, peran: Peran) =>
+  (MENU.find((m) => m.path === tujuan)?.peran ?? HALAMAN.find(([pola]) => pola.test(tujuan))?.[1])?.includes(peran);
+
 export function KerangkaKos({ children }: { children: React.ReactNode }) {
   const { organisasi } = useParams<{ organisasi: string }>();
   const path = usePathname();
@@ -32,8 +42,7 @@ export function KerangkaKos({ children }: { children: React.ReactNode }) {
       {(saya) => {
         const kos = saya.organisasi.find((o) => o.id === organisasi);
         const tujuan = path.slice(`/kos/${organisasi}`.length);
-        const menu = MENU.filter((m) => kos && m.peran.includes(kos.peran));
-        if (!kos || !menu.some((m) => m.path === tujuan)) {
+        if (!kos || !bolehBuka(tujuan, kos.peran)) {
           return (
             <Kosong judul="Halaman tidak ditemukan">
               Kos ini tidak ada, atau Anda tidak punya akses ke halaman ini.{' '}
@@ -43,6 +52,8 @@ export function KerangkaKos({ children }: { children: React.ReactNode }) {
             </Kosong>
           );
         }
+        const menu = MENU.filter((m) => m.peran.includes(kos.peran));
+        const bagian = tujuan.startsWith('/properti') ? '' : tujuan;
         return (
           <Kos value={kos}>
             <p className="text-redam">{NAMA_PERAN[kos.peran]}</p>
@@ -53,7 +64,7 @@ export function KerangkaKos({ children }: { children: React.ReactNode }) {
                   <li key={m.path}>
                     <Link
                       href={`/kos/${kos.id}${m.path}`}
-                      aria-current={m.path === tujuan ? 'page' : undefined}
+                      aria-current={m.path === bagian ? 'page' : undefined}
                       className="block border-transparent border-b-3 py-3 text-redam hover:text-tinta aria-[current=page]:border-aksen aria-[current=page]:text-tinta"
                     >
                       {m.teks}

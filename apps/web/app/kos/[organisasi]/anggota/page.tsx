@@ -81,7 +81,9 @@ function Anggota({
           <p className="mt-2">
             {nama.length > 0 ? nama.join(', ') : 'Belum ditugaskan ke properti mana pun'}
             {a.peran === 'penjaga' &&
-              (a.lihat_nominal ? '. Boleh melihat nominal tagihan.' : '. Nominal tagihan disembunyikan.')}
+              (a.lihat_nominal
+                ? '. Boleh melihat harga sewa dan nominal tagihan.'
+                : '. Harga sewa dan nominal tagihan disembunyikan.')}
           </p>
         )}
       </div>
@@ -111,7 +113,7 @@ function Anggota({
           {a.peran === 'penjaga' && (
             <label className="mt-2 flex min-h-11 items-center gap-3">
               <input type="checkbox" name="lihat_nominal" defaultChecked={a.lihat_nominal} className="size-5" />
-              Boleh melihat nominal tagihan
+              Boleh melihat harga sewa dan nominal tagihan
             </label>
           )}
           <div className="mt-3 flex flex-wrap gap-3">

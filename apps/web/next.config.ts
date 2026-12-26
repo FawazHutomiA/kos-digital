@@ -6,7 +6,12 @@ const config: NextConfig = {
   reactCompiler: true,
   poweredByHeader: false,
   agentRules: false,
-  experimental: { agentUpgrade: false },
+  experimental: {
+    agentUpgrade: false,
+    // Halaman kos menunggu data akun di browser, sehingga pemeriksaan ini selalu gagal di sana
+    // dan lapisan peringatannya menutupi halaman saat pengembangan.
+    instantInsights: { validationLevel: 'manual-warning' },
+  },
   // Satu domain untuk halaman dan API. Di Vercel, vercel.json yang membagi keduanya.
   async rewrites() {
     if (process.env.VERCEL) return [];
