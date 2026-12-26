@@ -240,18 +240,18 @@ Angka ini hipotesis untuk diuji saat pilot, bukan hasil riset kesediaan membayar
 
 ```mermaid
 flowchart LR
-  B[Browser / PWA] --> C[Caddy: satu domain, HTTPS]
+  B[Browser / PWA] --> C[Vercel: satu domain, HTTPS]
   C -->|halaman| N[Next.js]
   C -->|/api| R[API Rust]
   N -->|data awal halaman| R
   R --> P[(PostgreSQL)]
   R --> S[(Penyimpanan file S3)]
-  W[Worker Rust] --> P
-  W --> E[Email dan push]
+  J[Vercel Cron] -->|sekali sehari| R
+  R --> E[Email dan push]
   R --> A[Claude API]
 ```
 
-- **Satu backend, bukan microservice.** API dan worker berasal dari satu kode Rust dengan dua program. Ini lebih mudah dirawat oleh tim kecil dan modulnya tetap terpisah.
+- **Satu backend, bukan microservice.** API dan pekerjaan terjadwal berasal dari satu program Rust. Ini lebih mudah dirawat oleh tim kecil dan modulnya tetap terpisah.
 - **Next.js hanya untuk tampilan.** Semua aturan bisnis dan hak akses ada di Rust. Next.js tidak menyentuh database.
 - **Satu domain** untuk halaman dan API, sehingga cookie login tetap aman tanpa pengaturan lintas domain.
 - **Antrean pekerjaan disimpan di PostgreSQL.** Redis atau Valkey baru ditambahkan jika pengukuran menunjukkan kebutuhan.
@@ -287,7 +287,7 @@ Versi di bawah adalah rilis stabil terbaru yang saya cek di npm, crates.io, dan 
 
 Memakai versi terbaru membawa lima risiko, dan semuanya sudah diuji di Sprint 0. Rinciannya ada di [catatan uji versi](keputusan/0001-uji-versi.md).
 
-- **PostgreSQL 19** cocok dengan semua pustaka. Dukungan layanan terkelola di Jakarta masih harus dicek sebelum memilih server. Cadangannya PostgreSQL 18.
+- **PostgreSQL 19** cocok dengan semua pustaka. Databasenya di Neon, Singapura, karena belum ada wilayah Jakarta. Lihat [keputusan 0003](keputusan/0003-vercel-dan-satu-database.md).
 - **React Three Fiber** cocok, tetapi hanya mendukung React di bawah 19.4. React tidak boleh dinaikkan lebih dulu.
 - **TypeScript 7** cocok dengan Next.js, tetapi tidak dengan generator klien API. Generatornya dipisah dan memakai TypeScript 6.
 - **Push notification** memakai `web-push-native` 0.6.0 sebagai pengganti `web-push` yang sudah lama tidak diperbarui.

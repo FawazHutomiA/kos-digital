@@ -6,15 +6,11 @@ Tanggal: 26 Desember 2026 · Status: berlaku
 
 Makro `query!` milik SQLx membutuhkan database menyala saat build atau berkas data tambahan yang harus terus diperbarui. Kami memakai query biasa, dan setiap query wajib punya uji terhadap PostgreSQL sungguhan lewat `#[sqlx::test]`. Setiap uji mendapat database sendiri yang kosong.
 
-Karena itu testcontainers tidak dipakai: uji cukup memakai database dari `compose.yaml`.
+Karena itu testcontainers tidak dipakai: uji memakai PostgreSQL sementara yang disediakan CI.
 
-## Hanya database dan penyimpanan file yang berjalan di Docker
+## Database lokal tidak dipakai lagi
 
-API, worker, dan web berjalan langsung di komputer. Ini menghemat memori dan membuat build ulang lebih cepat.
-
-## Penyimpanan file lokal memakai versitygw
-
-Versitygw menyediakan antarmuka S3 di atas folder biasa dan berukuran kecil. Kode aplikasi hanya mengenal S3, jadi layanan di server bisa berbeda. Kliennya ditambahkan di Sprint 5, saat unggah bukti transfer dibuat.
+Docker, database lokal, dan versitygw dilepas pada hari yang sama. Penggantinya ada di [keputusan 0003](0003-vercel-dan-satu-database.md).
 
 ## Bentuk kesalahan API selalu sama
 

@@ -4,13 +4,13 @@ Tanggal: 26 Desember 2026 · Status: berlaku
 
 Konsep bagian 8 mencatat lima risiko karena semua teknologi memakai versi terbaru. Kelimanya diuji di Sprint 0.
 
-| Risiko                         | Hasil                         | Keputusan                                         |
-| ------------------------------ | ----------------------------- | ------------------------------------------------- |
-| PostgreSQL 19                  | Cocok                         | Dipakai. Layanan terkelola di Jakarta belum dicek |
-| React Three Fiber dan React    | Cocok dengan React 19.3.1     | React ditahan di bawah 19.4                       |
-| TypeScript 7 dan generator API | **Generator gagal**           | Generator dipisah dan memakai TypeScript 6.0.3    |
-| Push notification              | `web-push-native` 0.6.0 cocok | Menggantikan `web-push` di Sprint 7               |
-| SQLx dan jiff                  | Cocok lewat `jiff-sqlx`       | Dipakai, cadangan `time` tidak diperlukan         |
+| Risiko                         | Hasil                         | Keputusan                                      |
+| ------------------------------ | ----------------------------- | ---------------------------------------------- |
+| PostgreSQL 19                  | Cocok                         | Dipakai, di Neon Singapura                     |
+| React Three Fiber dan React    | Cocok dengan React 19.3.1     | React ditahan di bawah 19.4                    |
+| TypeScript 7 dan generator API | **Generator gagal**           | Generator dipisah dan memakai TypeScript 6.0.3 |
+| Push notification              | `web-push-native` 0.6.0 cocok | Menggantikan `web-push` di Sprint 7            |
+| SQLx dan jiff                  | Cocok lewat `jiff-sqlx`       | Dipakai, cadangan `time` tidak diperlukan      |
 
 ## Yang diuji
 

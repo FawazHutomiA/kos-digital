@@ -8,12 +8,11 @@ Sistem pengelolaan kos berbasis AI dengan tampilan kamar 3D, dibuat sebagai SaaS
 
 ## Persiapan
 
-Pasang empat hal ini sekali saja:
+Pasang tiga hal ini sekali saja:
 
-1. [Docker Desktop](https://docs.docker.com/get-started/get-docker/), lalu jalankan aplikasinya.
-2. [Rust lewat rustup](https://rustup.rs). Versi yang tepat dipasang otomatis saat pertama kali build. Di macOS, jalankan juga `xcode-select --install`.
-3. [Node.js 26](https://nodejs.org). Bila memakai nvm: `nvm install` di folder ini.
-4. pnpm:
+1. [Rust lewat rustup](https://rustup.rs). Versi yang tepat dipasang otomatis saat pertama kali build. Di macOS, jalankan juga `xcode-select --install`.
+2. [Node.js 26](https://nodejs.org). Bila memakai nvm: `nvm install` di folder ini.
+3. pnpm:
 
    ```bash
    npm install --global pnpm@12.30.1
@@ -27,27 +26,43 @@ Pasang pustaka web:
 pnpm install
 ```
 
-Jalankan semuanya:
+Salin `.env.example` menjadi `.env.local`, lalu isi kedua alamat database dari Vercel → Storage. File itu diabaikan Git.
+
+> **Ini database production.** Tidak ada database lain. Semua yang Anda simpan lewat aplikasi di komputer ini langsung terlihat oleh pengguna.
+
+Jalankan API dan web:
 
 ```bash
 pnpm dev
 ```
 
-Buka <http://localhost:3100>. Perintah itu membuat `.env`, menyalakan database dan penyimpanan file di Docker, menjalankan migrasi, lalu menjalankan API, worker, dan web. Build pertama perlu beberapa menit. Tekan `Ctrl+C` untuk berhenti.
-
-Database dan penyimpanan file tetap menyala setelah itu. Untuk mematikannya tanpa menghapus data:
-
-```bash
-docker compose stop
-```
+Buka <http://localhost:3100>. Build pertama perlu beberapa menit. Tekan `Ctrl+C` untuk berhenti.
 
 | Alamat                                | Isi                           |
 | ------------------------------------- | ----------------------------- |
 | <http://localhost:3100>               | Web                           |
 | <http://localhost:3100/gaya>          | Dasar desain (hanya di lokal) |
 | <http://localhost:3100/api/v1/status> | API, lewat domain yang sama   |
-| `127.0.0.1:5433`                      | PostgreSQL                    |
-| `127.0.0.1:7070`                      | Penyimpanan file (S3)         |
+
+## Mengubah struktur tabel
+
+Tambahkan file SQL di `crates/db/migrations`, lalu:
+
+```bash
+pnpm db:migrasi
+```
+
+Perintah itu menampilkan perubahannya, meminta konfirmasi, dan mencatat waktu untuk pemulihan lewat Neon. Jalankan sebelum push, dan pastikan versi aplikasi yang sedang online tetap bisa memakai tabel yang baru.
+
+## Merilis
+
+Setiap push ke `main` dirilis otomatis oleh Vercel. Variabel yang harus ada di proyek Vercel:
+
+| Variabel                | Asal                                         |
+| ----------------------- | -------------------------------------------- |
+| `DATABASE_URL`          | Terisi otomatis dari Neon                    |
+| `DATABASE_URL_UNPOOLED` | Terisi otomatis dari Neon                    |
+| `CRON_SECRET`           | Teks acak minimal 16 karakter, dibuat sekali |
 
 ## Mengubah API
 
@@ -61,21 +76,13 @@ CI gagal bila langkah ini terlewat.
 
 ## Memeriksa sebelum menyimpan perubahan
 
-Format, lint, tipe, uji, dan build (database harus menyala):
+Format, lint, tipe, uji, dan build:
 
 ```bash
 pnpm periksa
 ```
 
-Uji di browser perlu Chromium milik Playwright, dipasang sekali:
-
-```bash
-pnpm --filter @kos/web exec playwright install chromium
-```
-
-```bash
-pnpm --filter @kos/web e2e
-```
+Uji yang membutuhkan database, termasuk uji browser, hanya berjalan di CI pada database sementara. Dengan begitu uji tidak pernah menyentuh production.
 
 ## Isi folder
 

@@ -44,7 +44,7 @@ Pasangan dari [KONSEP.md](KONSEP.md). Versi 1, 26 Desember 2026.
 **Lingkup**
 
 - Repositori dengan struktur sesuai konsep bagian 8, termasuk Git
-- Lingkungan lokal dengan satu perintah: PostgreSQL, penyimpanan file, API, worker, dan web
+- Lingkungan lokal dengan satu perintah: API dan web, tersambung ke database production di Neon
 - CI: format, lint, uji, build, dan pemeriksaan celah keamanan pustaka
 - Klien API dibuat otomatis dari OpenAPI
 - Dasar desain: warna, huruf, tombol, formulir, dan format pesan kesalahan
@@ -57,7 +57,7 @@ Pasangan dari [KONSEP.md](KONSEP.md). Versi 1, 26 Desember 2026.
 - Mengubah tipe data di Rust tanpa memperbarui frontend membuat CI gagal
 - Hasil percobaan versi dicatat, beserta cadangan yang dipilih bila ada yang tidak cocok
 
-**Status:** selesai dibangun 26 Desember 2026, menunggu persetujuan. Semua pemeriksaan CI lolos di GitHub. Hasil uji versi ada di [catatan keputusan](keputusan/0001-uji-versi.md).
+**Status:** selesai dibangun 26 Desember 2026, menunggu persetujuan. Semua pemeriksaan CI lolos di GitHub. Penyesuaian untuk Vercel ada di [keputusan 0003](keputusan/0003-vercel-dan-satu-database.md). Hasil uji versi ada di [catatan keputusan](keputusan/0001-uji-versi.md).
 
 ## Sprint 1: Akun, organisasi, dan hak akses
 
@@ -187,7 +187,7 @@ Prototipe bisa dipensiunkan setelah sprint ini.
 
 - Respons server untuk penghuni tidak memuat data penghuni lain
 - Penghuni bisa menyelesaikan lapor dan unggah bukti di HP tanpa bantuan
-- Pengingat terkirim sesuai jadwal dan tidak ganda setelah worker dimulai ulang
+- Pengingat terkirim sesuai jadwal dan tidak ganda bila jadwal terpanggil dua kali
 - Diuji di HP Android dan iPhone sungguhan
 
 ## Sprint 8: Laporan dan impor data

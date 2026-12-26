@@ -1,0 +1,29 @@
+# 0003: Vercel dan satu database production
+
+Tanggal: 26 Desember 2026 · Status: berlaku
+
+## Web dan API berjalan di satu proyek Vercel
+
+`vercel.json` membagi satu domain: `/api` ke API Rust dalam container, sisanya ke Next.js. Keduanya di Singapura (`sin1`), wilayah Vercel yang terdekat dengan Jakarta. Fitur _Services_ dan _Container Runtime_ masih beta. Bila bermasalah, API tetap bisa dipindah ke server mana pun yang menjalankan container, tanpa mengubah kodenya.
+
+## Hanya ada satu database, yaitu production
+
+Tidak ada database lokal maupun database pengembangan. Aplikasi di komputer pengembang membaca dan menulis data yang sama dengan pengguna. Risikonya nyata: satu kesalahan saat mengembangkan langsung mengenai data pelanggan. Pengamannya:
+
+1. **Uji otomatis tidak menyentuh production.** Uji yang membutuhkan database berjalan di CI pada PostgreSQL sementara. Uji browser menolak berjalan bila `DATABASE_URL` bukan komputer yang sama.
+2. **Migrasi adalah perintah terpisah.** `pnpm db:migrasi` menampilkan server dan daftar perubahan, lalu meminta konfirmasi. `pnpm dev` hanya memeriksa dan berhenti bila struktur tabel belum sesuai.
+3. **Ada titik pemulihan.** Perintah migrasi mencatat waktunya. Neon paket Free bisa memulihkan sampai 6 jam ke belakang, paket Launch sampai 7 hari.
+4. **Data percobaan masuk ke organisasi "Kos Demo"**, dibuat di Sprint 1 bersama tabel organisasi.
+
+Alamat database disimpan di `.env.local`, bukan `.env`. SQLx membaca `.env` saat menjalankan uji, jadi alamat production tidak boleh ada di sana.
+
+## Pekerjaan latar dijalankan oleh jadwal
+
+API di Vercel tidur saat tidak dipakai, jadi tidak ada worker yang menyala terus. Vercel Cron memanggil `/api/v1/cron/harian` setiap pukul 01.00 WIB, lalu antrean dikerjakan sampai habis. Alamat itu hanya menerima panggilan dengan `CRON_SECRET`.
+
+Paket Hobby hanya mengizinkan jadwal sekali sehari dan bisa bergeser sampai satu jam. Pengingat yang perlu tepat jam membutuhkan paket Pro.
+
+## Batas yang perlu diingat
+
+- Paket Hobby hanya untuk pemakaian pribadi yang tidak komersial. Pindah ke Pro sebelum ada pelanggan yang membayar.
+- Ukuran permintaan paling besar 4,5 MB. Foto dan bukti transfer di Sprint 5 harus diunggah langsung ke penyimpanan file, tidak lewat API.
