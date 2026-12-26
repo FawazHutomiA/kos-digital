@@ -9,7 +9,7 @@ export default function UjiTigaD() {
     <>
       <h1 className="font-bold text-2xl">Uji kelancaran 3D</h1>
       <p className="mt-1 mb-4 text-redam">
-        Bangunan contoh dengan 100 kamar. Tekan Mulai ukur, lalu biarkan layar selama lima detik.
+        Bangunan contoh dengan 100 kamar. Tekan Mulai ukur, lalu tunggu lima detik.
       </p>
       <Ukur />
     </>

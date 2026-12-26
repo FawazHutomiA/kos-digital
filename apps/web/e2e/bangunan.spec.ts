@@ -132,10 +132,15 @@ test('100 kamar digambar dengan sedikit perintah', async ({ page }) => {
   await page.goto('/uji-3d');
   await expect(kanvas(page)).toBeVisible();
   await page.getByRole('button', { name: 'Mulai ukur' }).click();
+  // Ketukan saat mengukur tidak boleh membuka satu kamar.
+  const kotak = await kanvas(page).boundingBox();
+  if (!kotak) throw new Error('kanvas tidak punya ukuran');
+  await page.waitForTimeout(1_500);
+  await page.mouse.click(kotak.x + kotak.width / 2, kotak.y + kotak.height / 2);
   const hasil = page.getByText(/perintah gambar/);
   await expect(hasil).toBeVisible({ timeout: 30_000 });
   // Kecepatan di mesin uji tidak mewakili ponsel, tetapi jumlah perintahnya sama di mana pun.
   const perintah = Number(/(\d+) perintah gambar/.exec(await hasil.innerText())?.[1]);
-  expect(perintah).toBeGreaterThan(10);
+  expect(perintah).toBeGreaterThan(20);
   expect(perintah).toBeLessThan(130);
 });

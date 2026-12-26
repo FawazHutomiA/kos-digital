@@ -35,14 +35,20 @@ const DENAH = susunDenah({
 export function Ukur() {
   const [pilihan, setPilihan] = useState<Pilihan>({});
   const [jalan, setJalan] = useState(false);
+  const [ulang, setUlang] = useState(0);
   const [hasil, setHasil] = useState<Hasil | 'gagal' | null>(null);
   return (
     <>
-      <div className="h-[min(62svh,36rem)] min-h-80 overflow-hidden rounded-xl border border-garis bg-[#dfe5ea]">
+      {/* Dikunci selama mengukur. Satu ketukan bisa membuka satu kamar, lalu hasilnya bukan lagi untuk 100 kamar. */}
+      <div
+        inert={jalan}
+        className="h-[min(62svh,36rem)] min-h-80 overflow-hidden rounded-xl border border-garis bg-[#dfe5ea]"
+      >
         <KanvasUkur
           denah={DENAH}
           pilihan={pilihan}
           jalan={jalan}
+          ulang={ulang}
           onPilih={setPilihan}
           onGagal={() => setHasil('gagal')}
           onHasil={(h) => {
@@ -57,13 +63,16 @@ export function Ukur() {
           sibuk={jalan}
           onClick={() => {
             setPilihan({});
+            setUlang((n) => n + 1);
             setHasil(null);
             setJalan(true);
           }}
         >
           Mulai ukur
         </Tombol>
-        <Tombol onClick={() => setPilihan({})}>Lihat semua</Tombol>
+        <Tombol disabled={jalan} onClick={() => setPilihan({})}>
+          Lihat semua
+        </Tombol>
       </div>
       <div role="status" className="mt-4">
         {hasil === 'gagal' && 'Tampilan 3D berhenti di perangkat ini.'}
