@@ -236,7 +236,7 @@ Yang diukur: pemakaian 3D dibanding daftar, persentase pengingat yang dibuka, wa
 - Pertanyaan yang tidak bisa dijawab dinyatakan apa adanya, tidak dikarang
 - Laporan ketepatan dan biaya per model diserahkan kepada Anda untuk dipilih
 
-**Yang perlu disiapkan:** akun Claude Console dengan kredit. Uji ini memakai uang sungguhan, jadi anggarannya disetujui dulu.
+**Yang perlu disiapkan:** kunci Gemini (sudah ada di Vercel) dengan kuota yang cukup. Uji ini memakai uang sungguhan, jadi anggarannya disetujui dulu.
 
 ## Sprint 10: Paket dan langganan SaaS
 

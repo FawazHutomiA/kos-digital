@@ -201,6 +201,8 @@ AI hanya **menjawab dan menyarankan**. Batas ini dijaga oleh kode, bukan hanya i
 
 ### Model dan biaya
 
+> **Pembaruan 26 Desember 2026:** Gemini disiapkan untuk fitur AI, dan kuncinya sudah ada di Vercel sebagai `GEMINI_API_KEY`. Pilihan pustaka, biaya, dan ketentuan data di bagian ini masih dihitung untuk Claude, jadi harus dihitung ulang sebelum Sprint 9.
+
 Backend memakai SDK Rust resmi dari Anthropic. SDK ini masih beta (0.5.0), jadi dibungkus dalam satu modul supaya mudah diganti. Saya memilih Messages API, bukan layanan agen terkelola, karena alatnya berjalan di backend kita sendiri dan tidak membutuhkan kontainer.
 
 Titik awalnya Claude Opus 5.6. Perkiraan biaya per pertanyaan di bawah memakai asumsi 10.000 token dari cache, 3.000 token masukan baru, 1.000 token keluaran, dan kurs Rp18.440. Biaya menulis cache belum dihitung.
@@ -416,15 +418,15 @@ Prototipe tetap disimpan sebagai pembanding perilaku sampai Sprint 6 selesai.
 
 Pilihan bawaan dipakai jika tidak ada masukan. Tidak ada yang menghalangi Sprint 0.
 
-| Keputusan                             | Pilihan bawaan                  | Paling lambat |
-| ------------------------------------- | ------------------------------- | ------------- |
-| Penjaga boleh melihat nominal tagihan | Tidak, owner bisa mengizinkan   | Sprint 1      |
-| Nama produk dan domain                | "Tom Kos", domain belum dipilih | Sprint 1      |
-| Pembayaran rilis pertama              | Manual dengan bukti transfer    | Sprint 5      |
-| Kos untuk pilot                       | 2–3 kos kenalan                 | Sprint 8      |
-| Model AI                              | Ditentukan hasil uji            | Sprint 9      |
-| Harga paket                           | Tabel di bagian 7               | Sprint 10     |
-| Badan usaha dan konsultan hukum       | Belum ada                       | Sprint 11     |
+| Keputusan                             | Pilihan bawaan                     | Paling lambat |
+| ------------------------------------- | ---------------------------------- | ------------- |
+| Penjaga boleh melihat nominal tagihan | Tidak, owner bisa mengizinkan      | Sprint 1      |
+| Nama produk dan domain                | "Tom Kos", domain belum dipilih    | Sprint 1      |
+| Pembayaran rilis pertama              | Manual dengan bukti transfer       | Sprint 5      |
+| Kos untuk pilot                       | 2–3 kos kenalan                    | Sprint 8      |
+| Model AI                              | Gemini, model ditentukan hasil uji | Sprint 9      |
+| Harga paket                           | Tabel di bagian 7                  | Sprint 10     |
+| Badan usaha dan konsultan hukum       | Belum ada                          | Sprint 11     |
 
 ## 15. Risiko
 
