@@ -2,3 +2,8 @@
 # Apalis memeriksa query-nya ke database saat kompilasi bila DATABASE_URL terisi.
 # Mode offline memakai data periksa bawaannya, jadi build tidak butuh database.
 SQLX_OFFLINE = "true"
+
+# Uji SQLx membaca .env, yang berisi alamat production. Alamat buntu ini menang
+# atas .env, jadi `cargo test` di komputer gagal dan tidak menyentuh production.
+# CI mengisi DATABASE_URL sendiri dengan database sementara, dan nilai itu menang.
+DATABASE_URL = "postgres://uji@127.0.0.1:1/uji"

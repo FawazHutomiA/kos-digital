@@ -21,10 +21,10 @@ export function gagal(pesan) {
 
 /** Baca alamat database dan kembalikan nama servernya. Alamat lengkap berisi kata sandi, jadi tidak pernah dicetak. */
 export function muatDatabase() {
-  const berkas = join(AKAR, '.env.local');
+  const berkas = join(AKAR, '.env');
   if (!process.env.DATABASE_URL && existsSync(berkas)) process.loadEnvFile(berkas);
   if (!process.env.DATABASE_URL)
-    gagal('DATABASE_URL belum diisi. Salin .env.example menjadi .env.local, lalu isi dari Vercel → Storage.');
+    gagal('DATABASE_URL belum diisi. Salin .env.example menjadi .env, lalu isi dari Vercel → Storage.');
   try {
     return new URL(process.env.DATABASE_URL).hostname;
   } catch {

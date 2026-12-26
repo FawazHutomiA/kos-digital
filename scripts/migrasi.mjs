@@ -1,4 +1,4 @@
-// Mengubah struktur tabel di database yang tertulis di .env.local, yaitu production.
+// Mengubah struktur tabel di database yang tertulis di .env, yaitu production.
 // --ya melewati pertanyaan, dipakai CI pada database sementaranya.
 import { createInterface } from 'node:readline/promises';
 import { jalankan, migrasiTertunda, muatDatabase } from './umum.mjs';

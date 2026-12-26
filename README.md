@@ -26,7 +26,7 @@ Pasang pustaka web:
 pnpm install
 ```
 
-Salin `.env.example` menjadi `.env.local`, lalu isi `DATABASE_URL` dari Vercel → Storage. File itu diabaikan Git.
+Salin `.env.example` menjadi `.env`, lalu isi `DATABASE_URL` dari Vercel → Storage. File itu diabaikan Git.
 
 > **Ini database production.** Tidak ada database lain. Semua yang Anda simpan lewat aplikasi di komputer ini langsung terlihat oleh pengguna.
 

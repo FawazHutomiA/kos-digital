@@ -1,5 +1,5 @@
 // Satu perintah untuk menjalankan API dan web di komputer ini.
-// Datanya dibaca dan ditulis langsung ke database di .env.local, yaitu production.
+// Datanya dibaca dan ditulis langsung ke database di .env, yaitu production.
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import { AKAR, gagal, jalankan, migrasiTertunda, muatDatabase } from './umum.mjs';

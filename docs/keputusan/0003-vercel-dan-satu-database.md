@@ -15,7 +15,7 @@ Tidak ada database lokal maupun database pengembangan. Aplikasi di komputer peng
 3. **Ada titik pemulihan.** Perintah migrasi mencatat waktunya. Neon paket Free bisa memulihkan sampai 6 jam ke belakang, paket Launch sampai 7 hari.
 4. **Data percobaan masuk ke organisasi "Kos Demo"**, dibuat di Sprint 1 bersama tabel organisasi.
 
-Alamat database disimpan di `.env.local`, bukan `.env`. SQLx membaca `.env` saat menjalankan uji, jadi alamat production tidak boleh ada di sana.
+Alamat database disimpan di `.env`, yang diabaikan Git. Uji SQLx ikut membaca file itu, jadi `.cargo/config.toml` mengisi `DATABASE_URL` dengan alamat buntu untuk semua perintah `cargo`. Uji di komputer gagal tersambung, bukan masuk ke production.
 
 ## Pekerjaan latar dijalankan oleh jadwal
 
