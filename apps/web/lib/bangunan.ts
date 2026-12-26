@@ -33,6 +33,27 @@ export const isianHarga = (nilai: number | null | undefined) => (nilai == null ?
 /** Tanggal tanpa jam, misalnya `2026-01-31`. */
 export const tanggal = (iso: string) => TANGGAL.format(new Date(`${iso}T00:00:00Z`));
 
+const BULAN = new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+/** `2026-12` menjadi `Desember 2026`. */
+export const namaBulan = (bulan: string) => BULAN.format(new Date(`${bulan}-01T00:00:00Z`));
+
+/** Umur barang dalam tahun dan bulan penuh. */
+export function umur(dipasang: string, hariIni: string): string {
+  const [t0 = 0, b0 = 0, h0 = 0] = dipasang.split('-').map(Number);
+  const [t1 = 0, b1 = 0, h1 = 0] = hariIni.split('-').map(Number);
+  const bulan = (t1 - t0) * 12 + b1 - b0 - (h1 < h0 ? 1 : 0);
+  if (bulan < 1) return 'kurang dari sebulan';
+  const bagian = [
+    [Math.floor(bulan / 12), 'tahun'],
+    [bulan % 12, 'bulan'],
+  ];
+  return bagian
+    .filter(([n]) => n)
+    .map((b) => b.join(' '))
+    .join(' ');
+}
+
 /**
  * Teks yang tidak terbaca menjadi -1. Nilai itu selalu di luar batas, sehingga API
  * menolaknya dengan pesan yang sama seperti angka yang terlalu kecil atau besar.

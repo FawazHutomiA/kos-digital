@@ -7,14 +7,15 @@ import * as THREE from 'three';
 import { NAMA_BARANG } from '@/lib/bangunan';
 import { alamatPilihan, bisaDibuka, type Denah, type KamarDenah, type Pilihan } from '@/lib/denah';
 import type { Letak } from '@/lib/tata';
+import { Ikon } from '../ikon';
 import { KePilihan } from '../ke-pilihan';
 import { Dunia, kotakSentuh } from './dunia';
 import { PELAT, TINGKAT } from './struktur';
 
-/** Lebar label nomor kamar di layar. Kamar yang lebih sempit dari ini tidak diberi label. */
+/** Lebar label nomor kamar di layar. Kamar yang lebih sempit dari ini tidak diberi label, kecuali ada keluhannya. */
 const LABEL_KAMAR = 34;
 
-type Label = { teks: string; titik: THREE.Vector3; geser: string; pilihan: Pilihan; aktif?: boolean };
+type Label = { teks: string; titik: THREE.Vector3; geser: string; pilihan: Pilihan; aktif?: boolean; rusak?: boolean };
 
 export type PropsKanvas = {
   denah: Denah;
@@ -82,9 +83,10 @@ export default function Kanvas({ denah, pilihan, letak, ulang = 0, onPilih, onGa
               tabIndex={-1}
               onMouseDown={(e) => e.preventDefault()}
               style={{ visibility: 'hidden' }}
-              className={`pointer-events-auto absolute top-0 left-0 whitespace-nowrap rounded-md px-2 py-1 font-bold text-[13px] shadow-sm ${l.aktif ? 'bg-aksen text-white' : 'bg-kertas text-tinta hover:bg-aksen-muda'}`}
+              className={`pointer-events-auto absolute top-0 left-0 flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 font-bold text-[13px] shadow-sm ${l.aktif ? 'bg-aksen text-white' : l.rusak ? 'bg-rusak text-white' : 'bg-kertas text-tinta hover:bg-aksen-muda'}`}
             >
               {l.teks}
+              {l.rusak && <Ikon nama="kunciPas" />}
             </KePilihan>
           );
         })}
@@ -103,6 +105,7 @@ const labelKamar = (denah: Denah, pilihan: Pilihan): Label[] =>
       titik: new THREE.Vector3(k.x, (k.lantai - 1) * TINGKAT - PELAT / 2, k.z + k.panjang / 2 + 0.15),
       geser: '-50%',
       pilihan: { kamar: k.id },
+      rusak: k.keluhan > 0,
     }));
 
 function labelBarang(k: KamarDenah, letak: Letak[], pilihan: Pilihan): Label[] {
@@ -147,7 +150,13 @@ function Penunjuk({
       const x = ((v.x + 1) / 2) * size.width;
       const y = ((1 - v.y) / 2) * size.height;
       const tampak =
-        !rapat && !bergerak.current && v.z < 1 && x > 8 && x < size.width - 8 && y > 8 && y < size.height - 8;
+        (!rapat || l.rusak) &&
+        !bergerak.current &&
+        v.z < 1 &&
+        x > 8 &&
+        x < size.width - 8 &&
+        y > 8 &&
+        y < size.height - 8;
       el.style.visibility = tampak ? '' : 'hidden';
       if (!tampak) continue;
       // Di dalam kamar labelnya sedikit, jadi masih murah untuk dijaga agar tidak terpotong tepi layar.

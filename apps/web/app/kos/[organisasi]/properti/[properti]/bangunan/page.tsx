@@ -15,6 +15,8 @@ import { useKos } from '../../../kerangka';
 import { usePropertiIni } from '../kerangka-properti';
 import { DaftarLantai, PanelKamar } from './panel';
 
+const NAMA_MODE: Record<Mode, string> = { pembayaran: 'Pembayaran', keluhan: 'Keluhan', hunian: 'Hunian' };
+
 export default function BangunanHalaman() {
   return (
     <Suspense fallback={<Memuat teks="Memuat bangunan" />}>
@@ -27,7 +29,7 @@ function Bangunan() {
   const { id: organisasi, peran } = useKos();
   const p = usePropertiIni();
   const cari = useSearchParams();
-  const [mode, setMode] = useState<Mode>('pembayaran');
+  const [mode, setMode] = useState<Mode>(peran === 'penjaga' ? 'keluhan' : 'pembayaran');
   const denah = useMemo(() => susunDenah(p, mode), [p, mode]);
   const pilihan = bacaPilihan(cari, denah);
   const [coba, setCoba] = useState<{ kamar: string; susunan: Susunan } | null>(null);
@@ -93,7 +95,7 @@ function Bangunan() {
         {peran !== 'penghuni' && (
           <fieldset className="mb-3 flex flex-wrap items-center gap-x-4">
             <legend className="float-left mr-4 font-semibold leading-11">Warna kamar</legend>
-            {(['pembayaran', 'hunian'] as const).map((m) => (
+            {(Object.keys(NAMA_MODE) as Mode[]).map((m) => (
               <label key={m} className="flex min-h-11 items-center gap-2">
                 <input
                   type="radio"
@@ -102,7 +104,7 @@ function Bangunan() {
                   onChange={() => setMode(m)}
                   className="size-5 flex-none"
                 />
-                {m === 'pembayaran' ? 'Pembayaran' : 'Hunian'}
+                {NAMA_MODE[m]}
               </label>
             ))}
           </fieldset>

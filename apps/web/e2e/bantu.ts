@@ -67,3 +67,21 @@ export async function masukkan(page: Page, kamar: string, nama: string, mulai?: 
   await page.getByRole('button', { name: 'Simpan penghuni' }).click();
   await expect(page.getByRole('heading', { name: nama, exact: true })).toBeVisible();
 }
+
+/** Tanggal di WIB, zona bawaan properti uji. */
+export const hari = (geser: number) => new Date(Date.now() + (7 + 24 * geser) * 3_600_000).toISOString().slice(0, 10);
+
+/** Gambar sungguhan, supaya pengecilan fotonya ikut diuji. */
+export async function foto(page: Page) {
+  const isi = await page.evaluate(() => {
+    const k = document.createElement('canvas');
+    k.width = 2400;
+    k.height = 3200;
+    const c = k.getContext('2d');
+    if (!c) throw new Error('kanvas 2D tidak tersedia');
+    c.fillStyle = '#2f4cc0';
+    c.fillRect(200, 200, 2000, 2800);
+    return k.toDataURL('image/png').split(',')[1] ?? '';
+  });
+  return { name: 'bukti.png', mimeType: 'image/png', buffer: Buffer.from(isi, 'base64') };
+}

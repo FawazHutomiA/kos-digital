@@ -2,6 +2,7 @@ import { NAMA_BARANG } from '@/lib/bangunan';
 import { bisaDibuka, type Denah, type KamarDenah, type Pilihan } from '@/lib/denah';
 import { WARNA } from '@/lib/hunian';
 import { alas, type Letak } from '@/lib/tata';
+import { Ikon } from './ikon';
 import { KePilihan } from './ke-pilihan';
 
 type Props = { denah: Denah; pilihan: Pilihan; letak: Letak[]; onPilih: (p: Pilihan) => void };
@@ -44,6 +45,11 @@ function Tampak({ denah, pilihan, onPilih }: Omit<Props, 'letak'>) {
                 className="flex min-w-14 basis-0 items-center justify-center rounded-t-md border border-garis px-1 font-bold hover:border-aksen"
               >
                 {k.nomor}
+                {k.keluhan > 0 && (
+                  <span className="ml-1 text-rusak">
+                    <Ikon nama="kunciPas" />
+                  </span>
+                )}
               </KePilihan>
             ),
           )}

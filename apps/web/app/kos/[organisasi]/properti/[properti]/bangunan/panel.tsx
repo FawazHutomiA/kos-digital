@@ -8,11 +8,12 @@ import { Lencana } from '@/komponen/lencana';
 import { PesanGalat } from '@/komponen/pesan';
 import { kelasTombol } from '@/komponen/tombol';
 import type { Jenis } from '@/lib/api';
-import { meter, NAMA_BARANG, rupiah, tanggal } from '@/lib/bangunan';
+import { meter, NAMA_BARANG, rupiah, tanggal, umur } from '@/lib/bangunan';
 import { bisaDibuka, type Denah, type KamarDenah, type Pilihan } from '@/lib/denah';
 import { pesanGalat } from '@/lib/klien';
-import { useKamar } from '@/lib/kos';
+import { useDaftarKeluhan, useKamar } from '@/lib/kos';
 import type { Susunan } from '@/lib/tata';
+import { alamatLapor, DaftarKeluhan } from '../../../keluhan/daftar';
 import { useKos } from '../../../kerangka';
 import { usePropertiIni } from '../kerangka-properti';
 import { Simulasi } from './simulasi';
@@ -61,7 +62,10 @@ export function DaftarLantai({
                         <span className="block break-all">{k.nomor}</span>
                         <span className="block font-normal text-redam">{namaTipe(k.id)}</span>
                       </span>
-                      {k.warna !== 'lain' && <Lencana ragam={k.warna} />}
+                      <span className="flex flex-wrap justify-end gap-1">
+                        {k.warna !== 'lain' && <Lencana ragam={k.warna} />}
+                        {k.keluhan > 0 && k.warna !== 'rusak' && <Lencana ragam="rusak" />}
+                      </span>
                     </KePilihan>
                   </li>
                 ))}
@@ -130,6 +134,7 @@ export function PanelKamar({
           </Link>
         )}
       </div>
+      {k.keluhan > 0 && <KeluhanKamar kamar={k.id} />}
       <div>
         <h4 className="mb-2 font-bold">Barang</h4>
         {k.barang.length === 0 ? (
@@ -165,20 +170,56 @@ export function PanelKamar({
   );
 }
 
-function RiwayatBarang({ kamar, jenis }: { kamar: string; jenis: Jenis }) {
+function KeluhanKamar({ kamar }: { kamar: string }) {
   const { id: organisasi } = useKos();
-  const { data, error } = useKamar(organisasi, kamar);
+  const { data } = useDaftarKeluhan(organisasi);
+  const terbuka = data?.keluhan.filter((q) => q.kamar === kamar && q.status !== 'selesai') ?? [];
+  if (terbuka.length === 0) return null;
+  return (
+    <div>
+      <h4 className="mb-2 font-bold">Keluhan</h4>
+      <DaftarKeluhan organisasi={organisasi} keluhan={terbuka} />
+    </div>
+  );
+}
+
+function RiwayatBarang({ kamar, jenis }: { kamar: string; jenis: Jenis }) {
+  const kos = useKos();
+  const p = usePropertiIni();
+  const { data, error } = useKamar(kos.id, kamar);
   if (error) return <PesanGalat>{pesanGalat(error)}</PesanGalat>;
   if (!data) return <Memuat teks="Memuat riwayat" />;
   const riwayat = data.barang.filter((b) => b.jenis === jenis);
+  const terpasang = riwayat.find((b) => b.dilepas === null);
   return (
-    <ul aria-label={`Riwayat ${NAMA_BARANG[jenis]}`} className="grid gap-1 px-4 pt-2 pb-3">
-      {riwayat.map((b) => (
-        <li key={b.id} className={b.dilepas ? 'text-redam' : ''}>
-          {b.dipasang ? `Dipasang ${tanggal(b.dipasang)}` : 'Tanggal pasang belum diisi'}
-          {b.dilepas && `, dilepas ${tanggal(b.dilepas)}`}
-        </li>
-      ))}
-    </ul>
+    <div className="px-4 pt-2 pb-3">
+      <ul aria-label={`Riwayat ${NAMA_BARANG[jenis]}`} className="grid gap-1">
+        {riwayat.map((b) => (
+          <li key={b.id} className={b.dilepas ? 'text-redam' : ''}>
+            {b.dipasang ? `Dipasang ${tanggal(b.dipasang)}` : 'Tanggal pasang belum diisi'}
+            {b.dilepas && `, dilepas ${tanggal(b.dilepas)}`}
+            {b.dipasang && !b.dilepas && `, umur ${umur(b.dipasang, data.hari_ini)}`}
+            {b.perawatan && b.perawatan.kali_setahun > 0 && (
+              <span className="block">
+                {b.perawatan.kali_setahun} kali servis setahun terakhir, {rupiah(b.perawatan.biaya_setahun)}
+              </span>
+            )}
+            {b.perawatan?.saran_ganti && (
+              <span className="mt-1 block">
+                <Lencana ragam="ganti" />
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+      {terpasang && (
+        <Link
+          href={alamatLapor(kos, p.id, kamar, terpasang.id)}
+          className="inline-flex min-h-11 items-center font-semibold text-aksen underline"
+        >
+          Laporkan masalah
+        </Link>
+      )}
+    </div>
   );
 }

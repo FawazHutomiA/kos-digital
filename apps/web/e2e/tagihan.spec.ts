@@ -1,25 +1,8 @@
 import { expect, type Page, test } from '@playwright/test';
-import { bergabung, daftar, masukkan, menu, tambahProperti, tautan, tidakMelebar } from './bantu';
+import { bergabung, daftar, foto, hari, masukkan, menu, tambahProperti, tautan, tidakMelebar } from './bantu';
 
-/** Tanggal di WIB, zona bawaan properti uji. */
-const hari = (geser: number) => new Date(Date.now() + (7 + 24 * geser) * 3_600_000).toISOString().slice(0, 10);
 const buku = (page: Page) => page.getByRole('region', { name: /^Tagihan / });
 const tagihan = (page: Page) => buku(page).getByRole('list', { name: 'Daftar tagihan' }).getByRole('listitem');
-
-/** Gambar sungguhan, supaya pengecilan fotonya ikut diuji. */
-async function foto(page: Page) {
-  const isi = await page.evaluate(() => {
-    const k = document.createElement('canvas');
-    k.width = 2400;
-    k.height = 3200;
-    const c = k.getContext('2d');
-    if (!c) throw new Error('kanvas 2D tidak tersedia');
-    c.fillStyle = '#2f4cc0';
-    c.fillRect(200, 200, 2000, 2800);
-    return k.toDataURL('image/png').split(',')[1] ?? '';
-  });
-  return { name: 'bukti.png', mimeType: 'image/png', buffer: Buffer.from(isi, 'base64') };
-}
 
 test('tunggakan dibayar sebagian, dikoreksi, lalu lunas dengan kuitansi', async ({ page }) => {
   await daftar(page);

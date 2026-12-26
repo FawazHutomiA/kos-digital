@@ -18,6 +18,12 @@ const RAGAM = {
   akan_keluar: { teks: 'Akan keluar', ikon: 'keluar', kelas: 'bg-akan-kosong-muda text-akan-kosong' },
   selesai: { teks: 'Sudah keluar', ikon: 'centang', kelas: 'bg-kosong-muda text-kosong' },
   batal: { teks: 'Dibatalkan', ikon: 'silang', kelas: 'bg-kosong-muda text-kosong' },
+  keluhan_baru: { teks: 'Baru', ikon: 'kunciPas', kelas: 'bg-rusak-muda text-rusak' },
+  keluhan_dikerjakan: { teks: 'Dikerjakan', ikon: 'jam', kelas: 'bg-terisi-muda text-terisi' },
+  keluhan_menunggu_konfirmasi: { teks: 'Menunggu konfirmasi', ikon: 'orang', kelas: 'bg-aksen text-white' },
+  keluhan_selesai: { teks: 'Selesai', ikon: 'centang', kelas: 'bg-kosong-muda text-kosong' },
+  ganti: { teks: 'Sebaiknya diganti', ikon: 'seru', kelas: 'bg-segera-muda text-segera' },
+  beres: { teks: 'Tidak ada keluhan', ikon: 'centang', kelas: 'bg-kosong-muda text-kosong' },
   rusak: { teks: 'Ada keluhan', ikon: 'kunciPas', kelas: 'bg-rusak-muda text-rusak' },
 } satisfies Record<string, { teks: string; ikon: NamaIkon; kelas: string }>;
 

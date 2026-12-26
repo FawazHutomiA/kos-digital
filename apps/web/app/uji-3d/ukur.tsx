@@ -39,6 +39,7 @@ const DENAH = susunDenah({
       kontrak: null,
       penghuni: null,
       pembayaran: null,
+      keluhan: 0,
     };
   }),
 });

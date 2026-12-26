@@ -1,14 +1,14 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Formulir } from '@/komponen/formulir';
 import { Kolom, Pilihan } from '@/komponen/kolom';
 import { type BukuKontrak, type CaraBayar, catatPembayaran, unggahBukti } from '@/lib/api';
 import { bacaRupiah, isianHarga } from '@/lib/bangunan';
-import { kecilkan } from '@/lib/foto';
 import { isian } from '@/lib/isian';
 import { api, galatKolom } from '@/lib/klien';
 import { useUbah } from '@/lib/kos';
+import { useUnggah } from '@/lib/unggah';
 import { useKos } from '../kerangka';
 
 /** Yang wajar dibayar sekarang: semua yang sudah atau segera jatuh tempo, atau tagihan berikutnya. */
@@ -31,21 +31,13 @@ export function Bayar({ kontrak, buku, onTutup }: { kontrak: string; buku: BukuK
   // setelah koneksi putus, tetap tercatat sebagai satu pembayaran.
   const [kunci] = useState(() => crypto.randomUUID());
   const [metode, setMetode] = useState<CaraBayar>(peran === 'penghuni' ? 'transfer' : 'tunai');
-  const terunggah = useRef<{ berkas: File; id: string } | null>(null);
+  const unggah = useUnggah((body) => unggahBukti({ ...api, path, body }));
   const ubah = useUbah(
     organisasi,
     async (f) => {
       const { jumlah, tanggal } = isian(f, 'jumlah', 'tanggal');
-      const berkas = new FormData(f).get('berkas');
-      let bukti: string | null = null;
-      if (berkas instanceof File && berkas.size > 0) {
-        if (terunggah.current?.berkas !== berkas) {
-          const { data } = await unggahBukti({ ...api, path, body: await kecilkan(berkas) });
-          terunggah.current = { berkas, id: data.id };
-        }
-        bukti = terunggah.current.id;
-      }
-      const body = { kunci, jumlah: bacaRupiah(jumlah), tanggal, metode, berkas: bukti };
+      const [berkas = null] = await unggah(f, 'berkas');
+      const body = { kunci, jumlah: bacaRupiah(jumlah), tanggal, metode, berkas };
       return catatPembayaran({ ...api, path, body });
     },
     onTutup,

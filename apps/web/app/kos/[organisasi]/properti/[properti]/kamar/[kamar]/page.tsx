@@ -7,16 +7,19 @@ import { useState } from 'react';
 import { DaftarKontrak } from '@/komponen/daftar-kontrak';
 import { Memuat } from '@/komponen/halaman-kecil';
 import { Kolom } from '@/komponen/kolom';
+import { Lencana } from '@/komponen/lencana';
 import { Kosong, PesanGalat } from '@/komponen/pesan';
 import { PilihLantai, PilihTipe } from '@/komponen/pilih-letak';
 import { kelasTombol, Tombol } from '@/komponen/tombol';
 import { arsipkanKamar, aturBarang, aturKamar, type Barang, gantiBarang, type RincianKamar } from '@/lib/api';
-import { bacaBulat, bacaRupiah, isianHarga, meter, NAMA_BARANG, rupiah, tanggal } from '@/lib/bangunan';
+import { bacaBulat, bacaRupiah, isianHarga, meter, NAMA_BARANG, rupiah, tanggal, umur } from '@/lib/bangunan';
 import { alamatPilihan } from '@/lib/denah';
 import { isian } from '@/lib/isian';
 import { api, galatKolom, galatUmum, pesanGalat } from '@/lib/klien';
 import { menempati } from '@/lib/kontrak';
-import { useDaftarKontrak, useKamar, useSegarkan } from '@/lib/kos';
+import { useDaftarKeluhan, useDaftarKontrak, useKamar, useSegarkan } from '@/lib/kos';
+import { alamatLapor, DaftarKeluhan } from '../../../../keluhan/daftar';
+import { DaftarServis, FormulirServis } from '../../../../keluhan/servis';
 import { useKos } from '../../../../kerangka';
 import { usePropertiIni } from '../../kerangka-properti';
 
@@ -93,6 +96,7 @@ function Rincian({ kamar: k, owner }: { kamar: RincianKamar; owner: boolean }) {
       </div>
 
       {!k.diarsipkan && <Penghuni kamar={k.id} />}
+      {!k.diarsipkan && <Keluhan kamar={k.id} />}
 
       <section aria-label="Barang">
         <h3 className="mb-3 font-bold text-lg">Barang</h3>
@@ -101,7 +105,7 @@ function Rincian({ kamar: k, owner }: { kamar: RincianKamar; owner: boolean }) {
         ) : (
           <ul className="divide-y divide-garis rounded-xl border border-garis bg-kertas px-5">
             {terpasang.map((b) => (
-              <BarangTerpasang key={b.id} barang={b} hariIni={k.hari_ini} bisaUbah={bisaUbah} />
+              <BarangTerpasang key={b.id} barang={b} kamar={k} bisaUbah={bisaUbah} />
             ))}
           </ul>
         )}
@@ -118,12 +122,32 @@ function Rincian({ kamar: k, owner }: { kamar: RincianKamar; owner: boolean }) {
                   {b.dipasang ? `Dipasang ${tanggal(b.dipasang)}` : 'Tanggal pasang tidak tercatat'}
                   {b.dilepas && `, dilepas ${tanggal(b.dilepas)}`}
                 </p>
+                <Perawatan barang={b} />
               </li>
             ))}
           </ul>
         </section>
       )}
     </div>
+  );
+}
+
+/** Keluhan kamar ini yang belum selesai. */
+function Keluhan({ kamar }: { kamar: string }) {
+  const kos = useKos();
+  const p = usePropertiIni();
+  const { data, error } = useDaftarKeluhan(kos.id);
+  const terbuka = data?.keluhan.filter((q) => q.kamar === kamar && q.status !== 'selesai') ?? [];
+  return (
+    <section aria-label="Keluhan" className="grid gap-3">
+      <h3 className="font-bold text-lg">Keluhan</h3>
+      {error && <PesanGalat>{pesanGalat(error)}</PesanGalat>}
+      {data && terbuka.length === 0 && <p>Tidak ada keluhan yang terbuka.</p>}
+      {terbuka.length > 0 && <DaftarKeluhan organisasi={kos.id} keluhan={terbuka} />}
+      <Link href={alamatLapor(kos, p.id, kamar)} className={`${kelasTombol()} justify-self-start`}>
+        Laporkan masalah
+      </Link>
+    </section>
   );
 }
 
@@ -228,24 +252,77 @@ function FormulirKamar({ kamar: k, onTutup }: { kamar: RincianKamar; onTutup: ()
   );
 }
 
-function BarangTerpasang({ barang: b, hariIni, bisaUbah }: { barang: Barang; hariIni: string; bisaUbah: boolean }) {
-  const [buka, setBuka] = useState<'tanggal' | 'ganti' | null>(null);
+/** Servis sebuah barang, termasuk barang yang sudah dilepas. */
+function Perawatan({ barang: b }: { barang: Barang }) {
+  const servis = b.perawatan?.servis ?? [];
+  if (servis.length === 0) return null;
+  return (
+    <details>
+      <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-redam">
+        Riwayat servis ({servis.length})
+      </summary>
+      <DaftarServis servis={servis} />
+    </details>
+  );
+}
+
+function BarangTerpasang({
+  barang: b,
+  kamar: k,
+  bisaUbah,
+}: {
+  barang: Barang;
+  kamar: RincianKamar;
+  bisaUbah: boolean;
+}) {
+  const p = usePropertiIni();
+  const [buka, setBuka] = useState<'tanggal' | 'ganti' | 'servis' | null>(null);
   const nama = NAMA_BARANG[b.jenis];
   return (
     <li aria-label={nama} className="py-3">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div>
           <p className="font-semibold">{nama}</p>
-          <p className="text-redam">{b.dipasang ? `Dipasang ${tanggal(b.dipasang)}` : 'Tanggal pasang belum diisi'}</p>
+          <p className="text-redam">
+            {b.dipasang
+              ? `Dipasang ${tanggal(b.dipasang)}, umur ${umur(b.dipasang, k.hari_ini)}`
+              : 'Tanggal pasang belum diisi'}
+          </p>
+          {b.perawatan && b.perawatan.kali_setahun > 0 && (
+            <p>
+              {b.perawatan.kali_setahun} kali servis setahun terakhir, {rupiah(b.perawatan.biaya_setahun)}
+            </p>
+          )}
+          {b.perawatan?.saran_ganti && <Lencana ragam="ganti" />}
         </div>
-        {bisaUbah && !buka && (
+        {!k.diarsipkan && !buka && (
           <div className="flex flex-wrap gap-3">
-            <Tombol onClick={() => setBuka('tanggal')}>{b.dipasang ? 'Ubah tanggal' : 'Isi tanggal'}</Tombol>
-            <Tombol onClick={() => setBuka('ganti')}>Ganti baru</Tombol>
+            <Tombol onClick={() => setBuka('servis')}>Catat servis</Tombol>
+            {bisaUbah && (
+              <>
+                <Tombol onClick={() => setBuka('tanggal')}>{b.dipasang ? 'Ubah tanggal' : 'Isi tanggal'}</Tombol>
+                <Tombol onClick={() => setBuka('ganti')}>Ganti baru</Tombol>
+              </>
+            )}
           </div>
         )}
       </div>
-      {buka && <FormulirBarang barang={b} hariIni={hariIni} ganti={buka === 'ganti'} onTutup={() => setBuka(null)} />}
+      <Perawatan barang={b} />
+      {buka === 'servis' && (
+        <div className="mt-3">
+          <FormulirServis
+            judul={`Servis ${nama}`}
+            properti={p.id}
+            barang={b.id}
+            hariIni={k.hari_ini}
+            bisaUnggah={k.bisa_unggah}
+            onTutup={() => setBuka(null)}
+          />
+        </div>
+      )}
+      {(buka === 'tanggal' || buka === 'ganti') && (
+        <FormulirBarang barang={b} hariIni={k.hari_ini} ganti={buka === 'ganti'} onTutup={() => setBuka(null)} />
+      )}
     </li>
   );
 }

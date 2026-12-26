@@ -22,6 +22,8 @@ const MENU: { teks: string; path: string; peran: Peran[] }[] = [
   { teks: 'Kamar saya', path: '', peran: ['penghuni'] },
   { teks: 'Penghuni', path: '/penghuni', peran: ['owner', 'penjaga'] },
   { teks: 'Tagihan', path: '/tagihan', peran: ['owner', 'penjaga', 'penghuni'] },
+  { teks: 'Keluhan', path: '/keluhan', peran: ['owner', 'penjaga', 'penghuni'] },
+  { teks: 'Pengeluaran', path: '/pengeluaran', peran: ['owner'] },
   { teks: 'Anggota', path: '/anggota', peran: ['owner'] },
   { teks: 'Undangan', path: '/undangan', peran: ['owner', 'penjaga'] },
   { teks: 'Riwayat', path: '/riwayat', peran: ['owner'] },
@@ -33,6 +35,7 @@ const HALAMAN: [RegExp, Peran[]][] = [
   [/^\/properti\/[^/]+\/(tipe|pengaturan)$/, ['owner']],
   [/^\/properti\/[^/]+(\/kamar\/[^/]+(\/masuk)?)?$/, ['owner', 'penjaga']],
   [/^\/properti\/[^/]+\/bangunan$/, ['owner', 'penjaga', 'penghuni']],
+  [/^\/keluhan\/[^/]+$/, ['owner', 'penjaga', 'penghuni']],
   [/^\/penghuni\/[^/]+$/, ['owner', 'penjaga', 'penghuni']],
 ];
 

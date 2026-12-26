@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import type { Jenis } from './api';
 import { SEMUA_BARANG } from './bangunan';
 import { alamatPilihan, bacaPilihan, susunDenah } from './denah';
+import type { Mode } from './hunian';
 import { alas, type Bentuk, isiSusunan, type Kotak, SUSUNAN, type Susunan, simulasiSewa, tata } from './tata';
 
 const DI_DINDING: Bentuk[] = ['ac', 'kipas', 'lampu'];
@@ -63,6 +64,7 @@ const kamar = (id: string, lantai: number, diarsipkan = false) => ({
   kontrak: null,
   penghuni: null,
   pembayaran: null,
+  keluhan: 0,
 });
 const properti = {
   nama: 'Melati',
@@ -79,18 +81,19 @@ test('bangunan mengikuti data kamar, termasuk lantai yang masih kosong', () => {
   expect(susunDenah({ ...properti, tipe: [], kamar: [] }).lantai).toHaveLength(3);
 });
 
-test('warna kamar mengikuti pembayaran atau hunian', () => {
+test('warna kamar mengikuti pembayaran, keluhan, atau hunian', () => {
   const p = {
     ...properti,
     kamar: [
       { ...kamar('1', 1), hunian: 'terisi' as const, pembayaran: 'menunggak' as const },
-      kamar('2', 1),
+      { ...kamar('2', 1), keluhan: 2 },
       { ...kamar('3', 1), hunian: null },
     ],
   };
-  const warna = (mode: 'hunian' | 'pembayaran') => susunDenah(p, mode).lantai[0]?.kamar.map((k) => k.warna);
+  const warna = (mode: Mode) => susunDenah(p, mode).lantai[0]?.kamar.map((k) => k.warna);
   expect(warna('pembayaran')).toEqual(['menunggak', 'kosong', 'lain']);
   expect(warna('hunian')).toEqual(['terisi', 'kosong', 'lain']);
+  expect(warna('keluhan')).toEqual(['beres', 'rusak', 'lain']);
 });
 
 test('pilihan bolak-balik lewat alamat', () => {

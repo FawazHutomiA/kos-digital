@@ -80,6 +80,11 @@ function DaftarKamar({ kamar }: { kamar: Kamar[] }) {
                 <Lencana ragam={k.hunian} />
               </span>
             )}
+            {k.keluhan > 0 && (
+              <span className="mt-1 block">
+                <Lencana ragam="rusak" />
+              </span>
+            )}
             {k.penghuni && <span className="mt-1 block break-words">{k.penghuni}</span>}
             {k.pembayaran && (
               <span className="mt-1 block">

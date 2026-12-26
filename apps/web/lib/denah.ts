@@ -14,6 +14,8 @@ export type KamarDenah = {
   /** Kosong untuk kamar milik orang lain, yang nomornya juga tidak dikirim ke penghuni. */
   hunian: Hunian | null;
   warna: NamaWarna;
+  /** Jumlah keluhan yang belum selesai. */
+  keluhan: number;
   barang: Jenis[];
   letak: Letak[];
   /** Barang yang ada di tipenya, tetapi tidak punya tempat di ukuran ini. */
@@ -61,6 +63,7 @@ export function susunDenah(
           panjang: d.panjang,
           hunian: d.k.hunian,
           warna: warnaKamar(d.k, mode),
+          keluhan: d.k.keluhan,
           barang: d.tipe.barang,
           ...(tataan.get(d.tipe.id) ?? { letak: [], tidakMuat: [] }),
         };

@@ -1,9 +1,9 @@
 import type { Hunian, Kamar, StatusBayar } from './api';
 
-export type NamaWarna = Hunian | StatusBayar | 'lain';
+export type NamaWarna = Hunian | StatusBayar | 'rusak' | 'beres' | 'lain';
 
 /** Yang ditunjukkan warna kamar di gambar bangunan. */
-export type Mode = 'pembayaran' | 'hunian';
+export type Mode = 'pembayaran' | 'keluhan' | 'hunian';
 
 /** Hijau, kuning, dan merah hanya untuk pembayaran. Artinya selalu ada di keterangan warna dan di daftar kamar. */
 export const WARNA: Record<NamaWarna, { tepi: string; alas: string }> = {
@@ -14,6 +14,8 @@ export const WARNA: Record<NamaWarna, { tepi: string; alas: string }> = {
   dipesan: { tepi: '#149090', alas: '#bfe3e0' },
   terisi: { tepi: '#2f4cc0', alas: '#b9c6f3' },
   akan_kosong: { tepi: '#7f9ff0', alas: '#dde6fc' },
+  rusak: { tepi: '#6a3fa0', alas: '#d5c3ec' },
+  beres: { tepi: '#8d97a5', alas: '#e6e4de' },
   /** Kamar yang bukan milik penghuni yang membukanya. */
   lain: { tepi: '#b7bdc6', alas: '#d3d7dc' },
 };
@@ -21,7 +23,8 @@ export const WARNA: Record<NamaWarna, { tepi: string; alas: string }> = {
 /** Urutan di keterangan warna. */
 export const SEMUA_WARNA = Object.keys(WARNA).filter((w) => w !== 'lain') as Exclude<NamaWarna, 'lain'>[];
 
-export function warnaKamar(k: Pick<Kamar, 'hunian' | 'pembayaran'>, mode: Mode): NamaWarna {
+export function warnaKamar(k: Pick<Kamar, 'hunian' | 'pembayaran' | 'keluhan'>, mode: Mode): NamaWarna {
   if (!k.hunian) return 'lain';
+  if (mode === 'keluhan') return k.keluhan > 0 ? 'rusak' : 'beres';
   return mode === 'hunian' ? k.hunian : (k.pembayaran ?? 'kosong');
 }

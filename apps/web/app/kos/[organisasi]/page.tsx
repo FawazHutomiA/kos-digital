@@ -6,12 +6,40 @@ import { Kosong, PesanGalat } from '@/komponen/pesan';
 import { kelasTombol } from '@/komponen/tombol';
 import type { Properti } from '@/lib/api';
 import { pesanGalat } from '@/lib/klien';
-import { useProperti } from '@/lib/kos';
+import { useDaftarKeluhan, useProperti } from '@/lib/kos';
 import { KamarSaya } from './kamar-saya';
+import { DaftarKeluhan, perluDikerjakan } from './keluhan/daftar';
 import { useKos } from './kerangka';
 
 export default function Beranda() {
-  return useKos().peran === 'penghuni' ? <KamarSaya /> : <DaftarProperti />;
+  const { peran } = useKos();
+  if (peran === 'penghuni') return <KamarSaya />;
+  if (peran === 'owner') return <DaftarProperti />;
+  return (
+    <div className="grid gap-8">
+      <Tugas />
+      <section aria-label="Properti">
+        <h2 className="mb-3 font-bold text-lg">Properti</h2>
+        <DaftarProperti />
+      </section>
+    </div>
+  );
+}
+
+/** Penjaga mulai dari pekerjaan yang menunggunya. */
+function Tugas() {
+  const { id: organisasi } = useKos();
+  const { data, error } = useDaftarKeluhan(organisasi);
+  const tugas = data?.keluhan.filter(perluDikerjakan) ?? [];
+  return (
+    <section aria-label="Tugas">
+      <h2 className="mb-3 font-bold text-lg">Tugas{tugas.length > 0 && ` (${tugas.length})`}</h2>
+      {error && <PesanGalat>{pesanGalat(error)}</PesanGalat>}
+      {!data && !error && <Memuat teks="Memuat tugas" />}
+      {data && tugas.length === 0 && <p className="text-redam">Tidak ada keluhan yang perlu dikerjakan.</p>}
+      {tugas.length > 0 && <DaftarKeluhan organisasi={organisasi} keluhan={tugas} />}
+    </section>
+  );
 }
 
 function DaftarProperti() {
