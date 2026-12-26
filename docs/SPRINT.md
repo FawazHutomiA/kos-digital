@@ -118,7 +118,7 @@ Pasangan dari [KONSEP.md](KONSEP.md). Versi 1, 26 Desember 2026.
 - 100 kamar berjalan minimal 30 fps di HP uji, atau batasnya disesuaikan berdasarkan hasil ukur
 - Semua fungsi 3D juga bisa dilakukan dengan papan ketik lewat tampilan daftar
 
-**Status:** selesai dibuat, belum dirilis. Yang tersisa adalah mengukur kecepatan di HP uji lewat halaman `/uji-3d`. Keputusannya ada di [catatan 0006](keputusan/0006-bangunan-3d.md).
+**Status:** dirilis 26 Desember 2026. 100 kamar berjalan 60 gambar per detik di HP. Keputusannya ada di [catatan 0006](keputusan/0006-bangunan-3d.md).
 
 ## Sprint 4: Penghuni dan kontrak
 

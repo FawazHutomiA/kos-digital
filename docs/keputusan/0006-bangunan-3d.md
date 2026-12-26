@@ -41,6 +41,6 @@ Hasil ukur di halaman `/uji-3d`, versi production:
 | --------------------------------------------------- | ---------------- |
 | Mac, layar seukuran Pixel 7                         | 60               |
 | Mac yang sama, prosesornya diperlambat 4 dan 6 kali | 60               |
-| HP uji                                              | Belum diukur     |
+| HP Android pemilik, 26 Desember 2026                | 60               |
 
-Memperlambat prosesor tidak memperlambat kartu grafis, jadi angka di Mac belum mewakili ponsel. `/uji-3d` bisa dibuka tanpa masuk dan tidak memakai data siapa pun, supaya bisa dicoba di ponsel mana saja.
+Memperlambat prosesor tidak memperlambat kartu grafis, jadi angka di Mac tidak mewakili ponsel. Yang membuktikan target 30 adalah hasil di HP: 56 perintah gambar, tanpa gambar terlambat, mode penuh. `/uji-3d` bisa dibuka tanpa masuk dan tidak memakai data siapa pun, supaya bisa dicoba di ponsel mana saja.
