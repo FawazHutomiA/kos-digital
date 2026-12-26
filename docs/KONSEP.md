@@ -62,7 +62,7 @@ Selain itu ada **admin platform**, yaitu Anda sebagai penjual SaaS. Admin platfo
 | --------------------------------- | ---------------- | ----------------------------- | -------------------------------------------------- |
 | Bangunan 3D                       | Semua properti   | Properti tugasnya             | Kamar sendiri; kamar lain abu-abu tanpa keterangan |
 | Status bayar kamar                | Ya               | Ya, status saja               | Kamar sendiri                                      |
-| Nominal tagihan                   | Ya               | Jika diizinkan owner          | Tagihan sendiri                                    |
+| Harga sewa dan nominal tagihan    | Ya               | Jika diizinkan owner          | Tagihan sendiri                                    |
 | Atur bangunan, tipe, harga, denda | Ya               | Tidak                         | Tidak                                              |
 | Tambah penghuni dan kontrak       | Ya               | Mengusulkan, owner menyetujui | Tidak                                              |
 | Kontak penghuni                   | Ya               | Ya, di properti tugasnya      | Data sendiri                                       |
@@ -322,7 +322,7 @@ Uang disimpan sebagai bilangan bulat rupiah. Tanggal tagihan disimpan sebagai ta
 | Akun       | `pengguna`, `sesi`, `undangan`, `tautan_sandi`, `percobaan`  | Login, sesi aktif, undangan sekali pakai      |
 | Organisasi | `organisasi`, `keanggotaan`, `penugasan`                     | Pelanggan SaaS, peran, properti tugas penjaga |
 | Properti   | `properti`, `tipe_kamar`, `kamar`                            | Lantai, ukuran, harga                         |
-| Barang     | `jenis_barang`, `barang`, `servis`                           | Umur, harga baru, riwayat biaya               |
+| Barang     | `barang`, `servis`                                           | Umur, harga baru, riwayat biaya               |
 | Hunian     | `penghuni`, `kontrak`, `uang_jaminan`                        | Data orang, kesepakatan, jaminan              |
 | Uang       | `tagihan`, `pembayaran`, `alokasi`, `setoran`, `pengeluaran` | Pokok, denda, cicilan, uang tunai penjaga     |
 | Layanan    | `keluhan`, `keluhan_log`, `pengumuman`, `notifikasi`         | Alur kerja dan pesan                          |
@@ -418,15 +418,15 @@ Prototipe tetap disimpan sebagai pembanding perilaku sampai Sprint 6 selesai.
 
 Pilihan bawaan dipakai jika tidak ada masukan. Tidak ada yang menghalangi Sprint 0.
 
-| Keputusan                             | Pilihan bawaan                     | Paling lambat |
-| ------------------------------------- | ---------------------------------- | ------------- |
-| Penjaga boleh melihat nominal tagihan | Tidak, owner bisa mengizinkan      | Sprint 1      |
-| Nama produk dan domain                | "Tom Kos", domain belum dipilih    | Sprint 1      |
-| Pembayaran rilis pertama              | Manual dengan bukti transfer       | Sprint 5      |
-| Kos untuk pilot                       | 2–3 kos kenalan                    | Sprint 8      |
-| Model AI                              | Gemini, model ditentukan hasil uji | Sprint 9      |
-| Harga paket                           | Tabel di bagian 7                  | Sprint 10     |
-| Badan usaha dan konsultan hukum       | Belum ada                          | Sprint 11     |
+| Keputusan                               | Pilihan bawaan                     | Paling lambat |
+| --------------------------------------- | ---------------------------------- | ------------- |
+| Penjaga boleh melihat harga dan nominal | Tidak, owner bisa mengizinkan      | Sprint 1      |
+| Nama produk dan domain                  | "Tom Kos", domain belum dipilih    | Sprint 1      |
+| Pembayaran rilis pertama                | Manual dengan bukti transfer       | Sprint 5      |
+| Kos untuk pilot                         | 2–3 kos kenalan                    | Sprint 8      |
+| Model AI                                | Gemini, model ditentukan hasil uji | Sprint 9      |
+| Harga paket                             | Tabel di bagian 7                  | Sprint 10     |
+| Badan usaha dan konsultan hukum         | Belum ada                          | Sprint 11     |
 
 ## 15. Risiko
 

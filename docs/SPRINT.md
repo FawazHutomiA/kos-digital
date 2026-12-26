@@ -78,7 +78,7 @@ Pasangan dari [KONSEP.md](KONSEP.md). Versi 1, 26 Desember 2026.
 - Undangan yang sudah dipakai atau kedaluwarsa ditolak
 - Mencabut akses penjaga langsung mengakhiri sesinya
 
-**Status:** selesai ditulis 26 Desember 2026, belum dirilis. Keputusannya ada di [catatan 0004](keputusan/0004-akun-dan-hak-akses.md). Pengiriman tautan lewat email menunggu domain dan penyedia email.
+**Status:** dirilis 26 Desember 2026. Keputusannya ada di [catatan 0004](keputusan/0004-akun-dan-hak-akses.md). Pengiriman tautan lewat email menunggu domain dan penyedia email.
 
 ## Sprint 2: Properti, kamar, dan barang
 
@@ -96,6 +96,8 @@ Pasangan dari [KONSEP.md](KONSEP.md). Versi 1, 26 Desember 2026.
 - Nomor kamar ganda dan ukuran di luar batas ditolak dengan pesan yang jelas
 - Mengganti tipe tidak menghilangkan riwayat barang
 - Penjaga bisa melihat properti tugasnya, tetapi tidak bisa mengubah pengaturannya
+
+**Status:** selesai ditulis 26 Desember 2026, menunggu persetujuan untuk dirilis. Keputusannya ada di [catatan 0005](keputusan/0005-kamar-dan-barang.md).
 
 ## Sprint 3: Kos 3D
 

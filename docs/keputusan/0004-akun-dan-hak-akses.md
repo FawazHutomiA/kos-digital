@@ -35,4 +35,4 @@ Per 15 menit: 5 kali masuk per akun dari satu alamat IP, 50 per akun, dan 30 per
 
 ## Penjaga tidak melihat nominal tagihan
 
-Itu pilihan bawaan. Owner bisa mengizinkannya per penjaga di halaman Anggota. Pengaturannya sudah disimpan, dan mulai berpengaruh saat tagihan dibuat di Sprint 5.
+Itu pilihan bawaan. Owner bisa mengizinkannya per penjaga di halaman Anggota. Sejak Sprint 2 izin yang sama juga mengatur harga sewa, dan nanti berlaku untuk tagihan di Sprint 5.
