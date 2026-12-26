@@ -129,7 +129,8 @@ Ada dua tahap pembayaran:
 
 - Penghuni mengklik barang di kamarnya, menulis masalah, dan menambahkan foto.
 - Alurnya: baru, dikerjakan, menunggu konfirmasi, selesai. Penghuni bisa membuka kembali jika belum beres.
-- Biaya servis masuk ke riwayat barang dan laporan pengeluaran.
+- Bila pelapor tidak menjawab selama 3 hari, pengelola boleh menutup keluhannya.
+- Biaya servis masuk ke riwayat barang dan laporan pengeluaran. Lihat [keputusan 0009](keputusan/0009-keluhan-dan-pengeluaran.md).
 - Saran ganti barang muncul jika servis dalam setahun mencapai 3 kali dan biayanya lebih dari 35% harga baru. Rumus ini dihitung kode, bukan AI.
 
 ### 4.6 Notifikasi
@@ -322,10 +323,10 @@ Uang disimpan sebagai bilangan bulat rupiah. Tanggal tagihan disimpan sebagai ta
 | Akun       | `pengguna`, `sesi`, `undangan`, `tautan_sandi`, `percobaan`                          | Login, sesi aktif, undangan sekali pakai      |
 | Organisasi | `organisasi`, `keanggotaan`, `penugasan`                                             | Pelanggan SaaS, peran, properti tugas penjaga |
 | Properti   | `properti`, `tipe_kamar`, `kamar`                                                    | Lantai, ukuran, harga                         |
-| Barang     | `barang`, `servis`                                                                   | Umur, harga baru, riwayat biaya               |
+| Barang     | `barang`, `harga_barang`                                                             | Umur, harga baru. Servis ada di `pengeluaran` |
 | Hunian     | `penghuni`, `kontrak`, `ketentuan_kontrak`, `pemeriksaan_barang`, `potongan_jaminan` | Data orang, kesepakatan, jaminan              |
 | Uang       | `tagihan`, `pembayaran`, `urutan_kuitansi`, `pengeluaran`                            | Pokok, denda, cicilan, uang tunai penjaga     |
-| Layanan    | `keluhan`, `keluhan_log`, `pengumuman`, `notifikasi`                                 | Alur kerja dan pesan                          |
+| Layanan    | `keluhan`, `keluhan_foto`, `keluhan_log`, `pengumuman`, `notifikasi`                 | Alur kerja dan pesan                          |
 | File       | `berkas`                                                                             | Bukti transfer, foto, nota                    |
 | AI         | `percakapan`, `pesan_ai`, `pemakaian_ai`                                             | Riwayat dan kuota                             |
 | SaaS       | `paket`, `langganan`, `tagihan_langganan`                                            | Tagihan kepada pelanggan                      |

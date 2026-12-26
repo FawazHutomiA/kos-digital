@@ -60,11 +60,11 @@ Perintah itu menampilkan perubahannya, meminta konfirmasi, dan mencatat waktu un
 
 Setiap push ke `main` dirilis otomatis oleh Vercel. Variabel yang harus ada di proyek Vercel:
 
-| Variabel                | Asal                                                                                                                     |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `DATABASE_URL`          | Terisi otomatis dari Neon                                                                                                |
-| `CRON_SECRET`           | Teks acak minimal 16 karakter, dibuat sekali                                                                             |
-| `BLOB_READ_WRITE_TOKEN` | Vercel → Storage → Blob, untuk bukti transfer dan cadangan. Pilih "Add a read-write token env var" saat menyambungkannya |
+| Variabel                | Asal                                                                                                                                  |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`          | Terisi otomatis dari Neon                                                                                                             |
+| `CRON_SECRET`           | Teks acak minimal 16 karakter, dibuat sekali                                                                                          |
+| `BLOB_READ_WRITE_TOKEN` | Vercel → Storage → Blob, untuk bukti transfer, foto, nota, dan cadangan. Pilih "Add a read-write token env var" saat menyambungkannya |
 
 ## Memulihkan cadangan
 
@@ -112,14 +112,14 @@ Uji yang membutuhkan database, termasuk uji browser, hanya berjalan di CI pada d
 
 ## Isi folder
 
-| Folder           | Isi                                      |
-| ---------------- | ---------------------------------------- |
-| `apps/web`       | Next.js, hanya tampilan                  |
-| `crates/domain`  | Aturan bisnis tanpa database             |
-| `crates/db`      | Query dan migrasi                        |
-| `crates/api`     | API dan spesifikasi OpenAPI              |
-| `crates/worker`  | Pekerjaan di belakang layar dan cadangan |
-| `crates/berkas`  | Penyimpanan bukti transfer dan cadangan  |
-| `alat/klien-api` | Pembuat klien API untuk web              |
-| `scripts`        | Perintah `pnpm` di atas                  |
-| `prototipe`      | Prototipe 3D awal, acuan sampai Sprint 6 |
+| Folder           | Isi                                                  |
+| ---------------- | ---------------------------------------------------- |
+| `apps/web`       | Next.js, hanya tampilan                              |
+| `crates/domain`  | Aturan bisnis tanpa database                         |
+| `crates/db`      | Query dan migrasi                                    |
+| `crates/api`     | API dan spesifikasi OpenAPI                          |
+| `crates/worker`  | Pekerjaan di belakang layar dan cadangan             |
+| `crates/berkas`  | Penyimpanan bukti transfer, foto, nota, dan cadangan |
+| `alat/klien-api` | Pembuat klien API untuk web                          |
+| `scripts`        | Perintah `pnpm` di atas                              |
+| `prototipe`      | Prototipe 3D awal, acuan sampai Sprint 6             |

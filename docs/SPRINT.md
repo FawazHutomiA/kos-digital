@@ -181,6 +181,8 @@ Pasangan dari [KONSEP.md](KONSEP.md). Versi 1, 26 Desember 2026.
 - Saran ganti muncul tepat pada batas rumusnya
 - File yang bukan gambar atau PDF ditolak, dan foto tidak bisa dibuka tanpa hak akses
 
+**Status:** siap dirilis 26 Desember 2026. Keputusannya ada di [catatan 0009](keputusan/0009-keluhan-dan-pengeluaran.md).
+
 Prototipe bisa dipensiunkan setelah sprint ini.
 
 ## Sprint 7: Portal penghuni, PWA, dan notifikasi
