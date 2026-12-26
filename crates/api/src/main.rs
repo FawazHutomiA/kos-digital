@@ -29,10 +29,9 @@ fn env(nama: &str) -> anyhow::Result<String> {
     std::env::var(nama).with_context(|| format!("variabel {nama} belum diisi, lihat .env.example"))
 }
 
-/// Migrasi butuh satu sesi utuh, jadi tidak boleh lewat pengumpul sambungan Neon.
 fn sambung_langsung() -> anyhow::Result<PgPool> {
-    let url = env("DATABASE_URL_UNPOOLED").or_else(|_| env("DATABASE_URL"))?;
-    Ok(kos_db::sambung(&url)?)
+    let url = env("DATABASE_URL")?;
+    Ok(kos_db::sambung(&kos_db::alamat_langsung(&url))?)
 }
 
 async fn migrasi() -> anyhow::Result<()> {

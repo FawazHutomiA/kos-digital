@@ -26,7 +26,7 @@ Pasang pustaka web:
 pnpm install
 ```
 
-Salin `.env.example` menjadi `.env.local`, lalu isi kedua alamat database dari Vercel → Storage. File itu diabaikan Git.
+Salin `.env.example` menjadi `.env.local`, lalu isi `DATABASE_URL` dari Vercel → Storage. File itu diabaikan Git.
 
 > **Ini database production.** Tidak ada database lain. Semua yang Anda simpan lewat aplikasi di komputer ini langsung terlihat oleh pengguna.
 
@@ -58,11 +58,10 @@ Perintah itu menampilkan perubahannya, meminta konfirmasi, dan mencatat waktu un
 
 Setiap push ke `main` dirilis otomatis oleh Vercel. Variabel yang harus ada di proyek Vercel:
 
-| Variabel                | Asal                                         |
-| ----------------------- | -------------------------------------------- |
-| `DATABASE_URL`          | Terisi otomatis dari Neon                    |
-| `DATABASE_URL_UNPOOLED` | Terisi otomatis dari Neon                    |
-| `CRON_SECRET`           | Teks acak minimal 16 karakter, dibuat sekali |
+| Variabel       | Asal                                         |
+| -------------- | -------------------------------------------- |
+| `DATABASE_URL` | Terisi otomatis dari Neon                    |
+| `CRON_SECRET`  | Teks acak minimal 16 karakter, dibuat sekali |
 
 ## Mengubah API
 
