@@ -57,7 +57,7 @@ Pasangan dari [KONSEP.md](KONSEP.md). Versi 1, 26 Desember 2026.
 - Mengubah tipe data di Rust tanpa memperbarui frontend membuat CI gagal
 - Hasil percobaan versi dicatat, beserta cadangan yang dipilih bila ada yang tidak cocok
 
-**Status:** selesai dibangun 26 Desember 2026, menunggu persetujuan. CI sudah ditulis dan setiap langkahnya dijalankan di komputer lokal, tetapi belum pernah berjalan di GitHub. Hasil uji versi ada di [catatan keputusan](keputusan/0001-uji-versi.md).
+**Status:** selesai dibangun 26 Desember 2026, menunggu persetujuan. Semua pemeriksaan CI lolos di GitHub. Hasil uji versi ada di [catatan keputusan](keputusan/0001-uji-versi.md).
 
 ## Sprint 1: Akun, organisasi, dan hak akses
 
