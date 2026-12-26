@@ -1,4 +1,4 @@
-import type { Bangunan, Jenis } from './api';
+import type { Bangunan, Hunian, Jenis } from './api';
 import { type Letak, tata } from './tata';
 
 export type KamarDenah = {
@@ -10,11 +10,16 @@ export type KamarDenah = {
   z: number;
   lebar: number;
   panjang: number;
+  /** Kosong untuk kamar milik orang lain, yang nomornya juga tidak dikirim ke penghuni. */
+  hunian: Hunian | null;
   barang: Jenis[];
   letak: Letak[];
   /** Barang yang ada di tipenya, tetapi tidak punya tempat di ukuran ini. */
   tidakMuat: Jenis[];
 };
+
+/** Kamar orang lain digambar tanpa isi dan tidak bisa dibuka. */
+export const bisaDibuka = (k: KamarDenah) => k.hunian !== null;
 
 export type LantaiDenah = { nomor: number; lebar: number; kamar: KamarDenah[] };
 
@@ -49,6 +54,7 @@ export function susunDenah(p: Pick<Bangunan, 'nama' | 'jumlah_lantai' | 'tipe' |
           z: -panjang / 2 + d.panjang / 2,
           lebar: d.lebar,
           panjang: d.panjang,
+          hunian: d.k.hunian,
           barang: d.tipe.barang,
           ...(tataan.get(d.tipe.id) ?? { letak: [], tidakMuat: [] }),
         };
@@ -69,7 +75,7 @@ export function alamatPilihan({ lantai, kamar, barang }: Pilihan): string {
 
 /** Alamat yang tidak cocok dengan bangunannya diabaikan, bukan dianggap kesalahan. */
 export function bacaPilihan(cari: Pick<URLSearchParams, 'get'>, denah: Denah): Pilihan {
-  const kamar = denah.lantai.flatMap((l) => l.kamar).find((k) => k.id === cari.get('kamar'));
+  const kamar = denah.lantai.flatMap((l) => l.kamar).find((k) => bisaDibuka(k) && k.id === cari.get('kamar'));
   if (kamar) return { kamar: kamar.id, barang: kamar.barang.find((j) => j === cari.get('barang')) };
   const lantai = denah.lantai.find((l) => String(l.nomor) === cari.get('lantai'));
   return lantai ? { lantai: lantai.nomor } : {};

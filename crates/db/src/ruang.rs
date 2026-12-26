@@ -13,7 +13,7 @@ use crate::akun::PeranDb;
 pub struct Ruang {
     tx: Transaction<'static, Postgres>,
     pub(crate) organisasi: Uuid,
-    pelaku: Uuid,
+    pub(crate) pelaku: Uuid,
 }
 
 #[derive(Debug, FromRow)]
@@ -47,6 +47,7 @@ pub struct Undangan {
     #[sqlx(try_from = "jiff_sqlx::Timestamp")]
     pub kedaluwarsa: Timestamp,
     pub properti: Vec<String>,
+    pub penghuni: Option<String>,
 }
 
 #[derive(Debug, FromRow)]
@@ -255,7 +256,8 @@ impl Ruang {
         sqlx::query_as(
             "SELECT u.id, u.peran::text AS peran, p.nama AS pengundang, u.kedaluwarsa,
                     ARRAY(SELECT r.nama FROM undangan_properti t JOIN properti r ON r.id = t.properti_id
-                          WHERE t.undangan_id = u.id ORDER BY r.nama) AS properti
+                          WHERE t.undangan_id = u.id ORDER BY r.nama) AS properti,
+                    (SELECT h.nama FROM penghuni h WHERE h.id = u.penghuni_id) AS penghuni
              FROM undangan u JOIN pengguna p ON p.id = u.dibuat_oleh
              WHERE u.dipakai_pada IS NULL AND u.dibatalkan_pada IS NULL AND u.kedaluwarsa > now()
                AND ($1::uuid IS NULL OR u.dibuat_oleh = $1)
@@ -270,17 +272,19 @@ impl Ruang {
         &mut self,
         peran: PeranDb,
         properti: &[Uuid],
+        penghuni: Option<Uuid>,
         token_hash: &[u8],
     ) -> Result<(Uuid, Timestamp), sqlx::Error> {
         let (id, kedaluwarsa): (Uuid, jiff_sqlx::Timestamp) = sqlx::query_as(
-            "INSERT INTO undangan (organisasi_id, token_hash, peran, dibuat_oleh, kedaluwarsa)
-             VALUES ($1, $2, $3::text::peran, $4, now() + interval '3 days')
+            "INSERT INTO undangan (organisasi_id, token_hash, peran, dibuat_oleh, penghuni_id, kedaluwarsa)
+             VALUES ($1, $2, $3::text::peran, $4, $5, now() + interval '3 days')
              RETURNING id, kedaluwarsa",
         )
         .bind(self.organisasi)
         .bind(token_hash)
         .bind(peran.0.teks())
         .bind(self.pelaku)
+        .bind(penghuni)
         .fetch_one(&mut *self.tx)
         .await?;
         sqlx::query(

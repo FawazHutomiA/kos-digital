@@ -1,5 +1,6 @@
 import { NAMA_BARANG } from '@/lib/bangunan';
-import type { Denah, KamarDenah, Pilihan } from '@/lib/denah';
+import { bisaDibuka, type Denah, type KamarDenah, type Pilihan } from '@/lib/denah';
+import { WARNA_HUNIAN } from '@/lib/hunian';
 import { alas, type Letak } from '@/lib/tata';
 import { KePilihan } from './ke-pilihan';
 
@@ -26,18 +27,26 @@ function Tampak({ denah, pilihan, onPilih }: Omit<Props, 'letak'>) {
     <div className="flex min-h-full w-max min-w-full flex-col justify-center gap-1.5">
       {lantai.map((l) => (
         <div key={l.nomor} className="flex min-h-16 gap-1.5 border-redam border-b-4 pb-0.5">
-          {l.kamar.map((k) => (
-            <KePilihan
-              key={k.id}
-              pilihan={{ kamar: k.id }}
-              onPilih={onPilih}
-              tabIndex={-1}
-              style={{ flexGrow: k.lebar }}
-              className="flex min-w-14 basis-0 items-center justify-center rounded-t-md border border-garis bg-kertas px-1 font-bold hover:bg-aksen-muda"
-            >
-              {k.nomor}
-            </KePilihan>
-          ))}
+          {l.kamar.map((k) =>
+            !bisaDibuka(k) ? (
+              <div
+                key={k.id}
+                style={{ flexGrow: k.lebar, background: WARNA_HUNIAN.lain.alas }}
+                className="min-w-14 basis-0 rounded-t-md border border-garis"
+              />
+            ) : (
+              <KePilihan
+                key={k.id}
+                pilihan={{ kamar: k.id }}
+                onPilih={onPilih}
+                tabIndex={-1}
+                style={{ flexGrow: k.lebar, background: WARNA_HUNIAN[k.hunian ?? 'lain'].alas }}
+                className="flex min-w-14 basis-0 items-center justify-center rounded-t-md border border-garis px-1 font-bold hover:border-aksen"
+              >
+                {k.nomor}
+              </KePilihan>
+            ),
+          )}
         </div>
       ))}
     </div>

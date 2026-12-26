@@ -5,6 +5,15 @@ const RAGAM = {
   segera: { teks: 'Segera jatuh tempo', ikon: 'jam', kelas: 'bg-segera-muda text-segera' },
   menunggak: { teks: 'Menunggak', ikon: 'seru', kelas: 'bg-menunggak-muda text-menunggak' },
   kosong: { teks: 'Kosong', ikon: 'pintu', kelas: 'bg-kosong-muda text-kosong' },
+  dipesan: { teks: 'Dipesan', ikon: 'kalender', kelas: 'bg-dipesan-muda text-dipesan' },
+  terisi: { teks: 'Terisi', ikon: 'orang', kelas: 'bg-terisi-muda text-terisi' },
+  akan_kosong: { teks: 'Akan kosong', ikon: 'keluar', kelas: 'bg-akan-kosong-muda text-akan-kosong' },
+  usulan: { teks: 'Menunggu persetujuan', ikon: 'jam', kelas: 'bg-aksen text-white' },
+  akan_masuk: { teks: 'Akan masuk', ikon: 'kalender', kelas: 'bg-dipesan-muda text-dipesan' },
+  aktif: { teks: 'Tinggal', ikon: 'orang', kelas: 'bg-terisi-muda text-terisi' },
+  akan_keluar: { teks: 'Akan keluar', ikon: 'keluar', kelas: 'bg-akan-kosong-muda text-akan-kosong' },
+  selesai: { teks: 'Sudah keluar', ikon: 'centang', kelas: 'bg-kosong-muda text-kosong' },
+  batal: { teks: 'Dibatalkan', ikon: 'silang', kelas: 'bg-kosong-muda text-kosong' },
   rusak: { teks: 'Ada keluhan', ikon: 'kunciPas', kelas: 'bg-rusak-muda text-rusak' },
 } satisfies Record<string, { teks: string; ikon: NamaIkon; kelas: string }>;
 

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Denah, KamarDenah, LantaiDenah } from '@/lib/denah';
+import { WARNA_HUNIAN } from '@/lib/hunian';
 import { type Bagian, gabung, geser, kotak, tabung } from './bentuk';
 
 /** Tinggi ruang, tebal pelat, dan jarak antarlantai dalam meter. */
@@ -9,8 +10,6 @@ export const TINGKAT = RUANG + PELAT;
 const LORONG = 1.4;
 const DINDING = '#f2f0ea';
 const BESI = '#59636f';
-const ALAS_KAMAR = '#e3ddd0';
-const TEPI_KAMAR = '#8793b8';
 
 /** Pelat, pagar lorong, tangga, dan tiang satu lantai. Tetap terlihat saat satu kamar dibuka. */
 export function rangka(l: LantaiDenah, d: Denah): THREE.BufferGeometry {
@@ -65,11 +64,12 @@ function dindingPintu(lebar: number): Bagian[] {
 function alasKamar(k: KamarDenah, d: Denah): Bagian[] {
   // Kamar yang lebih pendek dari lantainya: garis tepinya menempel di lantai, bukan di pinggir pelat.
   const diPinggir = k.panjang > d.panjang - 0.01;
+  const { tepi, alas } = WARNA_HUNIAN[k.hunian ?? 'lain'];
   return [
-    [kotak(k.lebar - 0.1, 0.02, k.panjang), ALAS_KAMAR, [0, 0.01, 0]],
+    [kotak(k.lebar - 0.1, 0.02, k.panjang), alas, [0, 0.01, 0]],
     [
       kotak(k.lebar - 0.06, diPinggir ? PELAT + 0.03 : 0.06, 0.09),
-      TEPI_KAMAR,
+      tepi,
       [0, diPinggir ? -PELAT / 2 + 0.01 : 0.03, k.panjang / 2 + 0.07],
     ],
   ];

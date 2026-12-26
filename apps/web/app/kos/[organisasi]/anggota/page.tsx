@@ -77,13 +77,12 @@ function Anggota({
           {a.nama} {a.saya && <span className="font-normal text-base text-redam">(Anda)</span>}
         </p>
         <p className="text-redam">{[NAMA_PERAN[a.peran], a.nomor_hp, a.email].filter(Boolean).join(' · ')}</p>
-        {a.peran !== 'owner' && (
+        {a.peran === 'penjaga' && (
           <p className="mt-2">
             {nama.length > 0 ? nama.join(', ') : 'Belum ditugaskan ke properti mana pun'}
-            {a.peran === 'penjaga' &&
-              (a.lihat_nominal
-                ? '. Boleh melihat harga sewa dan nominal tagihan.'
-                : '. Harga sewa dan nominal tagihan disembunyikan.')}
+            {a.lihat_nominal
+              ? '. Boleh melihat harga sewa dan nominal tagihan.'
+              : '. Harga sewa dan nominal tagihan disembunyikan.'}
           </p>
         )}
       </div>
@@ -104,18 +103,11 @@ function Anggota({
             atur.mutate(e.currentTarget);
           }}
         >
-          <PilihProperti
-            judul={a.peran === 'penghuni' ? 'Tinggal di' : 'Bertugas di'}
-            properti={properti}
-            banyak={a.peran === 'penjaga'}
-            awal={a.properti}
-          />
-          {a.peran === 'penjaga' && (
-            <label className="mt-2 flex min-h-11 items-center gap-3">
-              <input type="checkbox" name="lihat_nominal" defaultChecked={a.lihat_nominal} className="size-5" />
-              Boleh melihat harga sewa dan nominal tagihan
-            </label>
-          )}
+          <PilihProperti judul="Bertugas di" properti={properti} awal={a.properti} />
+          <label className="mt-2 flex min-h-11 items-center gap-3">
+            <input type="checkbox" name="lihat_nominal" defaultChecked={a.lihat_nominal} className="size-5" />
+            Boleh melihat harga sewa dan nominal tagihan
+          </label>
           <div className="mt-3 flex flex-wrap gap-3">
             <Tombol type="submit" ragam="utama" sibuk={atur.isPending}>
               Simpan
@@ -128,7 +120,7 @@ function Anggota({
         <div className="flex flex-wrap gap-3">
           {a.peran !== 'owner' && (
             <>
-              <Tombol onClick={() => setUbah(true)}>Atur tugas</Tombol>
+              {a.peran === 'penjaga' && <Tombol onClick={() => setUbah(true)}>Atur tugas</Tombol>}
               <Tombol sibuk={sandi.isPending} onClick={() => sandi.mutate()}>
                 Buat kata sandi baru
               </Tombol>

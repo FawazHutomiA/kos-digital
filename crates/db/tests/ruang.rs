@@ -89,6 +89,11 @@ async fn rahasia_dan_riwayat_terkunci_bagi_aplikasi(pool: PgPool) -> sqlx::Resul
         "DELETE FROM log_audit",
         "DELETE FROM kamar",
         "DELETE FROM barang",
+        "DELETE FROM penghuni",
+        "DELETE FROM kontrak",
+        "DELETE FROM pemeriksaan_barang",
+        "UPDATE potongan_jaminan SET jumlah = 1",
+        "UPDATE penghuni SET keanggotaan_id = NULL",
     ] {
         let mut ruang = Ruang::mulai(&pool, a, pengguna).await?;
         let galat = sqlx::query(perintah)

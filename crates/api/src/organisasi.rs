@@ -228,6 +228,9 @@ pub struct Undangan {
     pub pengundang: String,
     /// Nama properti tugasnya nanti.
     pub properti: Vec<String>,
+    /// Nama penghuni yang diundang.
+    #[schema(required = true)]
+    pub penghuni: Option<String>,
     #[schema(value_type = String, format = DateTime)]
     pub kedaluwarsa: Timestamp,
 }
@@ -257,6 +260,7 @@ pub async fn daftar_undangan(
                 peran: u.peran.into(),
                 pengundang: u.pengundang,
                 properti: u.properti,
+                penghuni: u.penghuni,
                 kedaluwarsa: u.kedaluwarsa,
             })
             .collect(),
@@ -278,6 +282,7 @@ pub struct UndanganBaru {
     pub kedaluwarsa: Timestamp,
 }
 
+/// Undang owner lain atau penjaga. Penghuni diundang lewat datanya sendiri.
 #[utoipa::path(post, path = "/organisasi/{organisasi}/undangan", operation_id = "buatUndangan",
     params(("organisasi" = Uuid, Path)), request_body = IsianUndangan, responses(
     (status = 201, body = UndanganBaru),
@@ -291,27 +296,25 @@ pub async fn buat_undangan(
     saya: Anggota,
     Isi(isian): Isi<IsianUndangan>,
 ) -> Result<(StatusCode, Json<UndanganBaru>), Galat> {
+    saya.wajib(OWNER)?;
     let peran: Peran = isian.peran.into();
-    if !saya.peran.boleh_mengundang(peran) {
-        return Err(Galat::TidakDiizinkan);
+    if peran == Peran::Penghuni {
+        return Err(Galat::Isian(
+            "peran",
+            "Undang penghuni dari halaman kontraknya.",
+        ));
     }
-    let salah = match peran {
-        Peran::Owner if !isian.properti.is_empty() => {
-            Some("Owner selalu bisa membuka semua properti.")
-        }
-        Peran::Penghuni if isian.properti.len() != 1 => {
-            Some("Pilih satu properti tempat penghuni tinggal.")
-        }
-        _ => None,
-    };
-    if let Some(pesan) = salah {
-        return Err(Galat::Isian("properti", pesan));
+    if peran == Peran::Owner && !isian.properti.is_empty() {
+        return Err(Galat::Isian(
+            "properti",
+            "Owner selalu bisa membuka semua properti.",
+        ));
     }
     let mut ruang = saya.ruang(&app).await?;
     periksa_properti(&mut ruang, &saya, &isian.properti).await?;
     let (token, hash) = rahasia::token().map_err(Galat::KataSandi)?;
     let (id, kedaluwarsa) = ruang
-        .buat_undangan(PeranDb(peran), &isian.properti, &hash)
+        .buat_undangan(PeranDb(peran), &isian.properti, None, &hash)
         .await?;
     ruang.simpan().await?;
     Ok((

@@ -1,7 +1,7 @@
 import { type ThreeEvent, useFrame, useThree } from '@react-three/fiber';
 import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
-import type { Denah, KamarDenah, LantaiDenah, Pilihan } from '@/lib/denah';
+import { bisaDibuka, type Denah, type KamarDenah, type LantaiDenah, type Pilihan } from '@/lib/denah';
 import type { Bentuk, Letak } from '@/lib/tata';
 import { BAHAN, BAHAN_PILIH, bentukPerabot } from './bentuk';
 import { Gerak, type Panggung } from './gerak';
@@ -154,6 +154,7 @@ function Lantai({
     }
     return [...isi];
   }, [l]);
+  const terbuka = useMemo(() => l.kamar.filter(bisaDibuka), [l]);
   return (
     <>
       <mesh geometry={tulang} material={BAHAN} castShadow receiveShadow />
@@ -163,8 +164,8 @@ function Lantai({
           <Kumpulan key={`${bentuk}${letak.length}`} bentuk={bentuk} letak={letak} />
         ))}
       </group>
-      {bisaKlik && l.kamar.length > 0 && (
-        <Sasaran key={l.kamar.length} kamar={l.kamar} bergerak={bergerak} onKamar={onKamar} />
+      {bisaKlik && terbuka.length > 0 && (
+        <Sasaran key={terbuka.length} kamar={terbuka} bergerak={bergerak} onKamar={onKamar} />
       )}
     </>
   );

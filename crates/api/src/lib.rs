@@ -3,6 +3,7 @@
 mod akun;
 mod galat;
 mod jadwal;
+mod kontrak;
 mod kos;
 mod masuk;
 mod organisasi;
@@ -66,6 +67,17 @@ fn rute() -> OpenApiRouter<Aplikasi> {
         .routes(routes!(kos::arsipkan_kamar))
         .routes(routes!(kos::atur_barang))
         .routes(routes!(kos::ganti_barang))
+        .routes(routes!(kontrak::daftar, kontrak::buat))
+        .routes(routes!(kontrak::buka))
+        .routes(routes!(kontrak::setujui))
+        .routes(routes!(kontrak::batalkan))
+        .routes(routes!(kontrak::perpanjang))
+        .routes(routes!(kontrak::pindah))
+        .routes(routes!(kontrak::atur_jaminan))
+        .routes(routes!(kontrak::rencana_keluar))
+        .routes(routes!(kontrak::akhiri))
+        .routes(routes!(kontrak::atur_penghuni))
+        .routes(routes!(kontrak::undang))
         .routes(routes!(organisasi::daftar_anggota))
         .routes(routes!(organisasi::atur_anggota, organisasi::cabut_anggota))
         .routes(routes!(organisasi::buat_tautan_sandi))

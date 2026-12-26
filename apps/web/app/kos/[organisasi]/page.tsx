@@ -7,11 +7,14 @@ import { kelasTombol } from '@/komponen/tombol';
 import type { Properti } from '@/lib/api';
 import { pesanGalat } from '@/lib/klien';
 import { useProperti } from '@/lib/kos';
+import { KamarSaya } from './kamar-saya';
 import { useKos } from './kerangka';
 
-const KARTU = 'block h-full rounded-xl border border-garis bg-kertas px-5 py-4';
+export default function Beranda() {
+  return useKos().peran === 'penghuni' ? <KamarSaya /> : <DaftarProperti />;
+}
 
-export default function PropertiHalaman() {
+function DaftarProperti() {
   const kos = useKos();
   const { data, error } = useProperti(kos.id);
   const owner = kos.peran === 'owner';
@@ -30,16 +33,13 @@ export default function PropertiHalaman() {
         <ul className="grid gap-3 sm:grid-cols-2">
           {data.map((p) => (
             <li key={p.id}>
-              {kos.peran === 'penghuni' ? (
-                <div className={KARTU}>
-                  <p className="font-bold text-lg">{p.nama}</p>
-                </div>
-              ) : (
-                <Link href={`/kos/${kos.id}/properti/${p.id}`} className={`${KARTU} hover:border-redam`}>
-                  <p className="font-bold text-lg">{p.nama}</p>
-                  <p className="text-redam">{ringkas(p)}</p>
-                </Link>
-              )}
+              <Link
+                href={`/kos/${kos.id}/properti/${p.id}`}
+                className="block h-full rounded-xl border border-garis bg-kertas px-5 py-4 hover:border-redam"
+              >
+                <p className="font-bold text-lg">{p.nama}</p>
+                <p className="text-redam">{ringkas(p)}</p>
+              </Link>
             </li>
           ))}
         </ul>

@@ -59,6 +59,9 @@ const kamar = (id: string, lantai: number, diarsipkan = false) => ({
   lantai,
   harga: 1,
   diarsipkan,
+  hunian: 'kosong' as const,
+  kontrak: null,
+  penghuni: null,
 });
 const properti = {
   nama: 'Melati',
@@ -85,6 +88,9 @@ test('pilihan bolak-balik lewat alamat', () => {
   ]) {
     expect(bacaPilihan(new URLSearchParams(alamatPilihan(p)), d)).toEqual(p);
   }
+  const samar = susunDenah({ ...properti, kamar: [{ ...kamar('9', 1), hunian: null }] });
+  expect(samar.lantai[0]?.kamar).toHaveLength(1);
+  expect(bacaPilihan(new URLSearchParams('?kamar=9'), samar)).toEqual({});
   for (const salah of ['?kamar=103', '?kamar=x', '?lantai=9', '?lantai=dua']) {
     expect(bacaPilihan(new URLSearchParams(salah), d)).toEqual({});
   }

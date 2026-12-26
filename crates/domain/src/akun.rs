@@ -21,14 +21,6 @@ impl Peran {
     pub fn dari_teks(teks: &str) -> Option<Self> {
         Self::SEMUA.into_iter().find(|p| p.teks() == teks)
     }
-
-    pub fn boleh_mengundang(self, calon: Self) -> bool {
-        match self {
-            Self::Owner => true,
-            Self::Penjaga => calon == Self::Penghuni,
-            Self::Penghuni => false,
-        }
-    }
 }
 
 /// Nama pengguna untuk masuk, dalam satu bentuk baku.
@@ -169,11 +161,10 @@ mod tests {
     }
 
     #[test]
-    fn hanya_owner_yang_mengundang_semua_peran() {
-        let boleh = |p: Peran| Peran::SEMUA.map(|calon| p.boleh_mengundang(calon));
-        assert_eq!(boleh(Peran::Owner), [true, true, true]);
-        assert_eq!(boleh(Peran::Penjaga), [false, false, true]);
-        assert_eq!(boleh(Peran::Penghuni), [false, false, false]);
+    fn peran_bolak_balik() {
+        for p in Peran::SEMUA {
+            assert_eq!(Peran::dari_teks(p.teks()), Some(p));
+        }
         assert_eq!(Peran::dari_teks("admin"), None);
     }
 }

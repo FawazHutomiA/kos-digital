@@ -11,6 +11,7 @@ use axum::{
 };
 use kos_db::{
     akun::{self, Pengguna, UMUR_SESI_HARI},
+    kontrak::Lingkup,
     ruang::Ruang,
 };
 use kos_domain::akun::Peran;
@@ -157,6 +158,15 @@ impl Anggota {
     /// Owner melihat semuanya. Peran lain hanya yang ditugaskan kepadanya.
     pub fn batas_properti(&self) -> Option<Uuid> {
         (self.peran != Peran::Owner).then_some(self.id)
+    }
+
+    /// Bagian data penghuni dan kontrak yang boleh dilihat.
+    pub fn lingkup(&self) -> Lingkup {
+        match self.peran {
+            Peran::Owner => Lingkup::Semua,
+            Peran::Penjaga => Lingkup::Tugas(self.id),
+            Peran::Penghuni => Lingkup::Sendiri(self.id),
+        }
     }
 
     /// Owner mengurus semua undangan. Peran lain hanya buatannya sendiri.

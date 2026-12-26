@@ -18,7 +18,9 @@ export function useKos(): OrganisasiSaya {
 }
 
 const MENU: { teks: string; path: string; peran: Peran[] }[] = [
-  { teks: 'Properti', path: '', peran: ['owner', 'penjaga', 'penghuni'] },
+  { teks: 'Properti', path: '', peran: ['owner', 'penjaga'] },
+  { teks: 'Kamar saya', path: '', peran: ['penghuni'] },
+  { teks: 'Penghuni', path: '/penghuni', peran: ['owner', 'penjaga'] },
   { teks: 'Anggota', path: '/anggota', peran: ['owner'] },
   { teks: 'Undangan', path: '/undangan', peran: ['owner', 'penjaga'] },
   { teks: 'Riwayat', path: '/riwayat', peran: ['owner'] },
@@ -28,11 +30,14 @@ const MENU: { teks: string; path: string; peran: Peran[] }[] = [
 const HALAMAN: [RegExp, Peran[]][] = [
   [/^\/properti\/baru$/, ['owner']],
   [/^\/properti\/[^/]+\/(tipe|pengaturan)$/, ['owner']],
-  [/^\/properti\/[^/]+(\/bangunan|\/kamar\/[^/]+)?$/, ['owner', 'penjaga']],
+  [/^\/properti\/[^/]+(\/kamar\/[^/]+(\/masuk)?)?$/, ['owner', 'penjaga']],
+  [/^\/properti\/[^/]+\/bangunan$/, ['owner', 'penjaga', 'penghuni']],
+  [/^\/penghuni\/[^/]+$/, ['owner', 'penjaga', 'penghuni']],
 ];
 
 const bolehBuka = (tujuan: string, peran: Peran) =>
-  (MENU.find((m) => m.path === tujuan)?.peran ?? HALAMAN.find(([pola]) => pola.test(tujuan))?.[1])?.includes(peran);
+  MENU.some((m) => m.path === tujuan && m.peran.includes(peran)) ||
+  HALAMAN.some(([pola, boleh]) => pola.test(tujuan) && boleh.includes(peran));
 
 export function KerangkaKos({ children }: { children: React.ReactNode }) {
   const { organisasi } = useParams<{ organisasi: string }>();
@@ -53,7 +58,8 @@ export function KerangkaKos({ children }: { children: React.ReactNode }) {
           );
         }
         const menu = MENU.filter((m) => m.peran.includes(kos.peran));
-        const bagian = tujuan.startsWith('/properti') ? '' : tujuan;
+        // Halaman di bawah satu menu tetap menandai menunya.
+        const bagian = menu.find((m) => m.path && tujuan.startsWith(m.path))?.path ?? '';
         return (
           <Kos value={kos}>
             <p className="text-redam">{NAMA_PERAN[kos.peran]}</p>

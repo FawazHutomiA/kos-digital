@@ -5,9 +5,12 @@ import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Memuat } from '@/komponen/halaman-kecil';
 import { KePilihan } from '@/komponen/ke-pilihan';
+import { Lencana } from '@/komponen/lencana';
 import { Kosong } from '@/komponen/pesan';
 import { TampilanBangunan } from '@/komponen/tampilan-bangunan';
+import type { Hunian } from '@/lib/api';
 import { alamatPilihan, bacaPilihan, type Pilihan, susunDenah } from '@/lib/denah';
+import { SEMUA_HUNIAN, WARNA_HUNIAN } from '@/lib/hunian';
 import { isiSusunan, type Susunan, tata } from '@/lib/tata';
 import { useKos } from '../../../kerangka';
 import { usePropertiIni } from '../kerangka-properti';
@@ -87,6 +90,7 @@ function Bangunan() {
             ))}
           </ul>
         </nav>
+        <Keterangan hunian={SEMUA_HUNIAN.filter((h) => semua.some((k) => k.hunian === h))} />
         <TampilanBangunan denah={denah} pilihan={pilihan} letak={letak} onPilih={pilih('gambar')} />
       </div>
       {kamar ? (
@@ -103,5 +107,23 @@ function Bangunan() {
         <DaftarLantai denah={denah} lantai={pilihan.lantai} judul={judul} onPilih={pilih('daftar')} />
       )}
     </div>
+  );
+}
+
+/** Arti warna kamar di gambar, hanya untuk status yang ada di bangunan ini. */
+function Keterangan({ hunian }: { hunian: Hunian[] }) {
+  return (
+    <ul aria-label="Arti warna" className="mb-3 flex flex-wrap gap-x-4 gap-y-2">
+      {hunian.map((h) => (
+        <li key={h} className="flex items-center gap-2">
+          <span
+            aria-hidden="true"
+            className="size-5 rounded border-b-4"
+            style={{ background: WARNA_HUNIAN[h].alas, borderColor: WARNA_HUNIAN[h].tepi }}
+          />
+          <Lencana ragam={h} />
+        </li>
+      ))}
+    </ul>
   );
 }

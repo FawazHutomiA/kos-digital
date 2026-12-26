@@ -5,7 +5,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { type RefObject, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { NAMA_BARANG } from '@/lib/bangunan';
-import { alamatPilihan, type Denah, type KamarDenah, type Pilihan } from '@/lib/denah';
+import { alamatPilihan, bisaDibuka, type Denah, type KamarDenah, type Pilihan } from '@/lib/denah';
 import type { Letak } from '@/lib/tata';
 import { KePilihan } from '../ke-pilihan';
 import { Dunia, kotakSentuh } from './dunia';
@@ -97,6 +97,7 @@ const labelKamar = (denah: Denah, pilihan: Pilihan): Label[] =>
   denah.lantai
     .filter((l) => !pilihan.lantai || l.nomor === pilihan.lantai)
     .flatMap((l) => l.kamar)
+    .filter(bisaDibuka)
     .map((k) => ({
       teks: k.nomor,
       titik: new THREE.Vector3(k.x, (k.lantai - 1) * TINGKAT - PELAT / 2, k.z + k.panjang / 2 + 0.15),

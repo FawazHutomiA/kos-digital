@@ -4,6 +4,7 @@ import { useMutation } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Kolom } from '@/komponen/kolom';
+import { Lencana } from '@/komponen/lencana';
 import { Kosong, PesanGalat } from '@/komponen/pesan';
 import { PilihLantai, PilihTipe } from '@/komponen/pilih-letak';
 import { Tombol } from '@/komponen/tombol';
@@ -74,6 +75,12 @@ function DaftarKamar({ kamar }: { kamar: Kamar[] }) {
             <span className="block break-all font-bold text-lg">{k.nomor}</span>
             <span className="block text-redam">{p.tipe.find((t) => t.id === k.tipe)?.nama}</span>
             {k.harga !== null && <span className="block">{rupiah(k.harga)}</span>}
+            {k.hunian && (
+              <span className="mt-2 block">
+                <Lencana ragam={k.hunian} />
+              </span>
+            )}
+            {k.penghuni && <span className="mt-1 block break-words">{k.penghuni}</span>}
           </Link>
         </li>
       ))}

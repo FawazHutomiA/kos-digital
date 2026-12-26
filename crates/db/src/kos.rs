@@ -3,6 +3,8 @@
 //! Perubahan susunan kamar mengunci propertinya lebih dulu, supaya batas jumlah
 //! kamar dan lantai tetap benar walaupun dua permintaan datang bersamaan.
 
+use std::collections::HashMap;
+
 use jiff::civil::Date;
 use jiff_sqlx::ToSqlx;
 use kos_domain::kos::{JenisBarang, Zona};
@@ -51,7 +53,7 @@ impl TryFrom<Vec<String>> for DaftarJenis {
     }
 }
 
-fn tidak_dikenal(teks: &str) -> sqlx::Error {
+pub(crate) fn tidak_dikenal(teks: &str) -> sqlx::Error {
     sqlx::Error::Decode(format!("nilai tidak dikenal: {teks}").into())
 }
 
@@ -101,7 +103,7 @@ pub struct Barang {
 
 #[derive(sqlx::Type)]
 #[sqlx(transparent)]
-struct Tanggal(Option<jiff_sqlx::Date>);
+pub(crate) struct Tanggal(Option<jiff_sqlx::Date>);
 
 impl From<Tanggal> for Option<Date> {
     fn from(t: Tanggal) -> Self {
@@ -177,6 +179,18 @@ impl Ruang {
         .bind(anggota)
         .fetch_optional(self.koneksi())
         .await
+    }
+
+    /// Zona waktu setiap properti di organisasi ini.
+    pub async fn semua_zona(&mut self) -> Result<HashMap<Uuid, ZonaDb>, sqlx::Error> {
+        let baris: Vec<(Uuid, String)> =
+            sqlx::query_as("SELECT id, zona_waktu::text FROM properti")
+                .fetch_all(self.koneksi())
+                .await?;
+        baris
+            .into_iter()
+            .map(|(id, zona)| Ok((id, zona.try_into()?)))
+            .collect()
     }
 
     /// Kunci properti sampai transaksi selesai. Wajib sebelum mengubah isinya.

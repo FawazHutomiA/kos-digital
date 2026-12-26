@@ -7,7 +7,7 @@ import { Memuat } from '@/komponen/halaman-kecil';
 import { Kosong, PesanGalat } from '@/komponen/pesan';
 import { PilihProperti, propertiTerpilih } from '@/komponen/pilih-properti';
 import { Tombol } from '@/komponen/tombol';
-import { batalkanUndangan, buatUndangan, daftarUndangan, type Peran } from '@/lib/api';
+import { batalkanUndangan, buatUndangan, daftarUndangan } from '@/lib/api';
 import { waktuWib } from '@/lib/format';
 import { api, galatKolom, galatUmum, pesanGalat } from '@/lib/klien';
 import { useProperti } from '@/lib/kos';
@@ -40,15 +40,16 @@ export default function UndanganHalaman() {
           Minta orangnya memindai kode ini, atau kirim tautannya. Hanya bisa dipakai satu kali, berlaku 3 hari, dan
           tidak akan ditampilkan lagi.
         </Bagikan>
-      ) : (
+      ) : peran === 'owner' ? (
         <UndanganBaru
           organisasi={organisasi}
-          pilihan={peran === 'owner' ? ['penjaga', 'penghuni', 'owner'] : ['penghuni']}
           onJadi={(t) => {
             setToken(t);
             segarkan();
           }}
         />
+      ) : (
+        <p>Penghuni diundang dari halaman kontraknya, di menu Penghuni.</p>
       )}
       <section>
         <h2 className="mb-3 font-bold text-lg">Belum dipakai</h2>
@@ -62,6 +63,7 @@ export default function UndanganHalaman() {
                 <div>
                   <p className="font-semibold">
                     {NAMA_PERAN[u.peran]}
+                    {u.penghuni && ` · ${u.penghuni}`}
                     {u.properti.length > 0 && ` · ${u.properti.join(', ')}`}
                   </p>
                   <p className="text-redam">
@@ -80,22 +82,14 @@ export default function UndanganHalaman() {
   );
 }
 
-const KETERANGAN: Record<Peran, string> = {
-  owner: 'Akses penuh ke semua properti, termasuk mencabut akses Anda.',
+const PILIHAN = {
   penjaga: 'Hanya properti yang ditugaskan. Harga sewa dan nominal tagihan disembunyikan kecuali Anda izinkan.',
-  penghuni: 'Hanya kamar, tagihan, dan keluhannya sendiri.',
+  owner: 'Akses penuh ke semua properti, termasuk mencabut akses Anda.',
 };
+type Diundang = keyof typeof PILIHAN;
 
-function UndanganBaru({
-  organisasi,
-  pilihan,
-  onJadi,
-}: {
-  organisasi: string;
-  pilihan: Peran[];
-  onJadi: (token: string) => void;
-}) {
-  const [peran, setPeran] = useState<Peran>(pilihan[0] ?? 'penghuni');
+function UndanganBaru({ organisasi, onJadi }: { organisasi: string; onJadi: (token: string) => void }) {
+  const [peran, setPeran] = useState<Diundang>('penjaga');
   const properti = useProperti(organisasi);
   const kirim = useMutation({
     mutationFn: async (f: HTMLFormElement) =>
@@ -116,7 +110,7 @@ function UndanganBaru({
       {umum && <PesanGalat>{umum}</PesanGalat>}
       <fieldset>
         <legend className="font-semibold">Sebagai</legend>
-        {pilihan.map((p) => (
+        {(Object.keys(PILIHAN) as Diundang[]).map((p) => (
           <label key={p} className="flex gap-3 py-2">
             <input
               type="radio"
@@ -128,20 +122,15 @@ function UndanganBaru({
             />
             <span>
               <span className="font-semibold">{NAMA_PERAN[p]}</span>
-              <span className="block text-redam">{KETERANGAN[p]}</span>
+              <span className="block text-redam">{PILIHAN[p]}</span>
             </span>
           </label>
         ))}
       </fieldset>
+      <p className="mt-2 text-redam">Penghuni diundang dari halaman kontraknya, di menu Penghuni.</p>
       {peran !== 'owner' && properti.data && (
         <div className="mt-3">
-          <PilihProperti
-            key={peran}
-            judul={peran === 'penghuni' ? 'Tinggal di' : 'Bertugas di'}
-            properti={properti.data}
-            banyak={peran === 'penjaga'}
-            galat={galatKolom(kirim.error, 'properti')}
-          />
+          <PilihProperti judul="Bertugas di" properti={properti.data} galat={galatKolom(kirim.error, 'properti')} />
         </div>
       )}
       <Tombol type="submit" ragam="utama" sibuk={kirim.isPending} className="mt-4">

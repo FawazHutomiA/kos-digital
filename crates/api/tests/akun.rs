@@ -79,17 +79,27 @@ async fn penjaga_masuk_tanpa_email_lewat_undangan(pool: PgPool) {
         json!([{"id": melati, "nama": "Melati", "jumlah_lantai": 1, "jumlah_kamar": 1}])
     );
 
-    // Penjaga mengundang penghuni ke properti tugasnya saja.
-    u.undang(&penjaga, kos, "penghuni", &[melati]).await;
+    // Penjaga mengundang penghuni di properti tugasnya saja, dan tidak mengundang peran lain.
+    let kontrak = u.kontrak(&owner, kos, melati).await;
+    u.undang_penghuni(&penjaga, kos, kontrak).await;
+    let luar = u.kontrak(&owner, kos, mawar).await;
+    let path = format!("/organisasi/{kos}/kontrak/{luar}");
+    let luar = bantu::id(&u.get(&owner, &path).await.harus(200).isi["penghuni"]);
+    let path = format!("/organisasi/{kos}/penghuni/{luar}/undangan");
+    u.kirim(&penjaga, "POST", &path, Value::Null)
+        .await
+        .harus(404);
     let undangan = format!("/organisasi/{kos}/undangan");
     for (isi, kode) in [
-        (json!({"peran": "penghuni", "properti": [mawar]}), 404),
-        (json!({"peran": "penghuni", "properti": []}), 422),
         (json!({"peran": "penjaga", "properti": [melati]}), 403),
         (json!({"peran": "owner", "properti": []}), 403),
     ] {
         u.kirim(&penjaga, "POST", &undangan, isi).await.harus(kode);
     }
+    // Penghuni selalu diundang lewat datanya, supaya akunnya tersambung.
+    let isi = json!({"peran": "penghuni", "properti": [melati]});
+    let jawaban = u.kirim(&owner, "POST", &undangan, isi).await.harus(422);
+    assert_eq!(jawaban.isi["kolom"], "peran");
 }
 
 #[sqlx::test(migrator = "MIGRASI")]
@@ -145,7 +155,8 @@ async fn mencabut_akses_langsung_mengakhiri_sesi(pool: PgPool) {
     let melati = u.properti(&owner, kos, "Melati").await;
     let token = u.undang(&owner, kos, "penjaga", &[melati]).await;
     let penjaga = u.terima(&token, HP).await.harus(204).cookie.expect("masuk");
-    let titipan = u.undang(&penjaga, kos, "penghuni", &[melati]).await;
+    let kontrak = u.kontrak(&owner, kos, melati).await;
+    let titipan = u.undang_penghuni(&penjaga, kos, kontrak).await;
 
     let id = u.anggota(&owner, kos, HP).await;
     let path = format!("/organisasi/{kos}/anggota/{id}");

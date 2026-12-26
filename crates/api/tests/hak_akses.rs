@@ -38,17 +38,41 @@ const SEMUA: &[&str] = &["owner", "penjaga", "penghuni"];
 const ORGANISASI: &[(&str, &[&str])] = &[
     ("GET /organisasi/{organisasi}/properti", SEMUA),
     ("POST /organisasi/{organisasi}/properti", O),
-    ("GET /organisasi/{organisasi}/properti/{properti}", OP),
+    ("GET /organisasi/{organisasi}/properti/{properti}", SEMUA),
     ("PUT /organisasi/{organisasi}/properti/{properti}", O),
     ("POST /organisasi/{organisasi}/properti/{properti}/tipe", O),
     ("POST /organisasi/{organisasi}/properti/{properti}/kamar", O),
     ("PUT /organisasi/{organisasi}/tipe/{tipe}", O),
     ("DELETE /organisasi/{organisasi}/tipe/{tipe}", O),
-    ("GET /organisasi/{organisasi}/kamar/{kamar}", OP),
+    ("GET /organisasi/{organisasi}/kamar/{kamar}", SEMUA),
     ("PUT /organisasi/{organisasi}/kamar/{kamar}", O),
     ("PUT /organisasi/{organisasi}/kamar/{kamar}/arsip", O),
     ("PUT /organisasi/{organisasi}/barang/{barang}", O),
     ("POST /organisasi/{organisasi}/barang/{barang}/ganti", O),
+    ("GET /organisasi/{organisasi}/kontrak", SEMUA),
+    ("POST /organisasi/{organisasi}/kontrak", OP),
+    ("GET /organisasi/{organisasi}/kontrak/{kontrak}", SEMUA),
+    ("POST /organisasi/{organisasi}/kontrak/{kontrak}/setujui", O),
+    (
+        "POST /organisasi/{organisasi}/kontrak/{kontrak}/batalkan",
+        OP,
+    ),
+    (
+        "POST /organisasi/{organisasi}/kontrak/{kontrak}/perpanjang",
+        O,
+    ),
+    ("POST /organisasi/{organisasi}/kontrak/{kontrak}/pindah", O),
+    ("PUT /organisasi/{organisasi}/kontrak/{kontrak}/jaminan", O),
+    (
+        "PUT /organisasi/{organisasi}/kontrak/{kontrak}/rencana-keluar",
+        O,
+    ),
+    ("POST /organisasi/{organisasi}/kontrak/{kontrak}/akhiri", O),
+    ("PUT /organisasi/{organisasi}/penghuni/{penghuni}", O),
+    (
+        "POST /organisasi/{organisasi}/penghuni/{penghuni}/undangan",
+        OP,
+    ),
     ("GET /organisasi/{organisasi}/anggota", O),
     ("PUT /organisasi/{organisasi}/anggota/{anggota}", O),
     ("DELETE /organisasi/{organisasi}/anggota/{anggota}", O),
@@ -57,7 +81,7 @@ const ORGANISASI: &[(&str, &[&str])] = &[
         O,
     ),
     ("GET /organisasi/{organisasi}/undangan", OP),
-    ("POST /organisasi/{organisasi}/undangan", OP),
+    ("POST /organisasi/{organisasi}/undangan", O),
     ("DELETE /organisasi/{organisasi}/undangan/{undangan}", OP),
     ("GET /organisasi/{organisasi}/riwayat", O),
 ];
@@ -93,8 +117,13 @@ struct Sasaran {
     organisasi: Uuid,
     properti: Uuid,
     pembuat: Uuid,
-    /// Tipe dari percobaan terakhir, dipakai di isian kamar.
+    /// Keanggotaan penghuni yang ikut diuji. Kontraknya tersambung ke sana.
+    penghuni: Uuid,
+    /// Dari percobaan terakhir, dipakai di isian.
     tipe: Uuid,
+    kosong: Uuid,
+    barang: Uuid,
+    tanggal: Value,
 }
 
 impl Sasaran {
@@ -126,37 +155,93 @@ impl Sasaran {
             .await
             .expect("arsipkan");
         // Tipe yang akan dihapus tidak boleh sedang dipakai kamar.
-        let (tipe, kamar, barang): (Uuid, Uuid, Uuid) = sqlx::query_as(
+        let (tipe, kamar, kosong, barang): (Uuid, Uuid, Uuid, Uuid) = sqlx::query_as(
             "WITH t AS (
                  INSERT INTO tipe_kamar (organisasi_id, properti_id, nama, lebar_cm, panjang_cm, harga, barang)
                  SELECT $1, $2, gen_random_uuid()::text, 300, 400, 0, '{ac}' FROM generate_series(1, 2)
                  RETURNING id
              ), k AS (
                  INSERT INTO kamar (organisasi_id, properti_id, tipe_id, nomor, lantai)
-                 SELECT $1, $2, max(id::text)::uuid, left(gen_random_uuid()::text, 8), 1 FROM t RETURNING id
+                 SELECT $1, $2, (SELECT max(id::text)::uuid FROM t), left(gen_random_uuid()::text, 8), 1
+                 FROM generate_series(1, 2) RETURNING id
+             ), isi AS (SELECT min(id::text)::uuid AS id, max(id::text)::uuid AS kosong FROM k
              ), b AS (
-                 INSERT INTO barang (organisasi_id, kamar_id, jenis) SELECT $1, id, 'ac' FROM k RETURNING id
+                 INSERT INTO barang (organisasi_id, kamar_id, jenis) SELECT $1, id, 'ac' FROM isi RETURNING id
              )
-             SELECT (SELECT min(id::text)::uuid FROM t), k.id, b.id FROM k, b",
+             SELECT (SELECT min(id::text)::uuid FROM t), isi.id, isi.kosong, b.id FROM isi, b",
         )
         .bind(self.organisasi)
         .bind(self.properti)
         .fetch_one(pool)
         .await
         .expect("sasaran bangunan");
+        // Undangan hanya untuk penghuni yang belum punya akun.
+        let akun = (!rute.ends_with("{penghuni}/undangan")).then_some(self.penghuni);
+        let status = if rute.ends_with("/setujui") || rute.ends_with("/batalkan") {
+            "usulan"
+        } else {
+            "aktif"
+        };
+        let (kontrak, penghuni): (Uuid, Uuid) = sqlx::query_as(
+            "WITH p AS (
+                 INSERT INTO penghuni (organisasi_id, nama, nomor_hp, persetujuan_versi, keanggotaan_id)
+                 VALUES ($1, 'Penghuni', '+6281234567890', 1, $2) RETURNING id
+             ), k AS (
+                 INSERT INTO kontrak (organisasi_id, penghuni_id, kamar_id, status, mulai, tanggal_tagih, jaminan, dibuat_oleh)
+                 SELECT $1, id, $3, $4::text::status_kontrak, '2025-01-01', 1, 0, $5 FROM p RETURNING id
+             ), t AS (
+                 INSERT INTO ketentuan_kontrak (organisasi_id, kontrak_id, berlaku, kamar_id, harga, periode_bulan)
+                 SELECT $1, id, '2025-01-01', $3, 1000000, 1 FROM k
+             )
+             SELECT k.id, p.id FROM k, p",
+        )
+        .bind(self.organisasi)
+        .bind(akun)
+        .bind(kamar)
+        .bind(status)
+        .bind(self.pembuat)
+        .fetch_one(pool)
+        .await
+        .expect("sasaran kontrak");
         self.tipe = tipe;
+        self.kosong = kosong;
+        self.barang = barang;
+        // Rencana keluar tidak boleh tanggal yang sudah lewat, jadi yang diuji penghapusannya.
+        self.tanggal = if rute.ends_with("/rencana-keluar") {
+            Value::Null
+        } else {
+            json!("2026-01-01")
+        };
+        // Kamar yang masih berpenghuni tidak bisa diarsipkan.
+        let kamar_dituju = if rute.ends_with("/arsip") {
+            kosong
+        } else {
+            kamar
+        };
         let (metode, path) = rute.split_once(' ').expect("metode dan path");
         let path = path
             .replace("{anggota}", &anggota.to_string())
             .replace("{undangan}", &undangan.to_string())
             .replace("{properti}", &self.properti.to_string())
             .replace("{tipe}", &tipe.to_string())
-            .replace("{kamar}", &kamar.to_string())
+            .replace("{kamar}", &kamar_dituju.to_string())
+            .replace("{kontrak}", &kontrak.to_string())
+            .replace("{penghuni}", &penghuni.to_string())
             .replace("{barang}", &barang.to_string());
         (
             metode.to_owned(),
             path,
-            vec![self.properti, anggota, undangan, tipe, kamar, barang],
+            vec![
+                self.properti,
+                anggota,
+                undangan,
+                tipe,
+                kamar,
+                kosong,
+                barang,
+                kontrak,
+                penghuni,
+            ],
         )
     }
 
@@ -167,7 +252,7 @@ impl Sasaran {
             "nama": acak,
             "properti": [self.properti],
             "lihat_nominal": false,
-            "peran": "penghuni",
+            "peran": "penjaga",
             "zona_waktu": "wib",
             "jumlah_lantai": 1,
             "kamar_per_lantai": 1,
@@ -182,7 +267,22 @@ impl Sasaran {
             "daftar_nomor": [acak[24..34]],
             "diarsipkan": true,
             "dipasang": "2026-01-01",
-            "tanggal": "2026-01-01",
+            "tanggal": self.tanggal,
+            "kamar": self.kosong,
+            "penghuni": null,
+            "data_penghuni": {"nama": "Sari", "nomor_hp": "081234567890", "wali": null},
+            "setuju_data": true,
+            "nomor_hp": "081234567890",
+            "wali": null,
+            "mulai": "2026-01-01",
+            "berlaku": "2026-01-01",
+            "sampai": null,
+            "periode_bulan": 1,
+            "tanggal_tagih": null,
+            "jaminan": 0,
+            "alasan": "Uji",
+            "pemeriksaan": [{"barang": self.barang, "kondisi": "baik", "biaya": 0}],
+            "potongan": [],
         })
     }
 }
@@ -198,11 +298,12 @@ async fn rute_menolak_yang_tidak_berhak(pool: PgPool) {
     let (owner_b, b) = u.owner("b@kos.id", "Kos B").await;
     let properti = u.properti(&owner, a, "Melati").await;
     let mut sesi = vec![("owner", owner.clone())];
-    for (peran, hp) in [("penjaga", "081200000001"), ("penghuni", "081200000002")] {
-        let token = u.undang(&owner, a, peran, &[properti]).await;
-        let masuk = u.terima(&token, hp).await.harus(204);
-        sesi.push((peran, masuk.cookie.expect("masuk")));
-    }
+    let token = u.undang(&owner, a, "penjaga", &[properti]).await;
+    let masuk = u.terima(&token, "081200000001").await.harus(204);
+    sesi.push(("penjaga", masuk.cookie.expect("masuk")));
+    let masuk = u.penghuni(&owner, a, properti, "081200000002").await;
+    sesi.push(("penghuni", masuk));
+    let penghuni = u.anggota(&owner, a, "081200000002").await;
 
     for rute in PRIBADI {
         let (metode, path) = rute.split_once(' ').expect("metode dan path");
@@ -216,7 +317,11 @@ async fn rute_menolak_yang_tidak_berhak(pool: PgPool) {
             organisasi: a,
             properti,
             pembuat: pengguna(&u, &owner).await,
+            penghuni,
             tipe: Uuid::nil(),
+            kosong: Uuid::nil(),
+            barang: Uuid::nil(),
+            tanggal: Value::Null,
         };
         let ke =
             |path: &str, organisasi: Uuid| path.replace("{organisasi}", &organisasi.to_string());
@@ -236,6 +341,7 @@ async fn rute_menolak_yang_tidak_berhak(pool: PgPool) {
         let menyebut_id_a = !path.ends_with("/anggota")
             && !path.ends_with("/riwayat")
             && !path.ends_with("/properti")
+            && *rute != "GET /organisasi/{organisasi}/kontrak"
             && *rute != "GET /organisasi/{organisasi}/undangan";
         if menyebut_id_a {
             assert_eq!(campur.kode, 404, "{rute} dengan ID organisasi lain");

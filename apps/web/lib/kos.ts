@@ -1,5 +1,5 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { bukaKamar, bukaProperti, daftarProperti } from './api';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { bukaKamar, bukaKontrak, bukaProperti, daftarKontrak, daftarProperti } from './api';
 import { api } from './klien';
 
 export const kunciProperti = (organisasi: string) => ['kos', organisasi, 'properti'];
@@ -22,8 +22,32 @@ export const useKamar = (organisasi: string, kamar: string) =>
     queryFn: async ({ signal }) => (await bukaKamar({ ...api, signal, path: { organisasi, kamar } })).data,
   });
 
+export const useDaftarKontrak = (organisasi: string) =>
+  useQuery({
+    queryKey: ['kos', organisasi, 'kontrak'],
+    queryFn: async ({ signal }) => (await daftarKontrak({ ...api, signal, path: { organisasi } })).data,
+  });
+
+export const useKontrak = (organisasi: string, kontrak: string) =>
+  useQuery({
+    queryKey: ['kos', organisasi, 'kontrak', kontrak],
+    queryFn: async ({ signal }) => (await bukaKontrak({ ...api, signal, path: { organisasi, kontrak } })).data,
+  });
+
 /** Setelah perubahan apa pun, semua data kos ini dimuat ulang, termasuk riwayatnya. */
 export function useSegarkan(organisasi: string) {
   const klien = useQueryClient();
   return () => klien.invalidateQueries({ queryKey: ['kos', organisasi] });
+}
+
+/** Kirim satu formulir, muat ulang data kosnya, lalu tutup formulirnya. */
+export function useUbah(organisasi: string, kirim: (f: HTMLFormElement) => Promise<unknown>, onTutup: () => void) {
+  const segarkan = useSegarkan(organisasi);
+  return useMutation({
+    mutationFn: kirim,
+    onSuccess: async () => {
+      await segarkan();
+      onTutup();
+    },
+  });
 }

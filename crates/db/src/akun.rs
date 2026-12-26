@@ -310,14 +310,15 @@ pub async fn terima_undangan(
 ) -> Result<HasilTerima, sqlx::Error> {
     // Setiap jalan keluar tanpa commit membatalkan semuanya, termasuk tanda dipakai.
     let mut tx = pool.begin().await?;
-    let undangan: Option<(Uuid, Uuid, String)> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "UPDATE undangan u SET dipakai_pada = now() WHERE u.token_hash = $1 AND {BERLAKU}
-         RETURNING u.id, u.organisasi_id, u.peran::text"
-    )))
-    .bind(token_hash)
-    .fetch_optional(&mut *tx)
-    .await?;
-    let Some((undangan, organisasi, peran)) = undangan else {
+    let undangan: Option<(Uuid, Uuid, String, Option<Uuid>)> =
+        sqlx::query_as(sqlx::AssertSqlSafe(format!(
+            "UPDATE undangan u SET dipakai_pada = now() WHERE u.token_hash = $1 AND {BERLAKU}
+         RETURNING u.id, u.organisasi_id, u.peran::text, u.penghuni_id"
+        )))
+        .bind(token_hash)
+        .fetch_optional(&mut *tx)
+        .await?;
+    let Some((undangan, organisasi, peran, penghuni)) = undangan else {
         return Ok(HasilTerima::TidakBerlaku);
     };
     let pengguna = match penerima {
@@ -332,18 +333,20 @@ pub async fn terima_undangan(
         },
     };
     // Anggota yang pernah dicabut boleh diundang lagi. Yang masih aktif tidak,
-    // supaya owner tidak menurunkan perannya sendiri tanpa sengaja.
+    // supaya owner tidak menurunkan perannya sendiri tanpa sengaja. Kecuali akun
+    // penghuni yang disambungkan ke data penghuni: perannya tidak berubah.
     let anggota: Option<Uuid> = sqlx::query_scalar(
         "INSERT INTO keanggotaan AS k (organisasi_id, pengguna_id, peran)
          VALUES ($1, $2, $3::text::peran)
          ON CONFLICT (organisasi_id, pengguna_id) DO UPDATE
          SET peran = EXCLUDED.peran, lihat_nominal = false, dicabut_pada = NULL
-         WHERE k.dicabut_pada IS NOT NULL
+         WHERE k.dicabut_pada IS NOT NULL OR ($4::uuid IS NOT NULL AND k.peran = 'penghuni')
          RETURNING k.id",
     )
     .bind(organisasi)
     .bind(pengguna)
     .bind(&peran)
+    .bind(penghuni)
     .fetch_optional(&mut *tx)
     .await?;
     let Some(anggota) = anggota else {
@@ -357,6 +360,21 @@ pub async fn terima_undangan(
     .bind(anggota)
     .execute(&mut *tx)
     .await?;
+    if let Some(penghuni) = penghuni {
+        // Undangan lama yang tercecer tidak boleh merebut data penghuni yang
+        // sudah tersambung ke akun lain.
+        let hasil = sqlx::query(
+            "UPDATE penghuni p SET keanggotaan_id = $2 WHERE p.id = $1 AND NOT EXISTS (
+                 SELECT FROM keanggotaan k WHERE k.id = p.keanggotaan_id AND k.dicabut_pada IS NULL)",
+        )
+        .bind(penghuni)
+        .bind(anggota)
+        .execute(&mut *tx)
+        .await?;
+        if hasil.rows_affected() == 0 {
+            return Ok(HasilTerima::TidakBerlaku);
+        }
+    }
     sqlx::query("UPDATE undangan SET dipakai_oleh = $2 WHERE id = $1")
         .bind(undangan)
         .bind(pengguna)

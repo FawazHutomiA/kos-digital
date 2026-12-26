@@ -4,9 +4,12 @@
 use axum::{Json, extract::State, http::StatusCode};
 use jiff::{Timestamp, civil::Date};
 use kos_db::{
+    kontrak::Hunian as HunianDb,
     kos::{Barang as BarangDb, IsiKamar, IsiTipe, Kamar as KamarDb, TipeKamar as TipeDb},
     ruang::Ruang,
 };
+use kos_domain::akun::Peran;
+use kos_domain::kontrak::{Status, Tahap, tahap};
 use kos_domain::kos::{
     HARGA, JenisBarang, KAMAR_PER_LANTAI, KAMAR_PER_PROPERTI, LANTAI, LEBAR_CM, PANJANG_CM, Zona,
     baca_nomor, nomor_ganda, susun_kamar,
@@ -20,11 +23,11 @@ use crate::{
     akun::{Dibuat, nama_sah},
     galat::IsiGalat,
     masuk::{Anggota, Isi, Jalur},
-    organisasi::{OWNER, PENGELOLA},
+    organisasi::OWNER,
 };
 
 /// Bangunan lama masih mungkin, salah ketik tahun tidak.
-const TANGGAL_TERTUA: Date = jiff::civil::date(1950, 1, 1);
+pub const TANGGAL_TERTUA: Date = jiff::civil::date(1950, 1, 1);
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "snake_case")]
@@ -104,7 +107,7 @@ fn lantai_sah(kolom: &'static str, lantai: i16) -> Result<i16, Galat> {
     }
 }
 
-fn harga_sah(kolom: &'static str, harga: i64) -> Result<i64, Galat> {
+pub fn harga_sah(kolom: &'static str, harga: i64) -> Result<i64, Galat> {
     if HARGA.contains(&harga) {
         Ok(harga)
     } else {
@@ -309,6 +312,35 @@ pub struct Kamar {
     #[schema(required = true)]
     pub harga: Option<i64>,
     pub diarsipkan: bool,
+    /// Kosong untuk kamar di arsip, dan untuk kamar yang bukan milik penghuni yang membukanya.
+    #[schema(required = true)]
+    pub hunian: Option<Hunian>,
+    /// Kontrak yang berjalan atau akan mulai.
+    #[schema(required = true)]
+    pub kontrak: Option<Uuid>,
+    #[schema(required = true)]
+    pub penghuni: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Hunian {
+    Kosong,
+    /// Penghuninya belum masuk.
+    Dipesan,
+    Terisi,
+    AkanKosong,
+}
+
+impl From<Tahap> for Hunian {
+    fn from(t: Tahap) -> Self {
+        match t {
+            Tahap::AkanMasuk => Self::Dipesan,
+            Tahap::Aktif => Self::Terisi,
+            Tahap::AkanKeluar => Self::AkanKosong,
+            Tahap::Usulan | Tahap::Selesai | Tahap::Batal => Self::Kosong,
+        }
+    }
 }
 
 #[derive(Serialize, ToSchema)]
@@ -334,6 +366,9 @@ fn tipe_keluar(saya: &Anggota, t: TipeDb) -> TipeKamar {
 }
 
 /// Satu properti beserta tipe dan kamarnya.
+///
+/// Penghuni menerima kamarnya sendiri. Kamar lain hanya dikirim ukuran dan
+/// letaknya supaya bangunannya bisa digambar, tanpa nomor, tipe, dan status.
 #[utoipa::path(get, path = "/organisasi/{organisasi}/properti/{properti}", operation_id = "bukaProperti",
     params(("organisasi" = Uuid, Path), ("properti" = Uuid, Path)), responses(
     (status = 200, body = Bangunan),
@@ -347,14 +382,27 @@ pub async fn buka_properti(
     Jalur(jalur): Jalur<(Uuid, Uuid)>,
 ) -> Result<Json<Bangunan>, Galat> {
     let (_, id) = jalur;
-    saya.wajib(PENGELOLA)?;
     let mut ruang = saya.ruang(&app).await?;
+    let sendiri = saya.peran == Peran::Penghuni;
     let b = ruang
-        .bangunan(id, saya.batas_properti())
+        .bangunan(id, saya.batas_properti().filter(|_| !sendiri))
         .await?
         .ok_or(Galat::TidakDitemukan)?;
     let tipe = ruang.tipe_kamar(id).await?;
     let kamar = ruang.kamar(id).await?;
+    let hunian = ruang.hunian(id).await?;
+    if sendiri {
+        let milik: Vec<Uuid> = hunian
+            .iter()
+            .filter(|h| h.keanggotaan_id == Some(saya.id))
+            .map(|h| h.kamar_id)
+            .collect();
+        if milik.is_empty() {
+            return Err(Galat::TidakDitemukan);
+        }
+        return Ok(Json(samarkan(&saya, b, tipe, kamar, &hunian, &milik)));
+    }
+    let hari_ini = b.zona_waktu.0.tanggal(Timestamp::now());
     Ok(Json(Bangunan {
         id: b.id,
         nama: b.nama,
@@ -363,6 +411,7 @@ pub async fn buka_properti(
         kamar: kamar
             .into_iter()
             .map(|k| {
+                let h = hunian.iter().find(|h| h.kamar_id == k.id);
                 let harga = k
                     .harga_khusus
                     .or_else(|| tipe.iter().find(|t| t.id == k.tipe_id).map(|t| t.harga));
@@ -373,11 +422,79 @@ pub async fn buka_properti(
                     lantai: k.lantai,
                     harga: harga.filter(|_| saya.lihat_nominal),
                     diarsipkan: k.diarsipkan,
+                    hunian: (!k.diarsipkan).then(|| status_hunian(h, hari_ini)),
+                    kontrak: h.map(|h| h.kontrak),
+                    penghuni: h.map(|h| h.nama.clone()),
                 }
             })
             .collect(),
         tipe: tipe.into_iter().map(|t| tipe_keluar(&saya, t)).collect(),
     }))
+}
+
+fn status_hunian(h: Option<&HunianDb>, hari_ini: Date) -> Hunian {
+    h.map_or(Hunian::Kosong, |h| {
+        tahap(Status::Aktif, h.mulai, h.rencana_keluar, hari_ini).into()
+    })
+}
+
+/// Bangunan untuk penghuni. ID kamar dan tipe lain diganti nomor urut, supaya
+/// tidak ada yang bisa dipakai untuk mencari tahu isinya.
+fn samarkan(
+    saya: &Anggota,
+    b: kos_db::kos::Bangunan,
+    tipe: Vec<TipeDb>,
+    kamar: Vec<KamarDb>,
+    hunian: &[HunianDb],
+    milik: &[Uuid],
+) -> Bangunan {
+    let hari_ini = b.zona_waktu.0.tanggal(Timestamp::now());
+    let samar = |i: usize| Uuid::from_u128(i as u128 + 1);
+    let urutan = |id: Uuid| tipe.iter().position(|t| t.id == id).unwrap_or_default();
+    let kamar: Vec<Kamar> = kamar
+        .into_iter()
+        .filter(|k| !k.diarsipkan)
+        .enumerate()
+        .map(|(i, k)| {
+            let sendiri = milik.contains(&k.id);
+            let h = hunian.iter().find(|h| sendiri && h.kamar_id == k.id);
+            Kamar {
+                id: if sendiri { k.id } else { samar(i) },
+                tipe: if sendiri {
+                    k.tipe_id
+                } else {
+                    samar(urutan(k.tipe_id))
+                },
+                nomor: if sendiri { k.nomor } else { String::new() },
+                lantai: k.lantai,
+                harga: None,
+                diarsipkan: false,
+                hunian: h.map(|h| status_hunian(Some(h), hari_ini)),
+                kontrak: h.map(|h| h.kontrak),
+                penghuni: h.map(|h| h.nama.clone()),
+            }
+        })
+        .collect();
+    let ukuran = tipe.iter().enumerate().map(|(i, t)| TipeKamar {
+        id: samar(i),
+        nama: String::new(),
+        lebar_cm: t.lebar_cm,
+        panjang_cm: t.panjang_cm,
+        harga: None,
+        barang: Vec::new(),
+    });
+    let mut tipe_dikirim: Vec<TipeKamar> = ukuran.collect();
+    tipe_dikirim.extend(tipe.into_iter().map(|t| tipe_keluar(saya, t)));
+    // Tipe yang tidak dipakai kamar mana pun di jawaban ini tidak perlu diketahui.
+    tipe_dikirim.retain(|t| kamar.iter().any(|k| k.tipe == t.id));
+    Bangunan {
+        id: b.id,
+        nama: b.nama,
+        zona_waktu: b.zona_waktu.0.into(),
+        jumlah_lantai: b.jumlah_lantai,
+        tipe: tipe_dikirim,
+        kamar,
+    }
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -709,12 +826,21 @@ pub async fn buka_kamar(
     Jalur(jalur): Jalur<(Uuid, Uuid)>,
 ) -> Result<Json<RincianKamar>, Galat> {
     let (_, id) = jalur;
-    saya.wajib(PENGELOLA)?;
     let mut ruang = saya.ruang(&app).await?;
+    let sendiri = saya.peran == Peran::Penghuni;
     let k = ruang
-        .satu_kamar(id, saya.batas_properti())
+        .satu_kamar(id, saya.batas_properti().filter(|_| !sendiri))
         .await?
         .ok_or(Galat::TidakDitemukan)?;
+    if sendiri {
+        let hunian = ruang.hunian(k.properti_id).await?;
+        if !hunian
+            .iter()
+            .any(|h| h.kamar_id == id && h.keanggotaan_id == Some(saya.id))
+        {
+            return Err(Galat::TidakDitemukan);
+        }
+    }
     let b = ruang
         .bangunan(k.properti_id, None)
         .await?
@@ -748,7 +874,7 @@ pub async fn buka_kamar(
 }
 
 /// Kamar beserta propertinya, dalam keadaan terkunci.
-async fn kunci_kamar(
+pub async fn kunci_kamar(
     ruang: &mut Ruang,
     id: Uuid,
 ) -> Result<(KamarDb, kos_db::kos::Bangunan), Galat> {
@@ -768,7 +894,7 @@ async fn kunci_kamar(
     Ok((k, b))
 }
 
-const DI_ARSIP: Galat =
+pub const DI_ARSIP: Galat =
     Galat::Bentrok("Kamar ini ada di arsip. Pulihkan dulu sebelum mengubahnya.");
 
 #[derive(Deserialize, ToSchema)]
@@ -853,6 +979,11 @@ pub async fn arsipkan_kamar(
         return Ok(StatusCode::NO_CONTENT);
     }
     if isian.diarsipkan {
+        if ruang.kamar_dipakai(id).await? {
+            return Err(Galat::Bentrok(
+                "Kamar ini masih punya penghuni atau usulan. Selesaikan dulu sebelum mengarsipkan.",
+            ));
+        }
         ruang.arsipkan_kamar(id).await?;
     } else {
         let ada = ruang.kamar(k.properti_id).await?;

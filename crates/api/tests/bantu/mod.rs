@@ -141,6 +141,44 @@ impl Uji {
             .teks("token")
     }
 
+    /// Kontrak untuk orang baru di kamar pertama properti ini.
+    pub async fn kontrak(&self, owner: &str, organisasi: Uuid, properti: Uuid) -> Uuid {
+        let pangkal = format!("/organisasi/{organisasi}");
+        let path = format!("{pangkal}/properti/{properti}");
+        let bangunan = self.get(owner, &path).await.harus(200);
+        let kamar = id(&bangunan.isi["kamar"][0]["id"]);
+        let path = format!("{pangkal}/kontrak");
+        let isi = kontrak(kamar, "2026-01-31");
+        id(&self.kirim(owner, "POST", &path, isi).await.harus(201).isi["id"])
+    }
+
+    /// Seperti `kontrak`, langsung dengan akun penghuninya.
+    pub async fn penghuni(
+        &self,
+        owner: &str,
+        organisasi: Uuid,
+        properti: Uuid,
+        hp: &str,
+    ) -> String {
+        let kontrak = self.kontrak(owner, organisasi, properti).await;
+        let token = self.undang_penghuni(owner, organisasi, kontrak).await;
+        let masuk = self.terima(&token, hp).await.harus(204);
+        masuk.cookie.expect("masuk")
+    }
+
+    pub async fn undang_penghuni(&self, sesi: &str, organisasi: Uuid, kontrak: Uuid) -> String {
+        let pangkal = format!("/organisasi/{organisasi}");
+        let k = self
+            .get(sesi, &format!("{pangkal}/kontrak/{kontrak}"))
+            .await;
+        let penghuni = id(&k.harus(200).isi["penghuni"]);
+        let path = format!("{pangkal}/penghuni/{penghuni}/undangan");
+        self.kirim(sesi, "POST", &path, Value::Null)
+            .await
+            .harus(201)
+            .teks("token")
+    }
+
     pub async fn terima(&self, token: &str, identitas: &str) -> Jawaban {
         let isi =
             json!({"token": token, "nama": identitas, "identitas": identitas, "kata_sandi": SANDI});
@@ -166,6 +204,16 @@ pub fn panduan(nama: &str, lantai: i16, per_lantai: i16) -> Value {
     json!({
         "nama": nama, "zona_waktu": "wib", "jumlah_lantai": lantai, "kamar_per_lantai": per_lantai,
         "lebar_cm": 300, "panjang_cm": 400, "harga": 1_000_000, "barang": ["kasur", "ac"],
+    })
+}
+
+/// Isian kontrak untuk orang baru, dengan harga kamar dan tanpa batas waktu.
+pub fn kontrak(kamar: Uuid, mulai: &str) -> Value {
+    json!({
+        "kamar": kamar, "penghuni": null,
+        "data_penghuni": {"nama": "Sari", "nomor_hp": "0812 3456 7890", "wali": null},
+        "setuju_data": true, "mulai": mulai, "sampai": null, "periode_bulan": 1,
+        "tanggal_tagih": null, "harga": null, "jaminan": 500_000,
     })
 }
 

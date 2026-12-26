@@ -4,11 +4,12 @@ import Link from 'next/link';
 import type { RefObject } from 'react';
 import { Memuat } from '@/komponen/halaman-kecil';
 import { KePilihan } from '@/komponen/ke-pilihan';
+import { Lencana } from '@/komponen/lencana';
 import { PesanGalat } from '@/komponen/pesan';
 import { kelasTombol } from '@/komponen/tombol';
 import type { Jenis } from '@/lib/api';
 import { meter, NAMA_BARANG, rupiah, tanggal } from '@/lib/bangunan';
-import type { Denah, KamarDenah, Pilihan } from '@/lib/denah';
+import { bisaDibuka, type Denah, type KamarDenah, type Pilihan } from '@/lib/denah';
 import { pesanGalat } from '@/lib/klien';
 import { useKamar } from '@/lib/kos';
 import type { Susunan } from '@/lib/tata';
@@ -34,14 +35,18 @@ export function DaftarLantai({
   onPilih: Pilih;
 }) {
   const p = usePropertiIni();
+  const penghuni = useKos().peran === 'penghuni';
   const namaTipe = (id: string) => p.tipe.find((t) => t.id === p.kamar.find((k) => k.id === id)?.tipe)?.nama;
   return (
     <section aria-label="Daftar kamar" className="grid gap-4">
       <h3 ref={judul} tabIndex={-1} className="font-bold text-lg">
-        {lantai ? `Lantai ${lantai}` : 'Semua kamar'}
+        {penghuni ? 'Kamar saya' : lantai ? `Lantai ${lantai}` : 'Semua kamar'}
       </h3>
+      {penghuni && <p className="text-redam">Kamar lain digambar abu-abu dan tidak bisa dibuka.</p>}
       {denah.lantai
         .filter((l) => !lantai || l.nomor === lantai)
+        .map((l) => ({ nomor: l.nomor, semua: l.kamar.length, kamar: l.kamar.filter(bisaDibuka) }))
+        .filter((l) => !penghuni || l.kamar.length > 0)
         .map((l) => (
           <div key={l.nomor}>
             {!lantai && <h4 className="mb-1 font-semibold text-redam">Lantai {l.nomor}</h4>}
@@ -52,8 +57,11 @@ export function DaftarLantai({
                 {l.kamar.map((k) => (
                   <li key={k.id}>
                     <KePilihan pilihan={{ kamar: k.id }} onPilih={onPilih} className={TAUTAN}>
-                      <span className="break-all">{k.nomor}</span>
-                      <span className="text-right font-normal text-redam">{namaTipe(k.id)}</span>
+                      <span className="min-w-0">
+                        <span className="block break-all">{k.nomor}</span>
+                        <span className="block font-normal text-redam">{namaTipe(k.id)}</span>
+                      </span>
+                      {k.hunian && <Lencana ragam={k.hunian} />}
                     </KePilihan>
                   </li>
                 ))}
@@ -80,7 +88,7 @@ export function PanelKamar({
   onPilih: Pilih;
   onSusunan: (s: Susunan) => void;
 }) {
-  const { id: organisasi } = useKos();
+  const { id: organisasi, peran } = useKos();
   const p = usePropertiIni();
   const data = p.kamar.find((x) => x.id === k.id);
   const tipe = p.tipe.find((t) => t.id === data?.tipe);
@@ -102,9 +110,24 @@ export function PanelKamar({
           {tipe.nama} · {meter(tipe.lebar_cm)} × {meter(tipe.panjang_cm)} m
         </p>
         {data.harga !== null && <p>{rupiah(data.harga)} per bulan</p>}
-        <Link href={`/kos/${organisasi}/properti/${p.id}/kamar/${k.id}`} className={`${kelasTombol()} mt-3`}>
-          Buka rincian kamar
-        </Link>
+        {data.hunian && (
+          <p className="mt-2 flex flex-wrap items-center gap-2">
+            <Lencana ragam={data.hunian} />
+            {data.kontrak && (
+              <Link
+                href={`/kos/${organisasi}/penghuni/${data.kontrak}`}
+                className="inline-flex min-h-11 items-center break-words font-semibold text-aksen underline"
+              >
+                {peran === 'penghuni' ? 'Kontrak saya' : data.penghuni}
+              </Link>
+            )}
+          </p>
+        )}
+        {peran !== 'penghuni' && (
+          <Link href={`/kos/${organisasi}/properti/${p.id}/kamar/${k.id}`} className={`${kelasTombol()} mt-2`}>
+            Buka rincian kamar
+          </Link>
+        )}
       </div>
       <div>
         <h4 className="mb-2 font-bold">Barang</h4>
@@ -134,7 +157,9 @@ export function PanelKamar({
           </p>
         )}
       </div>
-      {data.harga !== null && <Simulasi kamar={k} harga={data.harga} susunan={susunan} onSusunan={onSusunan} />}
+      {data.harga !== null && data.hunian === 'kosong' && (
+        <Simulasi kamar={k} harga={data.harga} susunan={susunan} onSusunan={onSusunan} />
+      )}
     </section>
   );
 }

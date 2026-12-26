@@ -28,7 +28,17 @@ const DENAH = susunDenah({
   tipe: TIPE.map((t) => ({ ...t, barang: [...t.barang] })),
   kamar: Array.from({ length: 100 }, (_, i) => {
     const nomor = `${(i % 6) + 1}${String(Math.floor(i / 6) + 1).padStart(2, '0')}`;
-    return { id: nomor, tipe: i % 5 ? 'a' : 'b', nomor, lantai: (i % 6) + 1, harga: null, diarsipkan: false };
+    return {
+      id: nomor,
+      tipe: i % 5 ? 'a' : 'b',
+      nomor,
+      lantai: (i % 6) + 1,
+      harga: null,
+      diarsipkan: false,
+      hunian: i % 4 ? ('terisi' as const) : ('kosong' as const),
+      kontrak: null,
+      penghuni: null,
+    };
   }),
 });
 

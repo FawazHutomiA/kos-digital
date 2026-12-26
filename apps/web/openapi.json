@@ -961,6 +961,925 @@
         }
       }
     },
+    "/api/v1/organisasi/{organisasi}/kontrak": {
+      "get": {
+        "summary": "Owner melihat semuanya, penjaga properti tugasnya, penghuni kontraknya sendiri.",
+        "operationId": "daftarKontrak",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RingkasKontrak"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Kontrak dari owner langsung berlaku. Dari penjaga menjadi usulan.",
+        "description": "Penjaga yang tidak boleh melihat nominal tidak bisa menentukannya. Usulannya\nmemakai harga kamar, dan owner bisa mengubahnya saat menyetujui.",
+        "operationId": "buatKontrak",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IsianKontrak"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dibuat"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisasi/{organisasi}/kontrak/{kontrak}": {
+      "get": {
+        "operationId": "bukaKontrak",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "kontrak",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RincianKontrak"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisasi/{organisasi}/kontrak/{kontrak}/akhiri": {
+      "post": {
+        "summary": "Akhiri kontrak dengan pemeriksaan barang dan hitungan uang jaminan.",
+        "operationId": "akhiriKontrak",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "kontrak",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IsianAkhiri"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisasi/{organisasi}/kontrak/{kontrak}/batalkan": {
+      "post": {
+        "summary": "Tolak usulan, tarik usulan sendiri, atau batalkan penghuni yang belum masuk.",
+        "operationId": "batalkanKontrak",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "kontrak",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IsianBatal"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisasi/{organisasi}/kontrak/{kontrak}/jaminan": {
+      "put": {
+        "summary": "Betulkan jumlah uang jaminan yang sudah diterima.",
+        "operationId": "aturJaminan",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "kontrak",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IsianJaminan"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisasi/{organisasi}/kontrak/{kontrak}/perpanjang": {
+      "post": {
+        "summary": "Ubah akhir masa sewa, dan bila perlu harga serta periodenya.",
+        "operationId": "perpanjangKontrak",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "kontrak",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IsianPerpanjang"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisasi/{organisasi}/kontrak/{kontrak}/pindah": {
+      "post": {
+        "summary": "Pindah ke kamar lain di properti yang sama. Kontrak dan jaminannya tetap.",
+        "operationId": "pindahKamar",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "kontrak",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IsianPindah"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisasi/{organisasi}/kontrak/{kontrak}/rencana-keluar": {
+      "put": {
+        "summary": "Catat atau hapus rencana keluar. Kontraknya tetap berjalan sampai diakhiri.",
+        "operationId": "rencanaKeluar",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "kontrak",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IsianRencana"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisasi/{organisasi}/kontrak/{kontrak}/setujui": {
+      "post": {
+        "operationId": "setujuiKontrak",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "kontrak",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IsianSetuju"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisasi/{organisasi}/penghuni/{penghuni}": {
+      "put": {
+        "operationId": "aturPenghuni",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "penghuni",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IsianPenghuni"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisasi/{organisasi}/penghuni/{penghuni}/undangan": {
+      "post": {
+        "summary": "Undangan supaya penghuni bisa melihat kamarnya sendiri. Akunnya langsung tersambung.",
+        "operationId": "undangPenghuni",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "penghuni",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UndanganBaru"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/organisasi/{organisasi}/properti": {
       "get": {
         "summary": "Owner melihat semua properti, peran lain hanya yang ditugaskan kepadanya.",
@@ -1084,6 +2003,7 @@
     "/api/v1/organisasi/{organisasi}/properti/{properti}": {
       "get": {
         "summary": "Satu properti beserta tipe dan kamarnya.",
+        "description": "Penghuni menerima kamarnya sendiri. Kamar lain hanya dikirim ukuran dan\nletaknya supaya bangunannya bisa digambar, tanpa nomor, tipe, dan status.",
         "operationId": "bukaProperti",
         "parameters": [
           {
@@ -1625,6 +2545,7 @@
         }
       },
       "post": {
+        "summary": "Undang owner lain atau penjaga. Penghuni diundang lewat datanya sendiri.",
         "operationId": "buatUndangan",
         "parameters": [
           {
@@ -2044,6 +2965,26 @@
           }
         }
       },
+      "BarangDiperiksa": {
+        "type": "object",
+        "required": [
+          "jenis",
+          "kondisi",
+          "biaya"
+        ],
+        "properties": {
+          "biaya": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "jenis": {
+            "$ref": "#/components/schemas/Jenis"
+          },
+          "kondisi": {
+            "$ref": "#/components/schemas/Kondisi"
+          }
+        }
+      },
       "Catatan": {
         "type": "object",
         "required": [
@@ -2086,6 +3027,53 @@
           }
         }
       },
+      "HasilKeluar": {
+        "type": "object",
+        "description": "Hasil pemeriksaan saat keluar dan hitungan uang jaminannya.",
+        "required": [
+          "barang",
+          "potongan",
+          "jumlah_potongan",
+          "dikembalikan",
+          "kurang"
+        ],
+        "properties": {
+          "barang": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BarangDiperiksa"
+            }
+          },
+          "dikembalikan": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "jumlah_potongan": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "kurang": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Yang masih harus dibayar penghuni karena jaminannya tidak cukup."
+          },
+          "potongan": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Potongan"
+            }
+          }
+        }
+      },
+      "Hunian": {
+        "type": "string",
+        "enum": [
+          "kosong",
+          "dipesan",
+          "terisi",
+          "akan_kosong"
+        ]
+      },
       "IsiGalat": {
         "type": "object",
         "required": [
@@ -2121,6 +3109,35 @@
           },
           "peran": {
             "$ref": "#/components/schemas/Peran"
+          }
+        }
+      },
+      "IsianAkhiri": {
+        "type": "object",
+        "required": [
+          "tanggal",
+          "pemeriksaan",
+          "potongan"
+        ],
+        "properties": {
+          "pemeriksaan": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IsianPemeriksaan"
+            },
+            "description": "Semua barang yang masih terpasang di kamarnya, masing-masing satu kali."
+          },
+          "potongan": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IsianPotongan"
+            },
+            "description": "Potongan lain, misalnya sewa yang belum dibayar."
+          },
+          "tanggal": {
+            "type": "string",
+            "format": "date",
+            "description": "Hari terakhir tinggal."
           }
         }
       },
@@ -2218,6 +3235,17 @@
           }
         }
       },
+      "IsianBatal": {
+        "type": "object",
+        "required": [
+          "alasan"
+        ],
+        "properties": {
+          "alasan": {
+            "type": "string"
+          }
+        }
+      },
       "IsianDaftar": {
         "type": "object",
         "required": [
@@ -2250,6 +3278,18 @@
           "tanggal": {
             "type": "string",
             "format": "date"
+          }
+        }
+      },
+      "IsianJaminan": {
+        "type": "object",
+        "required": [
+          "jaminan"
+        ],
+        "properties": {
+          "jaminan": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },
@@ -2308,6 +3348,90 @@
           }
         }
       },
+      "IsianKontrak": {
+        "type": "object",
+        "required": [
+          "kamar",
+          "penghuni",
+          "data_penghuni",
+          "setuju_data",
+          "mulai",
+          "sampai",
+          "periode_bulan",
+          "tanggal_tagih",
+          "harga",
+          "jaminan"
+        ],
+        "properties": {
+          "data_penghuni": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/IsianPenghuni",
+                "description": "Wajib untuk orang baru."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "harga": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Rupiah per bulan. Kosong berarti harga kamar saat ini."
+          },
+          "jaminan": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Uang jaminan yang diterima. Kosong berarti tidak ada."
+          },
+          "kamar": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "mulai": {
+            "type": "string",
+            "format": "date"
+          },
+          "penghuni": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Penghuni yang datanya sudah ada, misalnya yang pernah tinggal. Kosong berarti orang baru."
+          },
+          "periode_bulan": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sampai": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Kosong berarti tanpa batas waktu."
+          },
+          "setuju_data": {
+            "type": "boolean",
+            "description": "Penghuni, atau walinya, sudah menyetujui pemberitahuan data pribadi."
+          },
+          "tanggal_tagih": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Tanggal jatuh tempo setiap periode. Kosong berarti sama dengan tanggal mulai."
+          }
+        }
+      },
       "IsianMasuk": {
         "type": "object",
         "required": [
@@ -2335,6 +3459,127 @@
           }
         }
       },
+      "IsianPemeriksaan": {
+        "type": "object",
+        "required": [
+          "barang",
+          "kondisi",
+          "biaya"
+        ],
+        "properties": {
+          "barang": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "biaya": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Rupiah yang dipotong dari jaminan. Nol bila kondisinya baik."
+          },
+          "kondisi": {
+            "$ref": "#/components/schemas/Kondisi"
+          }
+        }
+      },
+      "IsianPenghuni": {
+        "type": "object",
+        "required": [
+          "nama",
+          "nomor_hp",
+          "wali"
+        ],
+        "properties": {
+          "nama": {
+            "type": "string"
+          },
+          "nomor_hp": {
+            "type": "string"
+          },
+          "wali": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/IsianWali",
+                "description": "Wajib untuk penghuni di bawah 18 tahun."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "IsianPerpanjang": {
+        "type": "object",
+        "required": [
+          "sampai",
+          "berlaku",
+          "harga",
+          "periode_bulan"
+        ],
+        "properties": {
+          "berlaku": {
+            "type": "string",
+            "format": "date",
+            "description": "Harga dan periode baru berlaku mulai tanggal ini."
+          },
+          "harga": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Rupiah per bulan."
+          },
+          "periode_bulan": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sampai": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Kosong berarti tanpa batas waktu."
+          }
+        }
+      },
+      "IsianPindah": {
+        "type": "object",
+        "required": [
+          "kamar",
+          "tanggal",
+          "harga"
+        ],
+        "properties": {
+          "harga": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Rupiah per bulan di kamar baru. Menggantikan perubahan harga yang sudah dijadwalkan."
+          },
+          "kamar": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tanggal": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "IsianPotongan": {
+        "type": "object",
+        "required": [
+          "keterangan",
+          "jumlah"
+        ],
+        "properties": {
+          "jumlah": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "keterangan": {
+            "type": "string"
+          }
+        }
+      },
       "IsianProperti": {
         "type": "object",
         "required": [
@@ -2355,6 +3600,22 @@
           }
         }
       },
+      "IsianRencana": {
+        "type": "object",
+        "required": [
+          "tanggal"
+        ],
+        "properties": {
+          "tanggal": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Kosong berarti tidak jadi keluar."
+          }
+        }
+      },
       "IsianSandiBaru": {
         "type": "object",
         "required": [
@@ -2367,6 +3628,24 @@
           },
           "token": {
             "type": "string"
+          }
+        }
+      },
+      "IsianSetuju": {
+        "type": "object",
+        "required": [
+          "harga",
+          "jaminan"
+        ],
+        "properties": {
+          "harga": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Rupiah per bulan."
+          },
+          "jaminan": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },
@@ -2458,6 +3737,21 @@
           }
         }
       },
+      "IsianWali": {
+        "type": "object",
+        "required": [
+          "nama",
+          "nomor_hp"
+        ],
+        "properties": {
+          "nama": {
+            "type": "string"
+          },
+          "nomor_hp": {
+            "type": "string"
+          }
+        }
+      },
       "Jenis": {
         "type": "string",
         "enum": [
@@ -2478,7 +3772,10 @@
           "nomor",
           "lantai",
           "harga",
-          "diarsipkan"
+          "diarsipkan",
+          "hunian",
+          "kontrak",
+          "penghuni"
         ],
         "properties": {
           "diarsipkan": {
@@ -2492,9 +3789,28 @@
             "format": "int64",
             "description": "Harga yang berlaku. Kosong bila Anda tidak boleh melihat nominal."
           },
+          "hunian": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Hunian",
+                "description": "Kosong untuk kamar di arsip, dan untuk kamar yang bukan milik penghuni yang membukanya."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "id": {
             "type": "string",
             "format": "uuid"
+          },
+          "kontrak": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Kontrak yang berjalan atau akan mulai."
           },
           "lantai": {
             "type": "integer",
@@ -2503,9 +3819,51 @@
           "nomor": {
             "type": "string"
           },
+          "penghuni": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "tipe": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "Ketentuan": {
+        "type": "object",
+        "description": "Berlaku sampai ketentuan berikutnya.",
+        "required": [
+          "berlaku",
+          "nomor",
+          "harga",
+          "periode_bulan",
+          "sekarang"
+        ],
+        "properties": {
+          "berlaku": {
+            "type": "string",
+            "format": "date"
+          },
+          "harga": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Rupiah per bulan. Kosong bila Anda tidak boleh melihat nominal."
+          },
+          "nomor": {
+            "type": "string"
+          },
+          "periode_bulan": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sekarang": {
+            "type": "boolean",
+            "description": "Yang berlaku sekarang, atau yang terakhir berlaku bila kontraknya selesai."
           }
         }
       },
@@ -2522,6 +3880,14 @@
           "bentrok",
           "tautan_tidak_berlaku",
           "terlalu_sering"
+        ]
+      },
+      "Kondisi": {
+        "type": "string",
+        "enum": [
+          "baik",
+          "rusak",
+          "hilang"
         ]
       },
       "KondisiLayanan": {
@@ -2558,6 +3924,47 @@
           }
         }
       },
+      "Penghuni": {
+        "type": "object",
+        "required": [
+          "id",
+          "nama",
+          "nomor_hp",
+          "wali",
+          "persetujuan_pada",
+          "punya_akun"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nama": {
+            "type": "string"
+          },
+          "nomor_hp": {
+            "type": "string"
+          },
+          "persetujuan_pada": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "punya_akun": {
+            "type": "boolean"
+          },
+          "wali": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Wali",
+                "description": "Terisi untuk penghuni di bawah 18 tahun."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
       "Peran": {
         "type": "string",
         "enum": [
@@ -2565,6 +3972,22 @@
           "penjaga",
           "penghuni"
         ]
+      },
+      "Potongan": {
+        "type": "object",
+        "required": [
+          "keterangan",
+          "jumlah"
+        ],
+        "properties": {
+          "jumlah": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "keterangan": {
+            "type": "string"
+          }
+        }
       },
       "Properti": {
         "type": "object",
@@ -2651,6 +4074,171 @@
           },
           "tipe": {
             "$ref": "#/components/schemas/TipeKamar"
+          }
+        }
+      },
+      "RincianKontrak": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/RingkasKontrak"
+          },
+          {
+            "type": "object",
+            "required": [
+              "data_penghuni",
+              "nama_properti",
+              "tanggal_tagih",
+              "jaminan",
+              "ketentuan",
+              "alasan_batal",
+              "dibuat_oleh",
+              "buatan_saya",
+              "keluar",
+              "hari_ini"
+            ],
+            "properties": {
+              "alasan_batal": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "buatan_saya": {
+                "type": "boolean",
+                "description": "Anda sendiri yang mengusulkannya."
+              },
+              "data_penghuni": {
+                "$ref": "#/components/schemas/Penghuni"
+              },
+              "dibuat_oleh": {
+                "type": "string"
+              },
+              "hari_ini": {
+                "type": "string",
+                "format": "date",
+                "description": "Tanggal hari ini di lokasi kos."
+              },
+              "jaminan": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "format": "int64",
+                "description": "Kosong bila Anda tidak boleh melihat nominal."
+              },
+              "keluar": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/HasilKeluar",
+                    "description": "Terisi setelah penghuni keluar, bila Anda boleh melihat nominal."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "ketentuan": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Ketentuan"
+                },
+                "description": "Dari yang terlama."
+              },
+              "nama_properti": {
+                "type": "string"
+              },
+              "tanggal_tagih": {
+                "type": "integer",
+                "format": "int32"
+              }
+            }
+          }
+        ]
+      },
+      "RingkasKontrak": {
+        "type": "object",
+        "required": [
+          "id",
+          "penghuni",
+          "nama",
+          "properti",
+          "kamar",
+          "nomor",
+          "tahap",
+          "mulai",
+          "sampai",
+          "rencana_keluar",
+          "berakhir",
+          "harga",
+          "sisa_hari"
+        ],
+        "properties": {
+          "berakhir": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "harga": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Rupiah per bulan. Kosong bila Anda tidak boleh melihat nominal."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kamar": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "mulai": {
+            "type": "string",
+            "format": "date"
+          },
+          "nama": {
+            "type": "string"
+          },
+          "nomor": {
+            "type": "string"
+          },
+          "penghuni": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "properti": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "rencana_keluar": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "sampai": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Kosong bila tanpa batas waktu."
+          },
+          "sisa_hari": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Sisa hari sampai masa sewa habis, negatif bila sudah lewat. Hanya untuk kontrak yang berjalan."
+          },
+          "tahap": {
+            "$ref": "#/components/schemas/Tahap"
           }
         }
       },
@@ -2774,6 +4362,17 @@
           }
         }
       },
+      "Tahap": {
+        "type": "string",
+        "enum": [
+          "usulan",
+          "akan_masuk",
+          "aktif",
+          "akan_keluar",
+          "selesai",
+          "batal"
+        ]
+      },
       "TautanBaru": {
         "type": "object",
         "required": [
@@ -2835,6 +4434,7 @@
           "peran",
           "pengundang",
           "properti",
+          "penghuni",
           "kedaluwarsa"
         ],
         "properties": {
@@ -2845,6 +4445,13 @@
           "kedaluwarsa": {
             "type": "string",
             "format": "date-time"
+          },
+          "penghuni": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Nama penghuni yang diundang."
           },
           "pengundang": {
             "type": "string"
@@ -2880,6 +4487,21 @@
           "token": {
             "type": "string",
             "description": "Hanya ditampilkan sekali. Yang disimpan di database adalah hash-nya."
+          }
+        }
+      },
+      "Wali": {
+        "type": "object",
+        "required": [
+          "nama",
+          "nomor_hp"
+        ],
+        "properties": {
+          "nama": {
+            "type": "string"
+          },
+          "nomor_hp": {
+            "type": "string"
           }
         }
       },

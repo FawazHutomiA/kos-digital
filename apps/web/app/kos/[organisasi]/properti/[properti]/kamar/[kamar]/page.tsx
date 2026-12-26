@@ -4,6 +4,7 @@ import { useMutation } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
+import { DaftarKontrak } from '@/komponen/daftar-kontrak';
 import { Memuat } from '@/komponen/halaman-kecil';
 import { Kolom } from '@/komponen/kolom';
 import { Kosong, PesanGalat } from '@/komponen/pesan';
@@ -14,7 +15,8 @@ import { bacaBulat, bacaRupiah, isianHarga, meter, NAMA_BARANG, rupiah, tanggal 
 import { alamatPilihan } from '@/lib/denah';
 import { isian } from '@/lib/isian';
 import { api, galatKolom, galatUmum, pesanGalat } from '@/lib/klien';
-import { useKamar, useSegarkan } from '@/lib/kos';
+import { menempati } from '@/lib/kontrak';
+import { useDaftarKontrak, useKamar, useSegarkan } from '@/lib/kos';
 import { useKos } from '../../../../kerangka';
 import { usePropertiIni } from '../../kerangka-properti';
 
@@ -90,6 +92,8 @@ function Rincian({ kamar: k, owner }: { kamar: RincianKamar; owner: boolean }) {
         {ubah && <FormulirKamar kamar={k} onTutup={() => setUbah(false)} />}
       </div>
 
+      {!k.diarsipkan && <Penghuni kamar={k.id} />}
+
       <section aria-label="Barang">
         <h3 className="mb-3 font-bold text-lg">Barang</h3>
         {terpasang.length === 0 ? (
@@ -120,6 +124,46 @@ function Rincian({ kamar: k, owner }: { kamar: RincianKamar; owner: boolean }) {
         </section>
       )}
     </div>
+  );
+}
+
+/** Yang tinggal, yang diusulkan, dan yang pernah tinggal di kamar ini. */
+function Penghuni({ kamar }: { kamar: string }) {
+  const { id: organisasi, peran } = useKos();
+  const p = usePropertiIni();
+  const { data, error } = useDaftarKontrak(organisasi);
+  if (error) return <PesanGalat>{pesanGalat(error)}</PesanGalat>;
+  if (!data) return <Memuat teks="Memuat penghuni" />;
+  const semua = data.filter((k) => k.kamar === kamar && k.tahap !== 'batal');
+  const sekarang = semua.filter((k) => k.tahap !== 'selesai');
+  const lama = semua.filter((k) => k.tahap === 'selesai');
+  const daftar = (kontrak: typeof semua) => (
+    <DaftarKontrak organisasi={organisasi} kontrak={kontrak} namaProperti={() => undefined} />
+  );
+  const terisi = sekarang.some((k) => menempati(k.tahap));
+  // Selagi kamarnya terisi, penghuni berikutnya hanya bisa diusulkan oleh penjaga.
+  const bisaMasuk = !terisi || peran === 'penjaga';
+  return (
+    <section aria-label="Penghuni" className="grid gap-3">
+      <h3 className="font-bold text-lg">Penghuni</h3>
+      {sekarang.length > 0 ? daftar(sekarang) : <p>Kamar ini kosong.</p>}
+      {bisaMasuk && (
+        <Link
+          href={`/kos/${organisasi}/properti/${p.id}/kamar/${kamar}/masuk`}
+          className={`${kelasTombol(terisi ? 'biasa' : 'utama')} justify-self-start`}
+        >
+          {peran === 'owner' ? 'Masukkan penghuni' : 'Usulkan penghuni'}
+        </Link>
+      )}
+      {lama.length > 0 && (
+        <details>
+          <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-redam">
+            Pernah tinggal ({lama.length})
+          </summary>
+          <div className="mt-2">{daftar(lama)}</div>
+        </details>
+      )}
+    </section>
   );
 }
 

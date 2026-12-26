@@ -2,6 +2,7 @@
 
 pub mod akun;
 pub mod antrean;
+pub mod kontrak;
 pub mod kos;
 pub mod layanan;
 pub mod percobaan;
