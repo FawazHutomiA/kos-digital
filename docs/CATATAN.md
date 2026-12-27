@@ -12,7 +12,7 @@ Hal yang sudah diketahui tetapi sengaja belum dikerjakan. Daftar ini dibuka lagi
 - Coba impor dengan file asli dari Excel atau Google Sheets.
 - Lihat halaman Laporan dan Impor di production setelah masuk sebagai owner.
 
-- Pastikan `GEMINI_API_KEY` berasal dari proyek Google yang penagihannya aktif. Layanan gratis tidak boleh menerima data penghuni.
+- Pastikan `GEMINI_API_KEY` berasal dari proyek Google yang penagihannya aktif, lalu isi `GEMINI_BERBAYAR=ya` di Vercel. Layanan gratis tidak boleh menerima data penghuni.
 - Bagian AI di kebijakan privasi. Teks persetujuannya sudah ada di halaman Asisten dan bisa dipakai sebagai dasar.
 
 ### Dikerjakan di kode

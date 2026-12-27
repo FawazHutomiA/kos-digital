@@ -3,7 +3,7 @@
 
 mod bantu;
 
-use std::{collections::HashSet, fmt::Write as _};
+use std::{collections::HashSet, fmt::Write as _, sync::atomic::Ordering::Relaxed};
 
 use bantu::{GeminiTiruan, contoh::Contoh, jawaban_ai, panggil_alat};
 use futures_util::{StreamExt, stream};
@@ -270,16 +270,19 @@ async fn nilai_model(pool: PgPool) {
         kos_ai::biaya(&model, kos_ai::Token::default(), bantu::contoh::hari_ini()).is_some(),
         "harga {model} belum dicatat, jadi batas biayanya tidak bisa dijaga"
     );
-    let asli = kos_ai::Gemini::dari_lingkungan()
-        .expect("klien")
-        .expect("GEMINI_API_KEY");
+    let asli =
+        kos_ai::Gemini::untuk_penilaian(&isi("GEMINI_API_KEY"), &model).expect("klien Gemini");
+    let mulai_dari: usize = isi("MULAI_DARI").parse().expect("nomor soal");
+    // Layanan gratis membatasi permintaan per menit, jadi soalnya bergiliran dan dicoba lagi.
+    let gratis = isi("GRATIS") == "ya";
+    let habis = std::sync::atomic::AtomicBool::new(false);
 
     // Kuncinya dibaca model tiruan di kos yang isinya sama persis.
     let ai = pembaca();
     let mut k = Contoh::baru(pool, Some(ai.klien())).await;
     k.u.nyalakan_ai(&k.owner, k.organisasi).await;
     let mut soal = Vec::new();
-    for s in semua().into_iter().take(hanya) {
+    for s in semua().into_iter().skip(mulai_dari - 1).take(hanya) {
         let data = kunci(&k, &ai, &s).await;
         soal.push((s, data));
     }
@@ -299,20 +302,38 @@ async fn nilai_model(pool: PgPool) {
     };
     let hasil: Vec<_> = stream::iter(&soal)
         .map(async |(s, data)| {
-            if biaya().await >= batas {
+            if biaya().await >= batas || habis.load(Relaxed) {
                 return (s, None, 0.0);
             }
-            let mulai = std::time::Instant::now();
             let isi = json!({"pertanyaan": s.tanya, "riwayat": s.riwayat});
-            let kiriman = k.u.tanya(k.sesi(&s.peran), k.organisasi, isi).await;
-            lupakan_kuota(k).await;
+            let mut coba = 0;
+            let (kiriman, mulai) = loop {
+                let mulai = std::time::Instant::now();
+                let kiriman = k.u.tanya(k.sesi(&s.peran), k.organisasi, isi.clone()).await;
+                lupakan_kuota(k).await;
+                let sibuk = kiriman.iter().any(|k| {
+                    k["pesan"]
+                        .as_str()
+                        .is_some_and(|p| p.starts_with("Asisten sedang sibuk"))
+                });
+                if !gratis || !sibuk {
+                    break (kiriman, mulai);
+                }
+                coba += 1;
+                if coba == 3 {
+                    // Kuota hariannya habis. Sisanya dilanjutkan besok.
+                    habis.store(true, Relaxed);
+                    return (s, None, 0.0);
+                }
+                tokio::time::sleep(std::time::Duration::from_secs(61)).await;
+            };
             (
                 s,
                 Some(nilai(s, data, &kiriman)),
                 mulai.elapsed().as_secs_f64(),
             )
         })
-        .buffered(4)
+        .buffered(if gratis { 1 } else { 4 })
         .collect()
         .await;
 

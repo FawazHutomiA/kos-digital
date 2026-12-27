@@ -24,7 +24,7 @@ AI mati sampai owner menyetujui teks di halaman Asisten. Bila data atau penerima
 
 - Memakai Interactions API lewat HTTP, karena belum ada pustaka Rust resmi. Semuanya ada di `crates/ai`.
 - `store: false`, jadi Google tidak diminta menyimpan percakapannya. Langkahnya dikirim ulang utuh di setiap putaran.
-- **Kuncinya harus dari proyek Google berbayar.** Pada layanan gratis, Google boleh memakai isinya untuk memperbaiki produk dan meminta orang membacanya.
+- **Kuncinya harus dari proyek Google berbayar.** Pada layanan gratis, Google boleh memakai isinya untuk memperbaiki produk dan meminta orang membacanya. Karena itu server hanya menyalakan pertanyaan bebas bila `GEMINI_BERBAYAR=ya`.
 - Ketentuan Google menyebut pemakaian bisnis dan pengguna 18 tahun ke atas. Penghuni di bawah 18 tahun perlu dibahas dengan ahli hukum sebelum rilis berbayar.
 - Bentuk pesannya ditulis dari dokumentasi dan diuji dengan server tiruan. Belum pernah dicoba ke Gemini yang asli.
 
@@ -52,5 +52,7 @@ Menilai Gemini yang asli **memakai uang**, jadi tidak pernah berjalan otomatis:
 ```bash
 pnpm asisten:nilai --model gemini-3.8-flash --batas 1
 ```
+
+Soalnya memakai data contoh, jadi kunci gratis juga boleh. Tambahkan `--gratis` supaya soalnya bergiliran dan menunggu batas per menit. Bila kuota hariannya habis, lanjutkan besok dengan `--mulai` dan nomor soal berikutnya.
 
 Perintah ini hanya mau memakai database sementara di komputer yang sama dan berhenti setelah biayanya mencapai batas dalam dolar. Paling banyak tiga pertanyaan yang sudah berjalan bisa melewatinya.

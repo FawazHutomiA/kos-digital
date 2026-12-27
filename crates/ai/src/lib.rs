@@ -104,16 +104,26 @@ pub fn langkah_hasil(p: &Panggilan, hasil: &Value) -> Value {
 }
 
 impl Gemini {
-    /// Kosong bila `GEMINI_API_KEY` belum diisi. Fitur lain tetap berjalan.
+    /// Kosong bila kuncinya belum diisi atau belum dinyatakan berbayar. Fitur lain tetap berjalan.
+    /// Isi layanan gratis boleh dibaca Google, jadi data penghuni tidak boleh ke sana.
     pub fn dari_lingkungan() -> anyhow::Result<Option<Self>> {
         let isi = |nama| std::env::var(nama).ok().filter(|t: &String| !t.is_empty());
         let Some(kunci) = isi("GEMINI_API_KEY") else {
             return Ok(None);
         };
-        let model = isi("GEMINI_MODEL").unwrap_or_else(|| MODEL.to_owned());
         // Hanya diisi oleh uji browser.
-        let alamat = isi("GEMINI_UJI").unwrap_or_else(|| ALAMAT.to_owned());
+        let uji = isi("GEMINI_UJI");
+        if uji.is_none() && isi("GEMINI_BERBAYAR").as_deref() != Some("ya") {
+            return Ok(None);
+        }
+        let model = isi("GEMINI_MODEL").unwrap_or_else(|| MODEL.to_owned());
+        let alamat = uji.unwrap_or_else(|| ALAMAT.to_owned());
         Self::baru(&kunci, &model, &alamat).map(Some)
+    }
+
+    /// Untuk menilai model dengan data contoh, jadi kunci gratis juga boleh.
+    pub fn untuk_penilaian(kunci: &str, model: &str) -> anyhow::Result<Self> {
+        Self::baru(kunci, model, ALAMAT)
     }
 
     pub fn baru(kunci: &str, model: &str, alamat: &str) -> anyhow::Result<Self> {

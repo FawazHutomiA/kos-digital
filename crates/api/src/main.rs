@@ -125,7 +125,9 @@ async fn jalan() -> anyhow::Result<()> {
     }
     let ai = Gemini::dari_lingkungan()?;
     if ai.is_none() {
-        tracing::warn!("asisten AI mati: isi GEMINI_API_KEY untuk menyalakannya");
+        tracing::warn!(
+            "asisten AI mati: isi GEMINI_API_KEY dan GEMINI_BERBAYAR=ya untuk menyalakannya"
+        );
     }
     let pendengar = TcpListener::bind(env("ALAMAT_API")?).await?;
     tracing::info!(alamat = %pendengar.local_addr()?, "API siap");
