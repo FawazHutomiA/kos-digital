@@ -18,13 +18,14 @@ Tanggal: 27 Desember 2026 · Status: berlaku, model belum dipilih
 
 ## Persetujuan
 
-AI mati sampai owner menyetujui teks di halaman Asisten. Bila data atau penerimanya berubah, naikkan `KETENTUAN` di `crates/api/src/ai/mod.rs`, dan owner harus menyetujuinya lagi. Pertanyaan cepat dijawab kode, jadi tetap ada walaupun AI mati.
+AI mati sampai owner menyetujui teks di halaman Asisten. Bila data atau penerimanya berubah, naikkan nomor ketentuan di `crates/api/src/ai/mod.rs`, dan owner harus menyetujuinya lagi. Versi gratis punya nomor sendiri, jadi persetujuan untuk versi berbayar tidak berlaku untuknya. Pertanyaan cepat dijawab kode, jadi tetap ada walaupun AI mati.
 
 ## Gemini
 
 - Memakai Interactions API lewat HTTP, karena belum ada pustaka Rust resmi. Semuanya ada di `crates/ai`.
 - `store: false`, jadi Google tidak diminta menyimpan percakapannya. Langkahnya dikirim ulang utuh di setiap putaran.
-- **Kuncinya harus dari proyek Google berbayar.** Pada layanan gratis, Google boleh memakai isinya untuk memperbaiki produk dan meminta orang membacanya. Karena itu server hanya menyalakan pertanyaan bebas bila `GEMINI_BERBAYAR=ya`.
+- **Selama masa uji dipakai versi gratis,** atas keputusan pemilik produk pada 27 Desember 2026. Google memakai isinya untuk memperbaiki produk dan bisa meminta orang membacanya, jadi hanya untuk data contoh. Aplikasi menampilkan peringatan sampai `GEMINI_BERBAYAR=ya` diisi. **Sebelum ada penghuni asli, kuncinya harus dari proyek berbayar.**
+- Versi gratis dibatasi 15 permintaan per menit untuk semua kos sekaligus. Selebihnya asisten menjawab sedang sibuk.
 - Ketentuan Google menyebut pemakaian bisnis dan pengguna 18 tahun ke atas. Penghuni di bawah 18 tahun perlu dibahas dengan ahli hukum sebelum rilis berbayar.
 - Bentuk pesannya sudah terbukti dengan Gemini yang asli. Uji otomatis tetap memakai server tiruan.
 

@@ -779,6 +779,10 @@ export type KeadaanAi = {
     disetujui_oleh: string | null;
     disetujui_pada: string | null;
     /**
+     * Masa uji: isi pertanyaan dipakai Google dan bisa dibaca orang.
+     */
+    gratis: boolean;
+    /**
      * Pertanyaan per bulan untuk seluruh kos.
      */
     kuota: number;

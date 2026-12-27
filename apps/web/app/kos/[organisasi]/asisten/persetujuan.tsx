@@ -19,8 +19,8 @@ function useAtur() {
   });
 }
 
-/** Bila isi ketentuan ini berubah, naikkan `KETENTUAN` di API supaya owner menyetujuinya lagi. */
-export function Persetujuan() {
+/** Bila isi ketentuan ini berubah, naikkan nomor ketentuannya di API supaya owner menyetujuinya lagi. */
+export function Persetujuan({ gratis }: { gratis: boolean }) {
   const [setuju, setSetuju] = useState(false);
   const atur = useAtur();
   return (
@@ -52,6 +52,15 @@ export function Persetujuan() {
         memproses data ini di luar Indonesia dan dapat menyimpannya sementara. Tom Kos hanya mencatat jumlah pemakaian,
         bukan isi percakapannya.
       </p>
+      {gratis && (
+        <div className="rounded-lg border border-garis px-4 py-3">
+          <h4 className="font-semibold">Masa uji: memakai versi gratis</h4>
+          <p>
+            Google memakai semua yang dikirim untuk mengembangkan produknya, dan petugasnya bisa membacanya. Nyalakan
+            hanya untuk mencoba dengan data contoh, jangan untuk kos yang berisi data penghuni asli.
+          </p>
+        </div>
+      )}
       <p>Beri tahu penjaga dan penghuni sebelum menyalakannya. Anda bisa mematikannya kapan saja.</p>
       <label className="flex min-h-11 items-center gap-3 font-semibold">
         <input
@@ -60,7 +69,9 @@ export function Persetujuan() {
           onChange={(e) => setSetuju(e.target.checked)}
           className="size-5 flex-none"
         />
-        Saya setuju data di atas dikirim ke Google Gemini
+        {gratis
+          ? 'Saya setuju data di atas dikirim ke Google Gemini versi gratis'
+          : 'Saya setuju data di atas dikirim ke Google Gemini'}
       </label>
       {atur.error && <PesanGalat>{pesanGalat(atur.error)}</PesanGalat>}
       <Tombol

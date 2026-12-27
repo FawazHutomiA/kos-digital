@@ -215,7 +215,7 @@ Perkiraan biaya per pertanyaan, dengan 5.500 token masuk, 1.000 token keluar, da
 - Pertanyaan umum disediakan sebagai tombol yang dijawab langsung oleh kode tanpa biaya AI.
 - Model dipilih dengan kumpulan pertanyaan yang sama, lalu Anda memutuskan berdasarkan ketepatan dan biaya.
 
-Kunci Gemini harus dari proyek berbayar. Isi pertanyaan pada layanan gratis boleh dipakai dan dibaca Google.
+Selama masa uji dipakai Gemini 3.5 Flash-Lite versi gratis dengan data contoh. Untuk penghuni asli, kuncinya harus dari proyek berbayar, karena isi pertanyaan pada versi gratis dipakai dan bisa dibaca Google.
 
 ## 7. Paket harga (usulan awal)
 
@@ -417,15 +417,15 @@ Prototipe tetap disimpan sebagai pembanding perilaku sampai Sprint 6 selesai.
 
 Pilihan bawaan dipakai jika tidak ada masukan. Tidak ada yang menghalangi Sprint 0.
 
-| Keputusan                               | Pilihan bawaan                     | Paling lambat |
-| --------------------------------------- | ---------------------------------- | ------------- |
-| Penjaga boleh melihat harga dan nominal | Tidak, owner bisa mengizinkan      | Sprint 1      |
-| Nama produk dan domain                  | "Tom Kos", domain belum dipilih    | Sprint 1      |
-| Pembayaran rilis pertama                | Manual dengan bukti transfer       | Sprint 5      |
-| Kos untuk pilot                         | 2–3 kos kenalan                    | Sprint 8      |
-| Model AI                                | Gemini, model ditentukan hasil uji | Sprint 9      |
-| Harga paket                             | Tabel di bagian 7                  | Sprint 10     |
-| Badan usaha dan konsultan hukum         | Belum ada                          | Sprint 11     |
+| Keputusan                               | Pilihan bawaan                  | Paling lambat |
+| --------------------------------------- | ------------------------------- | ------------- |
+| Penjaga boleh melihat harga dan nominal | Tidak, owner bisa mengizinkan   | Sprint 1      |
+| Nama produk dan domain                  | "Tom Kos", domain belum dipilih | Sprint 1      |
+| Pembayaran rilis pertama                | Manual dengan bukti transfer    | Sprint 5      |
+| Kos untuk pilot                         | 2–3 kos kenalan                 | Sprint 8      |
+| Model AI                                | Gemini 3.5 Flash-Lite           | Sprint 9      |
+| Harga paket                             | Tabel di bagian 7               | Sprint 10     |
+| Badan usaha dan konsultan hukum         | Belum ada                       | Sprint 11     |
 
 ## 15. Risiko
 

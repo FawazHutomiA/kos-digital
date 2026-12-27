@@ -40,6 +40,12 @@ export default function AsistenHalaman() {
           ))}
         </ol>
       )}
+      {siap && ai.gratis && (
+        <p className="rounded-lg border border-garis bg-kertas px-4 py-3">
+          <strong>Masa uji.</strong> Asisten memakai versi gratis Google Gemini. Google memakai isinya untuk
+          mengembangkan produknya dan petugasnya bisa membacanya, jadi jangan menulis data pribadi.
+        </p>
+      )}
       <PilihanCepat pilihan={ai.cepat} sibuk={sibuk} onPilih={cepat} />
       {siap ? (
         <>
@@ -50,15 +56,15 @@ export default function AsistenHalaman() {
           </p>
         </>
       ) : (
-        <BelumSiap tersedia={ai.tersedia} owner={peran === 'owner'} />
+        <BelumSiap tersedia={ai.tersedia} gratis={ai.gratis} owner={peran === 'owner'} />
       )}
       {peran === 'owner' && ai.aktif && <MatikanAi ai={ai} />}
     </section>
   );
 }
 
-function BelumSiap({ tersedia, owner }: { tersedia: boolean; owner: boolean }) {
-  if (tersedia && owner) return <Persetujuan />;
+function BelumSiap({ tersedia, gratis, owner }: { tersedia: boolean; gratis: boolean; owner: boolean }) {
+  if (tersedia && owner) return <Persetujuan gratis={gratis} />;
   return (
     <p className="rounded-lg border border-garis border-dashed bg-kertas px-5 py-4 text-redam">
       {tersedia

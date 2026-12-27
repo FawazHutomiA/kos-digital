@@ -18,6 +18,7 @@ use futures_util::Stream;
 use jiff::Timestamp;
 use kos_ai::{Gagal, Gemini, Permintaan, Token, langkah_asisten, langkah_hasil, langkah_pengguna};
 use kos_db::{
+    ai::PengaturanAi,
     ai::{HasilAi, Terpakai},
     akun::PeranDb,
 };
@@ -37,7 +38,23 @@ use crate::{
 use alat::{Batal, Kartu, Meja, Sorot};
 
 /// Dinaikkan bila data yang dikirim atau penerimanya berubah.
-pub const KETENTUAN: i16 = 1;
+/// Menyetujui versi gratis berarti juga menyetujui versi berbayar, yang lebih menjaga datanya.
+/// Karena itu nomor barunya harus lebih besar dari keduanya.
+const KETENTUAN_BERBAYAR: i16 = 1;
+const KETENTUAN_GRATIS: i16 = 2;
+
+fn ketentuan(ai: &Gemini) -> i16 {
+    if ai.gratis() {
+        KETENTUAN_GRATIS
+    } else {
+        KETENTUAN_BERBAYAR
+    }
+}
+
+fn disetujui(atur: Option<&PengaturanAi>, ai: Option<&Gemini>) -> bool {
+    atur.zip(ai)
+        .is_some_and(|(a, ai)| a.aktif && a.ketentuan >= ketentuan(ai))
+}
 
 /// Sementara, sampai ada paket di Sprint 10.
 const KUOTA_SEBULAN: i64 = 100;
@@ -186,6 +203,8 @@ pub async fn cepat(
 pub struct KeadaanAi {
     /// Server sudah punya kunci layanan AI.
     pub tersedia: bool,
+    /// Masa uji: isi pertanyaan dipakai Google dan bisa dibaca orang.
+    pub gratis: bool,
     /// Owner sudah menyetujui ketentuan terbaru dan menyalakannya.
     pub aktif: bool,
     /// Pertanyaan per bulan untuk seluruh kos.
@@ -212,9 +231,8 @@ pub async fn keadaan(State(app): State<Aplikasi>, saya: Anggota) -> Result<Json<
     let owner = saya.peran == Peran::Owner;
     Ok(Json(KeadaanAi {
         tersedia: app.ai.is_some(),
-        aktif: atur
-            .as_ref()
-            .is_some_and(|a| a.aktif && a.ketentuan == KETENTUAN),
+        gratis: app.ai.as_ref().is_some_and(Gemini::gratis),
+        aktif: disetujui(atur.as_ref(), app.ai.as_ref()),
         kuota: KUOTA_SEBULAN,
         terpakai: terpakai.sebulan,
         disetujui_pada: atur.as_ref().map(|a| a.disetujui_pada).filter(|_| owner),
@@ -257,7 +275,9 @@ pub async fn atur(
         if !isian.setuju {
             return Err(Galat::Isian("setuju", "Centang persetujuannya dulu."));
         }
-        ruang.nyalakan_ai(KETENTUAN).await?;
+        let ai = app.ai.as_ref();
+        let ai = ai.ok_or(Galat::Bentrok("Asisten AI belum tersedia."))?;
+        ruang.nyalakan_ai(ketentuan(ai)).await?;
         ruang.catat("ai_dinyalakan", "asisten AI").await?;
     } else {
         ruang.matikan_ai().await?;
@@ -420,7 +440,7 @@ pub async fn tanya(
     };
     let mut ruang = saya.ruang(&app).await?;
     let atur = ruang.pengaturan_ai().await?;
-    if !atur.is_some_and(|a| a.aktif && a.ketentuan == KETENTUAN) {
+    if !disetujui(atur.as_ref(), Some(&ai)) {
         return Err(Galat::Bentrok("Owner belum menyalakan asisten AI."));
     }
     ruang.antre_ai().await?;

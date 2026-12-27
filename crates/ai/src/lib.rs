@@ -17,7 +17,7 @@ pub use harga::biaya;
 use aliran::{Baris, Susunan};
 
 const ALAMAT: &str = "https://generativelanguage.googleapis.com/v1beta/interactions?alt=sse";
-const MODEL: &str = "gemini-3.8-flash";
+const MODEL: &str = "gemini-3.5-flash-lite";
 const TOKEN_KELUAR: u32 = 4096;
 
 /// Jeda terlama tanpa kiriman apa pun sebelum dianggap putus.
@@ -32,6 +32,7 @@ pub struct Gemini {
     kunci: Arc<str>,
     alamat: Arc<str>,
     model: Arc<str>,
+    gratis: bool,
 }
 
 pub struct Permintaan<'a> {
@@ -107,21 +108,28 @@ pub fn langkah_hasil(p: &Panggilan, hasil: &Value) -> Value {
 }
 
 impl Gemini {
-    /// Kosong bila kuncinya belum diisi atau belum dinyatakan berbayar. Fitur lain tetap berjalan.
-    /// Isi layanan gratis boleh dibaca Google, jadi data penghuni tidak boleh ke sana.
+    /// Kosong bila kuncinya belum diisi. Fitur lain tetap berjalan.
     pub fn dari_lingkungan() -> anyhow::Result<Option<Self>> {
         let isi = |nama| std::env::var(nama).ok().filter(|t: &String| !t.is_empty());
         let Some(kunci) = isi("GEMINI_API_KEY") else {
             return Ok(None);
         };
         // Hanya diisi oleh uji browser.
-        let uji = isi("GEMINI_UJI");
-        if uji.is_none() && isi("GEMINI_BERBAYAR").as_deref() != Some("ya") {
-            return Ok(None);
-        }
+        let alamat = isi("GEMINI_UJI").unwrap_or_else(|| ALAMAT.to_owned());
         let model = isi("GEMINI_MODEL").unwrap_or_else(|| MODEL.to_owned());
-        let alamat = uji.unwrap_or_else(|| ALAMAT.to_owned());
-        Self::baru(&kunci, &model, &alamat).map(Some)
+        let ai = Self::baru(&kunci, &model, &alamat)?;
+        // Dianggap gratis kecuali dinyatakan lain, supaya peringatannya tidak pernah hilang karena lupa.
+        let berbayar = isi("GEMINI_BERBAYAR").as_deref() == Some("ya");
+        Ok(Some(if berbayar { ai } else { ai.versi_gratis() }))
+    }
+
+    /// Isi permintaan di versi gratis dipakai Google dan bisa dibaca orang.
+    #[must_use]
+    pub fn versi_gratis(self) -> Self {
+        Self {
+            gratis: true,
+            ..self
+        }
     }
 
     /// Untuk menilai model dengan data contoh, jadi kunci gratis juga boleh.
@@ -147,7 +155,12 @@ impl Gemini {
             kunci: kunci.into(),
             alamat: alamat.into(),
             model: model.into(),
+            gratis: false,
         })
+    }
+
+    pub fn gratis(&self) -> bool {
+        self.gratis
     }
 
     pub fn model(&self) -> &str {

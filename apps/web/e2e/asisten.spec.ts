@@ -25,10 +25,13 @@ test('asisten menjawab, menyorot kamar, dan hanya menyala dengan persetujuan own
 
   await buka(page);
   await expect(page.getByLabel('Pertanyaan', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Masa uji: memakai versi gratis')).toBeVisible();
   const nyalakan = page.getByRole('button', { name: 'Nyalakan asisten AI' });
   await expect(nyalakan).toBeDisabled();
   await page.getByRole('checkbox', { name: /Saya setuju/ }).check();
   await nyalakan.click();
+
+  await expect(page.getByText('jangan menulis data pribadi')).toBeVisible();
 
   // Jawabannya tampil sedikit demi sedikit, dengan nama asli hanya di kartunya.
   await page.getByLabel('Pertanyaan', { exact: true }).fill('Siapa yang menunggak?');

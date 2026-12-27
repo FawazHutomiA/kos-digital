@@ -225,31 +225,37 @@ async fn kartu_dan_sorotan_berasal_dari_data(pool: PgPool) {
 #[sqlx::test(migrator = "MIGRASI")]
 async fn ai_hanya_menyala_dengan_persetujuan_owner(pool: PgPool) {
     let ai = GeminiTiruan::baru(|_| vec![jawaban_ai("Baik.")]);
-    let k = Contoh::baru(pool, Some(ai.klien())).await;
+    let mut k = Contoh::baru(pool, Some(ai.klien())).await;
     let path = format!("/organisasi/{}/ai", k.organisasi);
     let tanya = format!("{path}/tanya");
     let isi = json!({"pertanyaan": "Halo", "riwayat": []});
-    let coba = async |kode: u16| {
-        k.u.kirim(&k.owner, "POST", &tanya, isi.clone())
+    async fn coba(k: &Contoh, tanya: &str, isi: &Value, kode: u16) {
+        k.u.kirim(&k.owner, "POST", tanya, isi.clone())
             .await
             .harus(kode);
-    };
-    coba(409).await;
+    }
+    coba(&k, &tanya, &isi, 409).await;
     let tanpa = json!({"aktif": true, "setuju": false});
     let salah = k.u.kirim(&k.owner, "PUT", &path, tanpa).await.harus(422);
     assert_eq!(salah.isi["kolom"], "setuju");
     k.u.nyalakan_ai(&k.owner, k.organisasi).await;
-    coba(200).await;
-    // Ketentuan yang diperbarui harus disetujui lagi.
-    sqlx::query("UPDATE pengaturan_ai SET ketentuan = ketentuan + 1")
-        .execute(&k.u.pool)
-        .await
-        .expect("ketentuan");
-    coba(409).await;
+    coba(&k, &tanya, &isi, 200).await;
+    // Versi gratis memakai datanya lebih jauh, jadi harus disetujui sendiri.
+    k.u.ganti_ai(Some(ai.klien().versi_gratis()));
+    let keadaan = k.u.get(&k.owner, &path).await.harus(200);
+    assert_eq!(
+        (&keadaan.isi["gratis"], &keadaan.isi["aktif"]),
+        (&json!(true), &json!(false))
+    );
+    coba(&k, &tanya, &isi, 409).await;
     k.u.nyalakan_ai(&k.owner, k.organisasi).await;
+    coba(&k, &tanya, &isi, 200).await;
+    // Kembali ke versi berbayar tidak perlu persetujuan baru.
+    k.u.ganti_ai(Some(ai.klien()));
+    coba(&k, &tanya, &isi, 200).await;
     let mati = json!({"aktif": false, "setuju": false});
     k.u.kirim(&k.owner, "PUT", &path, mati).await.harus(204);
-    coba(409).await;
+    coba(&k, &tanya, &isi, 409).await;
     // Kos lain tidak ikut menyala atau terhitung.
     let lain = format!("/organisasi/{}/ai", k.asing.1);
     let lain = k.u.get(&k.asing.0, &lain).await.harus(200);
@@ -257,7 +263,7 @@ async fn ai_hanya_menyala_dengan_persetujuan_owner(pool: PgPool) {
         (&lain.isi["aktif"], &lain.isi["terpakai"]),
         (&json!(false), &json!(0))
     );
-    assert_eq!(ai.terima().len(), 1);
+    assert_eq!(ai.terima().len(), 3);
 }
 
 #[sqlx::test(migrator = "MIGRASI")]

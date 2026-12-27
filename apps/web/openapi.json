@@ -7629,6 +7629,7 @@
         "type": "object",
         "required": [
           "tersedia",
+          "gratis",
           "aktif",
           "kuota",
           "terpakai",
@@ -7660,6 +7661,10 @@
               "null"
             ],
             "format": "date-time"
+          },
+          "gratis": {
+            "type": "boolean",
+            "description": "Masa uji: isi pertanyaan dipakai Google dan bisa dibaca orang."
           },
           "kuota": {
             "type": "integer",

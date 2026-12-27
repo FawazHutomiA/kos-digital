@@ -236,7 +236,7 @@ Yang diukur: pemakaian 3D dibanding daftar, persentase pengingat yang dibuka, wa
 
 ## Sprint 9: Asisten AI
 
-**Status:** selesai untuk pertanyaan cepat. Pertanyaan bebas sudah dinilai dengan Gemini 3.5 Flash-Lite (65 dari 68 benar), tetapi masih mati di production sampai ada kunci Gemini berbayar. Gemini 3.8 Flash belum selesai dinilai karena kuota gratisnya 20 permintaan per hari.
+**Status:** selesai dan sudah dirilis. Pertanyaan bebas sudah dinilai dengan Gemini 3.5 Flash-Lite (65 dari 68 benar), dan selama masa uji memakai versi gratisnya. Untuk penghuni asli perlu kunci berbayar. Gemini 3.8 Flash belum selesai dinilai karena kuota gratisnya 20 permintaan per hari.
 
 **Tujuan:** ketiga peran bisa bertanya tentang datanya dan mendapat jawaban yang benar.
 
