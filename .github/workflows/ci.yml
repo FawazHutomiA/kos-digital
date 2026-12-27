@@ -133,6 +133,9 @@ jobs:
       - name: Uji browser
         timeout-minutes: 15
         run: CHROMIUM="$(command -v google-chrome)" pnpm --filter @kos/web e2e
+      # Memakai program API yang baru saja dibangun oleh uji browser.
+      - name: Uji beban, 95% permintaan di bawah 300 ms
+        run: pnpm beban
 
   image:
     name: Image API untuk Vercel

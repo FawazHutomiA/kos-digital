@@ -1,0 +1,37 @@
+name: Pantau production
+
+# GitHub mengirim email ke pemilik repositori bila pemeriksaan ini gagal.
+# Jadwal GitHub bisa terlambat beberapa menit, dan berhenti sendiri bila
+# repositori tidak berubah selama 60 hari.
+on:
+  schedule:
+    # Tanpa database, supaya Neon tetap bisa tidur dan kuotanya tidak habis.
+    - cron: "28,43,58 * * * *"
+    # Lengkap, tepat setelah jadwal pengingat membangunkan database.
+    - cron: "13 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: pantau
+
+jobs:
+  periksa:
+    name: Tom Kos bisa dibuka
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ALAMAT: https://tom-kos.vercel.app
+      # Percobaan kedua dan ketiga menyaring gangguan jaringan sesaat.
+      CURL: curl --silent --show-error --fail --max-time 30 --retry 2 --retry-delay 20 --retry-all-errors
+    steps:
+      - name: Halaman depan
+        run: $CURL --output /dev/null "$ALAMAT/"
+      - name: API
+        run: $CURL --output /dev/null "$ALAMAT/api/v1/hidup"
+      - name: Database, jadwal, dan cadangan
+        if: github.event.schedule != '28,43,58 * * * *'
+        run: |
+          $CURL "$ALAMAT/api/v1/status" | tee status.json
+          jq --exit-status '[.layanan[] | select(.kondisi != "berjalan")] == []' status.json
