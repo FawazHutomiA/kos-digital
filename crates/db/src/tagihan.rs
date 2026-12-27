@@ -64,6 +64,8 @@ pub enum Metode {
     Transfer,
     /// Dipotong dari uang jaminan saat keluar.
     Jaminan,
+    /// Lewat akun Midtrans milik owner. Dicatat sendiri setelah uangnya masuk.
+    Online,
 }
 
 impl Metode {
@@ -72,6 +74,7 @@ impl Metode {
             Self::Tunai => "tunai",
             Self::Transfer => "transfer",
             Self::Jaminan => "jaminan",
+            Self::Online => "online",
         }
     }
 }
@@ -80,7 +83,7 @@ impl TryFrom<String> for Metode {
     type Error = sqlx::Error;
 
     fn try_from(teks: String) -> Result<Self, sqlx::Error> {
-        [Self::Tunai, Self::Transfer, Self::Jaminan]
+        [Self::Tunai, Self::Transfer, Self::Jaminan, Self::Online]
             .into_iter()
             .find(|m| m.teks() == teks)
             .ok_or_else(|| tidak_dikenal(&teks))
@@ -142,6 +145,12 @@ pub struct Pembayaran {
     pub alasan: Option<String>,
     pub nomor_kuitansi: Option<i64>,
     pub kunci: Uuid,
+    /// Sudah atau sedang dikembalikan kepada penghuni.
+    pub dikembalikan: i64,
+    /// Misalnya "QRIS". Hanya untuk pembayaran online.
+    pub cara: Option<String>,
+    /// Midtrans bisa mengirim uangnya kembali ke pembayar.
+    pub bisa_kembali: bool,
 }
 
 /// Isian pembayaran yang sudah diperiksa.
@@ -165,8 +174,12 @@ const PEMBAYARAN: &str =
          ORDER BY t.berlaku <= b.tanggal DESC, abs(t.berlaku - b.tanggal) LIMIT 1) AS nomor,
         b.jumlah, b.tanggal, b.metode::text AS metode, b.status::text AS status, b.berkas_id,
         b.dicatat_oleh, u.nama AS pencatat, b.dicatat_pada, v.nama AS pemutus, b.alasan,
-        b.nomor_kuitansi, b.kunci
+        b.nomor_kuitansi, b.kunci,
+        (SELECT coalesce(sum(g.jumlah), 0)::bigint FROM pengembalian g
+         WHERE g.pembayaran_id = b.id AND g.status <> 'gagal') AS dikembalikan,
+        o.cara, coalesce(o.bisa_kembali, false) AS bisa_kembali
     FROM pembayaran b
+    LEFT JOIN transaksi_online o ON o.pembayaran_id = b.id
     JOIN kontrak k ON k.id = b.kontrak_id
     JOIN penghuni p ON p.id = k.penghuni_id
     JOIN kamar m ON m.id = k.kamar_id
@@ -216,8 +229,10 @@ impl Ruang {
         }
         let bayar: Vec<(Uuid, jiff_sqlx::Date, i64)> =
             sqlx::query_as(sqlx::AssertSqlSafe(format!(
-                "SELECT kontrak_id, tanggal, jumlah FROM pembayaran
-             WHERE status = 'sah' AND {SARING} ORDER BY tanggal, id"
+                "SELECT kontrak_id, tanggal,
+                        (jumlah - coalesce((SELECT sum(g.jumlah) FROM pengembalian g
+                             WHERE g.pembayaran_id = pembayaran.id AND g.status <> 'gagal'), 0))::bigint
+                 FROM pembayaran WHERE status = 'sah' AND {SARING} ORDER BY tanggal, id"
             )))
             .bind(kontrak)
             .bind(properti)
@@ -289,6 +304,30 @@ impl Ruang {
         .bind(ke.to_sqlx())
         .fetch_all(self.koneksi())
         .await
+    }
+
+    /// Uang yang dikembalikan dalam rentang tanggal itu, beserta pembayarannya.
+    pub async fn dikembalikan(
+        &mut self,
+        dari: Date,
+        ke: Date,
+    ) -> Result<Vec<(Pembayaran, Date, i64)>, sqlx::Error> {
+        let kembali: Vec<(Uuid, jiff_sqlx::Date, i64)> = sqlx::query_as(
+            "SELECT g.pembayaran_id, g.tanggal, g.jumlah FROM pengembalian g
+             JOIN pembayaran b ON b.id = g.pembayaran_id AND b.status = 'sah'
+             WHERE g.status <> 'gagal' AND g.tanggal >= $1 AND g.tanggal < $2 ORDER BY g.tanggal, g.id",
+        )
+        .bind(dari.to_sqlx())
+        .bind(ke.to_sqlx())
+        .fetch_all(self.koneksi())
+        .await?;
+        let mut hasil = Vec::with_capacity(kembali.len());
+        for (id, tanggal, jumlah) in kembali {
+            if let Some(p) = self.satu_pembayaran(id, Lingkup::Semua).await? {
+                hasil.push((p, tanggal.to_jiff(), jumlah));
+            }
+        }
+        Ok(hasil)
     }
 
     pub async fn satu_pembayaran(

@@ -6,6 +6,7 @@
 
 mod cadangan;
 mod kabar;
+mod online;
 
 use std::{sync::Arc, time::Duration};
 
@@ -13,6 +14,7 @@ use anyhow::bail;
 use apalis::prelude::*;
 use apalis_postgres::PostgresStorage;
 use jiff::Timestamp;
+use kos_bayar::Midtrans;
 use kos_berkas::Gudang;
 use kos_db::{akun, antrean, berkas, langganan, layanan, notifikasi, penutupan, tagihan};
 use kos_domain::kos::Zona;
@@ -23,6 +25,7 @@ use uuid::Uuid;
 
 pub use cadangan::{cadangkan, letak_cadangan, pulihkan};
 pub use kabar::{coba_push, kirim, kunci_push};
+pub use online::{buka_kunci, cocokkan, periksa, tolak};
 
 /// Di bawah batas waktu fungsi Vercel. Sisa pekerjaan tetap aman di antrean.
 const BATAS_KERJA: Duration = Duration::from_secs(50);
@@ -33,6 +36,8 @@ pub struct Lingkungan {
     pub pool: PgPool,
     pub gudang: Gudang,
     pub pengirim: Pengirim,
+    /// Kosong bila pembayaran online belum disiapkan.
+    pub midtrans: Option<Midtrans>,
     /// Alamat database untuk pencadangan. Kosong berarti tidak dicadangkan.
     pub database: Option<Arc<str>>,
 }
@@ -48,6 +53,10 @@ pub enum Pekerjaan {
         properti: Uuid,
     },
     BersihkanBerkas,
+    /// Bandingkan catatan satu kos dengan Midtrans.
+    CocokkanPembayaran {
+        organisasi: Uuid,
+    },
     /// Kos yang sudah ditutup owner-nya.
     HapusKos {
         organisasi: Uuid,
@@ -74,6 +83,11 @@ pub async fn kerjakan(tugas: Pekerjaan, l: Data<Lingkungan>) -> Result<(), BoxDy
                 berkas::berkas_lepas(&l.pool).await?.into_iter().unzip();
             l.gudang.hapus(&letak).await?;
             berkas::hapus_catatan_berkas(&l.pool, &id).await?;
+        }
+        Pekerjaan::CocokkanPembayaran { organisasi } => {
+            if let Some(m) = &l.midtrans {
+                cocokkan(&l.pool, m, organisasi).await?;
+            }
         }
         Pekerjaan::HapusKos { organisasi } => {
             let hari_ini = Zona::Wib.tanggal(kini);
@@ -107,6 +121,14 @@ pub async fn harian(l: &Lingkungan) -> anyhow::Result<()> {
     penyimpanan.push(Pekerjaan::PeriksaAntrean).await?;
     for organisasi in penutupan::jatuh_tempo(pool, hari_ini).await? {
         penyimpanan.push(Pekerjaan::HapusKos { organisasi }).await?;
+    }
+    if l.midtrans.is_some() {
+        kos_db::online::buang_kunci_lama(pool).await?;
+        for organisasi in kos_db::online::organisasi_dicocokkan(pool).await? {
+            penyimpanan
+                .push(Pekerjaan::CocokkanPembayaran { organisasi })
+                .await?;
+        }
     }
     for (organisasi, properti) in tagihan::properti_ditagih(pool).await? {
         let tugas = Pekerjaan::TerbitkanTagihan {
@@ -154,7 +176,17 @@ pub async fn ingatkan(l: &Lingkungan, kini: Timestamp) -> anyhow::Result<()> {
             }
         }
     }
-    kirim(pool, &l.pengirim, None, BATAS_KERJA).await?;
+    // Kegagalan di Midtrans tidak menahan kabar yang lain.
+    // Yang terlewat dicoba lagi sejam kemudian, dan jadwal harian lebih ketat.
+    if let Some(m) = &l.midtrans
+        && let Err(e) = online::periksa_tertunda(pool, m).await
+    {
+        tracing::error!(
+            sebab = format!("{e:#}"),
+            "pembayaran online belum dicocokkan"
+        );
+    }
+    kirim(pool, &l.pengirim, None, Duration::from_secs(30)).await?;
     if gagal > 0 {
         bail!("pengingat gagal di {gagal} properti");
     }

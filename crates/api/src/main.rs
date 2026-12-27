@@ -1,6 +1,7 @@
 use anyhow::{Context, bail};
 use kos_ai::Gemini;
 use kos_api::{Aplikasi, aplikasi, openapi, rahasia};
+use kos_bayar::Midtrans;
 use kos_berkas::Gudang;
 use kos_domain::akun::Identitas;
 use kos_kabar::Pengirim;
@@ -164,6 +165,16 @@ async fn jalan() -> anyhow::Result<()> {
         }
         Some(_) => {}
     }
+    let midtrans = Midtrans::dari_lingkungan(&pengirim.alamat_web("")).unwrap_or_else(|sebab| {
+        tracing::error!(
+            sebab = format!("{sebab:#}"),
+            "pembayaran online tidak bisa dipakai"
+        );
+        None
+    });
+    if midtrans.is_none() {
+        tracing::warn!("pembayaran online mati: isi KUNCI_PEMBAYARAN untuk menyalakannya");
+    }
     let pendengar = TcpListener::bind(env("ALAMAT_API")?).await?;
     tracing::info!(alamat = %pendengar.local_addr()?, "API siap");
     let aplikasi = aplikasi(Aplikasi {
@@ -171,6 +182,7 @@ async fn jalan() -> anyhow::Result<()> {
         gudang,
         pengirim,
         ai,
+        midtrans,
         database: Some(database.into()),
         rahasia_cron: env("CRON_SECRET")
             .ok()

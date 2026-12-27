@@ -7,7 +7,7 @@
 
 mod bantu;
 
-use bantu::{GeminiTiruan, PNG, SANDI, Uji, jawaban_ai};
+use bantu::{GeminiTiruan, PNG, SANDI, Uji, jawaban_ai, midtrans::MidtransTiruan};
 use kos_db::{MIGRASI, berkas::letak_berkas};
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -144,6 +144,26 @@ const ORGANISASI: &[(&str, &[&str])] = &[
     ),
     (
         "PUT /organisasi/{organisasi}/properti/{properti}/aturan-tagihan",
+        O,
+    ),
+    (
+        "POST /organisasi/{organisasi}/pembayaran/{pembayaran}/kembalikan",
+        O,
+    ),
+    ("GET /organisasi/{organisasi}/pembayaran-online", O),
+    ("PUT /organisasi/{organisasi}/pembayaran-online", O),
+    ("DELETE /organisasi/{organisasi}/pembayaran-online", O),
+    ("POST /organisasi/{organisasi}/pembayaran-online/coba", O),
+    (
+        "POST /organisasi/{organisasi}/kontrak/{kontrak}/bayar-online",
+        &["penghuni"],
+    ),
+    (
+        "POST /organisasi/{organisasi}/transaksi-online/{transaksi}/periksa",
+        &["owner", "penghuni"],
+    ),
+    (
+        "POST /organisasi/{organisasi}/transaksi-online/{transaksi}/beres",
         O,
     ),
     // Penghuni memakai laporannya sendiri. Laporan orang lain diuji di `perawatan.rs`.
@@ -350,7 +370,7 @@ impl Sasaran {
         .await
         .expect("sasaran kontrak");
         // Satu ajuan dengan bukti, dan satu berkas yang belum dipakai.
-        let sah = rute.ends_with("/kuitansi");
+        let sah = rute.ends_with("/kuitansi") || rute.ends_with("/kembalikan");
         let (tagihan, pembayaran, bukti, bebas): (Uuid, Uuid, Uuid, Uuid) = sqlx::query_as(
             "WITH t AS (
                  INSERT INTO tagihan (organisasi_id, kontrak_id, jenis, dari, sampai, jumlah,
@@ -450,6 +470,20 @@ impl Sasaran {
         .fetch_one(pool)
         .await
         .expect("sasaran pengumuman");
+        let akun = u
+            .pasang_midtrans(self.organisasi, self.pembuat, rute.ends_with("/coba"))
+            .await;
+        let transaksi: Uuid = sqlx::query_scalar(
+            "INSERT INTO transaksi_online (id, organisasi_id, akun_id, kontrak_id, jumlah, kedaluwarsa, dibuat_oleh)
+             VALUES (gen_random_uuid(), $1, $2, $3, 1000, now() + interval '1 day', $4) RETURNING id",
+        )
+        .bind(self.organisasi)
+        .bind(akun)
+        .bind(kontrak)
+        .bind(self.pembuat)
+        .fetch_one(pool)
+        .await
+        .expect("sasaran transaksi");
         // Satu kos hanya punya satu tagihan langganan yang terbuka.
         sqlx::query("UPDATE faktur SET status = 'batal' WHERE organisasi_id = $1")
             .bind(self.organisasi)
@@ -498,6 +532,7 @@ impl Sasaran {
             .replace("{pengeluaran}", &pengeluaran.to_string())
             .replace("{barang}", &barang.to_string())
             .replace("{faktur}", &faktur.to_string())
+            .replace("{transaksi}", &transaksi.to_string())
             .replace("{jenis}", "transaksi")
             .replace("{kode}", "uang")
             .replace("/impor", "/impor?simpan=true&setuju_data=true");
@@ -522,6 +557,7 @@ impl Sasaran {
                 pengumuman,
                 notifikasi,
                 faktur,
+                transaksi,
             ],
         )
     }
@@ -544,6 +580,12 @@ impl Sasaran {
             .any(|r| rute.ends_with(r))
         {
             isi["properti"] = json!(self.properti);
+        }
+        if rute.ends_with("/pembayaran-online") {
+            isi["kunci"] = json!(bantu::midtrans::KUNCI);
+        }
+        if rute.ends_with("/bayar-online") {
+            isi["jumlah"] = json!(10_000);
         }
         if rute.ends_with("/bantuan") {
             isi["jam"] = json!(1);
@@ -603,6 +645,7 @@ impl Sasaran {
             "isi": "Keran bocor",
             "foto": [],
             "langkah": "tutup",
+            "lewat": "manual",
             "catatan": "Uji",
             "kategori": "listrik",
             "keluhan": null,
@@ -638,8 +681,11 @@ async fn pengguna(u: &Uji, sesi: &str) -> Uuid {
 #[sqlx::test(migrator = "MIGRASI")]
 async fn rute_menolak_yang_tidak_berhak(pool: PgPool) {
     let ai = GeminiTiruan::baru(|_| vec![jawaban_ai("Baik.")]);
-    let u = Uji::dengan_ai(pool, Some(ai.klien()));
+    let mut u = Uji::baru(pool);
+    let _midtrans = MidtransTiruan::pasang(&mut u);
+    u.ganti_ai(Some(ai.klien()));
     let (owner, a) = u.owner("a@kos.id", "Kos A").await;
+    u.dua_langkah(&owner).await;
     let (owner_b, b) = u.owner("b@kos.id", "Kos B").await;
     for (sesi, organisasi) in [(&owner, a), (&owner_b, b)] {
         u.nyalakan_ai(sesi, organisasi).await;
@@ -711,6 +757,9 @@ async fn rute_menolak_yang_tidak_berhak(pool: PgPool) {
             && !path.ends_with("/bantuan")
             && !path.ends_with("/penutupan")
             && !path.ends_with("/ekspor")
+            && !path.contains("/pembayaran-online")
+            // Owner sudah ditolak sebelum kontraknya dicari.
+            && !path.ends_with("/bayar-online")
             && !path.contains("/ai")
             && *rute != "GET /organisasi/{organisasi}/pengumuman"
             && *rute != "GET /organisasi/{organisasi}/tagihan"
@@ -773,6 +822,8 @@ const TETAP_BOLEH: &[&str] = &[
     "DELETE /organisasi/{organisasi}/penutupan",
     "POST /organisasi/{organisasi}/notifikasi/dibaca",
     "POST /organisasi/{organisasi}/pemakaian",
+    "POST /organisasi/{organisasi}/transaksi-online/{transaksi}/periksa",
+    "DELETE /organisasi/{organisasi}/pembayaran-online",
 ];
 
 /// Semua rute dicoba di kos yang langganannya berakhir, lalu sebagai admin
@@ -780,8 +831,11 @@ const TETAP_BOLEH: &[&str] = &[
 #[sqlx::test(migrator = "MIGRASI")]
 async fn kos_terkunci_dan_akses_bantuan_hanya_melihat(pool: PgPool) {
     let ai = GeminiTiruan::baru(|_| vec![jawaban_ai("Baik.")]);
-    let u = Uji::dengan_ai(pool, Some(ai.klien()));
+    let mut u = Uji::baru(pool);
+    let _midtrans = MidtransTiruan::pasang(&mut u);
+    u.ganti_ai(Some(ai.klien()));
     let (owner, a) = u.owner("a@kos.id", "Kos A").await;
+    u.dua_langkah(&owner).await;
     u.nyalakan_ai(&owner, a).await;
     let properti = u.properti(&owner, a, "Melati").await;
     u.penghuni(&owner, a, properti, "081200000002").await;

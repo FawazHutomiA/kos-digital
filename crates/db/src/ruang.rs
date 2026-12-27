@@ -88,6 +88,11 @@ impl Ruang {
         &mut self.tx
     }
 
+    /// Untuk pekerjaan otomatis yang dimulai oleh seseorang.
+    pub fn atas_nama(&mut self, pelaku: Uuid) {
+        self.pelaku = pelaku;
+    }
+
     pub async fn catat(&mut self, aksi: &str, sasaran: &str) -> Result<(), sqlx::Error> {
         sqlx::query(
             "INSERT INTO log_audit (organisasi_id, pelaku_id, aksi, sasaran) VALUES ($1, $2, $3, $4)",

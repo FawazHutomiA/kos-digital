@@ -71,6 +71,7 @@ impl Kos {
             pool: self.u.pool.clone(),
             gudang: self.u.gudang.clone(),
             pengirim: self.u.pengirim.clone(),
+            midtrans: self.u.midtrans.clone(),
             database: None,
         }
     }

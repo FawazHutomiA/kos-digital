@@ -16,7 +16,7 @@ use jiff::{Timestamp, ToSpan, civil::Date};
 use kos_db::{
     kontrak::Lingkup,
     ruang::{Properti, Ruang},
-    tagihan::Metode,
+    tagihan::{Metode, Pembayaran},
 };
 use kos_domain::{
     kontrak::{Status, hitung_jaminan, ketentuan_pada},
@@ -50,6 +50,7 @@ const BARANG_TERATAS: usize = 10;
 enum Pos {
     Tunai,
     Transfer,
+    Online,
     /// Tagihan yang dilunasi dari uang jaminan.
     Jaminan,
     /// Potongan jaminan untuk kerusakan.
@@ -62,6 +63,7 @@ impl Pos {
         match self {
             Self::Tunai => "Pembayaran tunai",
             Self::Transfer => "Pembayaran transfer",
+            Self::Online => "Pembayaran online",
             Self::Jaminan => "Tagihan dipotong dari jaminan",
             Self::GantiRugi => "Ganti rugi dari jaminan",
             Self::Keluar(k) => k.nama(),
@@ -84,27 +86,40 @@ struct Transaksi {
 /// Semua uang dalam rentang itu, urut tanggal. `ke` tidak ikut.
 async fn transaksi(ruang: &mut Ruang, dari: Date, ke: Date) -> Result<Vec<Transaksi>, Galat> {
     let masuk = ruang.pembayaran_sah(dari, ke).await?;
+    let kembali = ruang.dikembalikan(dari, ke).await?;
     let ganti_rugi = ruang.potongan_keluar(dari, ke).await?;
     let keluar = ruang.daftar_pengeluaran(dari, ke).await?;
+    let bayar = |p: Pembayaran, tanggal: Date, jumlah: i64, awalan: &str| Transaksi {
+        tanggal,
+        properti: p.properti_id,
+        nama_properti: p.nama_properti,
+        nomor: Some(p.nomor),
+        penghuni: Some(p.nama),
+        pos: match p.metode {
+            Metode::Tunai => Pos::Tunai,
+            Metode::Transfer => Pos::Transfer,
+            Metode::Jaminan => Pos::Jaminan,
+            Metode::Online => Pos::Online,
+        },
+        keterangan: p
+            .nomor_kuitansi
+            .map(|n| format!("{awalan} {}", nomor_kuitansi(n)))
+            .unwrap_or_default(),
+        jumlah,
+    };
     let mut semua: Vec<Transaksi> = masuk
         .into_iter()
-        .map(|p| Transaksi {
-            tanggal: p.tanggal,
-            properti: p.properti_id,
-            nama_properti: p.nama_properti,
-            nomor: Some(p.nomor),
-            penghuni: Some(p.nama),
-            pos: match p.metode {
-                Metode::Tunai => Pos::Tunai,
-                Metode::Transfer => Pos::Transfer,
-                Metode::Jaminan => Pos::Jaminan,
-            },
-            keterangan: p
-                .nomor_kuitansi
-                .map(|n| format!("Kuitansi {}", nomor_kuitansi(n)))
-                .unwrap_or_default(),
-            jumlah: p.jumlah,
+        .map(|p| {
+            let (tanggal, jumlah) = (p.tanggal, p.jumlah);
+            bayar(p, tanggal, jumlah, "Kuitansi")
         })
+        // Mengurangi pemasukan pada hari uangnya dikembalikan, jadi laporan bulan
+        // yang sudah lewat tidak berubah.
+        .chain(
+            kembali
+                .into_iter()
+                .map(|(p, tanggal, jumlah)| bayar(p, tanggal, -jumlah, "Pengembalian")),
+        )
         .chain(ganti_rugi.into_iter().map(|p| {
             // Yang melebihi jaminan menjadi tagihan, dan terhitung saat dibayar.
             let h = hitung_jaminan(p.jaminan, [p.potongan]);
@@ -284,6 +299,7 @@ pub struct Angka {
     pub terisi: i64,
     pub tunai: i64,
     pub transfer: i64,
+    pub online: i64,
     /// Tagihan yang dilunasi dari uang jaminan.
     pub jaminan: i64,
     /// Potongan jaminan untuk kerusakan.
@@ -300,6 +316,7 @@ impl Angka {
         let pos = match t.pos {
             Pos::Tunai => &mut self.tunai,
             Pos::Transfer => &mut self.transfer,
+            Pos::Online => &mut self.online,
             Pos::Jaminan => &mut self.jaminan,
             Pos::GantiRugi => &mut self.ganti_rugi,
             Pos::Keluar(_) => {
@@ -594,6 +611,7 @@ pub async fn unduh(
                     "Terisi",
                     "Tunai",
                     "Transfer",
+                    "Online",
                     "Dari jaminan",
                     "Ganti rugi",
                     "Pemasukan",
@@ -610,6 +628,7 @@ pub async fn unduh(
                             a.terisi,
                             a.tunai,
                             a.transfer,
+                            a.online,
                             a.jaminan,
                             a.ganti_rugi,
                             a.pemasukan,

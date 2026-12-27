@@ -297,7 +297,7 @@ async fn pelanggan_yang_berhenti_membawa_semua_datanya(pool: PgPool) {
         .file_names()
         .map(|n| n.expect("nama").into_owned())
         .collect();
-    assert_eq!(nama.len(), 9);
+    assert_eq!(nama.len(), 10);
     let mut baca = |nama: &str| {
         let mut teks = String::new();
         let mut file = zip.by_name(nama).expect(nama);

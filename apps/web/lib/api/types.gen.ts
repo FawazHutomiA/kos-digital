@@ -14,6 +14,23 @@ export type AksesBantuan = {
     waktu: string;
 };
 
+export type AkunBayar = {
+    /**
+     * Empat huruf terakhir server key.
+     */
+    akhiran: string;
+    disambungkan_oleh: string;
+    disambungkan_pada: string;
+    /**
+     * Midtrans menolak kuncinya, jadi pembayaran online berhenti.
+     */
+    ditolak: boolean;
+    /**
+     * Akun percobaan. Penghuni belum bisa memakainya.
+     */
+    uji: boolean;
+};
+
 export type AnggotaOrganisasi = {
     email: string | null;
     id: string;
@@ -48,6 +65,7 @@ export type Angka = {
     jaminan: number;
     kamar: number;
     laba: number;
+    online: number;
     pemasukan: number;
     pengeluaran: number;
     terisi: number;
@@ -164,6 +182,27 @@ export type BarisKartu = {
     tujuan: string | null;
 };
 
+export type BayarMenunggu = {
+    alamat: string;
+    id: string;
+    jumlah: number;
+    kedaluwarsa: string;
+};
+
+export type BayarOnline = {
+    akun: AkunBayar | null;
+    /**
+     * Sesi ini dibuka dengan verifikasi dua langkah.
+     */
+    dua_langkah: boolean;
+    percobaan: TransaksiOnline | null;
+    selisih: Array<SelisihBayar>;
+    /**
+     * Fiturnya sudah disiapkan pengelola Tom Kos.
+     */
+    tersedia: boolean;
+};
+
 export type BukuKontrak = {
     /**
      * Pembayaran baru masih bisa dicatat.
@@ -181,6 +220,14 @@ export type BukuKontrak = {
      * Tanggal hari ini di lokasi kos.
      */
     hari_ini: string;
+    /**
+     * Halaman bayar yang sudah dibuat dan belum dibayar. Hanya untuk pembuatnya.
+     */
+    online_menunggu: Array<BayarMenunggu>;
+    /**
+     * Bila terisi, Anda bisa membayar online paling sedikit sejumlah ini.
+     */
+    online_minimal: number | null;
     /**
      * Dari yang terbaru.
      */
@@ -273,6 +320,14 @@ export type GalatBaris = {
      */
     kolom: string;
     pesan: string;
+};
+
+export type HalamanBayar = {
+    /**
+     * Halaman di Midtrans.
+     */
+    alamat: string;
+    id: string;
 };
 
 export type HargaBarang = {
@@ -430,6 +485,10 @@ export type IsianBayar = {
     pengirim: string;
 };
 
+export type IsianBayarOnline = {
+    jumlah: number;
+};
+
 export type IsianBukti = {
     kata_sandi: string;
     /**
@@ -512,6 +571,23 @@ export type IsianKeluhan = {
     properti: string;
 };
 
+export type IsianKembali = {
+    /**
+     * Terlihat oleh penghuni.
+     */
+    alasan: string;
+    jumlah: number;
+    /**
+     * Dibuat sekali untuk setiap formulir, supaya uangnya tidak dikembalikan dua kali.
+     */
+    kunci: string;
+    lewat: LewatKembali;
+    /**
+     * Tanggal uangnya diserahkan. Diabaikan bila lewat Midtrans.
+     */
+    tanggal: string;
+};
+
 export type IsianKode = {
     kode: string;
 };
@@ -578,6 +654,14 @@ export type IsianMasuk = {
      * Kode autentikator atau kode cadangan, setelah API menjawab `kode_diperlukan`.
      */
     kode?: string | null;
+};
+
+export type IsianMidtrans = {
+    /**
+     * Server key dari dasbor Midtrans. Disimpan terenkripsi dan tidak pernah
+     * ditampilkan lagi.
+     */
+    kunci: string;
 };
 
 export type IsianNama = {
@@ -822,6 +906,8 @@ export type IsianWali = {
 export type Jenis = 'ac' | 'kipas' | 'kasur' | 'lemari' | 'meja' | 'kamar_mandi' | 'lampu';
 
 export type JenisNotifikasi = 'tagihan' | 'pembayaran' | 'keluhan' | 'pengumuman' | 'langganan' | 'data_pribadi';
+
+export type JenisSelisih = 'jumlah_beda' | 'tidak_ada' | 'kembali_beda';
 
 export type JumlahKategori = {
     jumlah: number;
@@ -1091,7 +1177,9 @@ export type LaporanProperti = {
     nama: string;
 };
 
-export type Metode = 'tunai' | 'transfer' | 'jaminan';
+export type LewatKembali = 'midtrans' | 'manual';
+
+export type Metode = 'tunai' | 'transfer' | 'jaminan' | 'online';
 
 export type NamaLayanan = 'jadwal_harian' | 'cadangan_harian' | 'pengingat';
 
@@ -1155,7 +1243,15 @@ export type Pelanggan = {
 export type Pembayaran = {
     ada_bukti: boolean;
     alasan: string | null;
+    /**
+     * Midtrans bisa mengirim uangnya kembali ke pembayar.
+     */
+    bisa_kembali: boolean;
     buatan_saya: boolean;
+    /**
+     * Cara bayar di Midtrans, misalnya QRIS. Hanya untuk pembayaran online.
+     */
+    cara: string | null;
     dicatat_oleh: string;
     dicatat_pada: string;
     diputus_oleh: string | null;
@@ -1172,6 +1268,10 @@ export type Pembayaran = {
     metode: Metode;
     nama: string;
     nomor: string;
+    /**
+     * Kosong bila Anda tidak boleh melihat nominal.
+     */
+    pengembalian: Array<Pengembalian>;
     properti: string;
     status: StatusPembayaran;
     /**
@@ -1221,6 +1321,18 @@ export type Pengeluaran = {
     nama_properti: string;
     nomor: string | null;
     properti: string;
+    tanggal: string;
+};
+
+export type Pengembalian = {
+    alasan: string;
+    id: string;
+    jumlah: number;
+    /**
+     * Dikirim Midtrans. Selain itu, owner mentransfernya sendiri.
+     */
+    midtrans: boolean;
+    status: StatusPengembalian;
     tanggal: string;
 };
 
@@ -1511,6 +1623,24 @@ export type Saya = {
     organisasi: Array<OrganisasiSaya>;
 };
 
+export type SelisihBayar = {
+    dibuat_pada: string;
+    id: string;
+    jenis: JenisSelisih;
+    /**
+     * Jumlah menurut catatan Tom Kos.
+     */
+    jumlah: number;
+    /**
+     * Jumlah atau pengembalian menurut Midtrans.
+     */
+    jumlah_midtrans: number | null;
+    kontrak: string;
+    nama: string;
+    nama_properti: string;
+    nomor: string;
+};
+
 export type SesiAktif = {
     dibuat_pada: string;
     id: string;
@@ -1557,9 +1687,13 @@ export type StatusLayanan = {
 
 export type StatusPembayaran = 'menunggu' | 'sah' | 'ditolak' | 'batal';
 
+export type StatusPengembalian = 'diproses' | 'selesai' | 'gagal';
+
 export type StatusTagihan = 'menunggak' | 'segera' | 'mendatang' | 'lunas' | 'batal';
 
 export type StatusTagihanLangganan = 'menunggu' | 'diperiksa' | 'lunas' | 'batal';
+
+export type StatusTransaksi = 'menunggu' | 'lunas' | 'kedaluwarsa' | 'batal' | 'gagal';
 
 export type Tagihan = {
     alasan_batal: string | null;
@@ -1644,6 +1778,20 @@ export type TipeKamar = {
     lebar_cm: number;
     nama: string;
     panjang_cm: number;
+};
+
+export type TransaksiOnline = {
+    /**
+     * Misalnya QRIS. Kosong sebelum lunas.
+     */
+    cara: string | null;
+    id: string;
+    jumlah: number;
+    /**
+     * Tidak masuk pembukuan.
+     */
+    percobaan: boolean;
+    status: StatusTransaksi;
 };
 
 export type UangBulan = {
@@ -2927,6 +3075,33 @@ export type BatalkanKontrakResponses = {
 
 export type BatalkanKontrakResponse = BatalkanKontrakResponses[keyof BatalkanKontrakResponses];
 
+export type BayarOnlineData = {
+    body: IsianBayarOnline;
+    path: {
+        organisasi: string;
+        kontrak: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/kontrak/{kontrak}/bayar-online';
+};
+
+export type BayarOnlineErrors = {
+    401: IsiGalat;
+    403: IsiGalat;
+    404: IsiGalat;
+    409: IsiGalat;
+    422: IsiGalat;
+    503: IsiGalat;
+};
+
+export type BayarOnlineError = BayarOnlineErrors[keyof BayarOnlineErrors];
+
+export type BayarOnlineResponses = {
+    201: HalamanBayar;
+};
+
+export type BayarOnlineResponse = BayarOnlineResponses[keyof BayarOnlineResponses];
+
 export type UnggahBuktiData = {
     /**
      * JPEG, PNG, WebP, atau PDF, paling besar 4 MB
@@ -3382,6 +3557,103 @@ export type DaftarPembayaranResponses = {
 
 export type DaftarPembayaranResponse = DaftarPembayaranResponses[keyof DaftarPembayaranResponses];
 
+export type LepasMidtransData = {
+    body?: never;
+    path: {
+        organisasi: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/pembayaran-online';
+};
+
+export type LepasMidtransErrors = {
+    401: IsiGalat;
+    403: IsiGalat;
+    404: IsiGalat;
+};
+
+export type LepasMidtransError = LepasMidtransErrors[keyof LepasMidtransErrors];
+
+export type LepasMidtransResponses = {
+    204: void;
+};
+
+export type LepasMidtransResponse = LepasMidtransResponses[keyof LepasMidtransResponses];
+
+export type BukaBayarOnlineData = {
+    body?: never;
+    path: {
+        organisasi: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/pembayaran-online';
+};
+
+export type BukaBayarOnlineErrors = {
+    401: IsiGalat;
+    403: IsiGalat;
+    404: IsiGalat;
+};
+
+export type BukaBayarOnlineError = BukaBayarOnlineErrors[keyof BukaBayarOnlineErrors];
+
+export type BukaBayarOnlineResponses = {
+    200: BayarOnline;
+};
+
+export type BukaBayarOnlineResponse = BukaBayarOnlineResponses[keyof BukaBayarOnlineResponses];
+
+export type SambungkanMidtransData = {
+    body: IsianMidtrans;
+    path: {
+        organisasi: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/pembayaran-online';
+};
+
+export type SambungkanMidtransErrors = {
+    401: IsiGalat;
+    403: IsiGalat;
+    404: IsiGalat;
+    409: IsiGalat;
+    422: IsiGalat;
+    503: IsiGalat;
+};
+
+export type SambungkanMidtransError = SambungkanMidtransErrors[keyof SambungkanMidtransErrors];
+
+export type SambungkanMidtransResponses = {
+    204: void;
+};
+
+export type SambungkanMidtransResponse = SambungkanMidtransResponses[keyof SambungkanMidtransResponses];
+
+export type CobaBayarOnlineData = {
+    body?: never;
+    path: {
+        organisasi: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/pembayaran-online/coba';
+};
+
+export type CobaBayarOnlineErrors = {
+    401: IsiGalat;
+    403: IsiGalat;
+    404: IsiGalat;
+    409: IsiGalat;
+    503: IsiGalat;
+};
+
+export type CobaBayarOnlineError = CobaBayarOnlineErrors[keyof CobaBayarOnlineErrors];
+
+export type CobaBayarOnlineResponses = {
+    201: HalamanBayar;
+};
+
+export type CobaBayarOnlineResponse = CobaBayarOnlineResponses[keyof CobaBayarOnlineResponses];
+
 export type BatalkanPembayaranData = {
     body: IsianBatalBayar;
     path: {
@@ -3431,6 +3703,35 @@ export type BukaBuktiResponses = {
 };
 
 export type BukaBuktiResponse = BukaBuktiResponses[keyof BukaBuktiResponses];
+
+export type KembalikanUangData = {
+    body: IsianKembali;
+    path: {
+        organisasi: string;
+        pembayaran: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/pembayaran/{pembayaran}/kembalikan';
+};
+
+export type KembalikanUangErrors = {
+    401: IsiGalat;
+    403: IsiGalat;
+    404: IsiGalat;
+    409: IsiGalat;
+    422: IsiGalat;
+};
+
+export type KembalikanUangError = KembalikanUangErrors[keyof KembalikanUangErrors];
+
+export type KembalikanUangResponses = {
+    /**
+     * Lewat Midtrans, hasilnya bisa masih diproses
+     */
+    201: Dibuat;
+};
+
+export type KembalikanUangResponse = KembalikanUangResponses[keyof KembalikanUangResponses];
 
 export type BukaKuitansiData = {
     body?: never;
@@ -4246,6 +4547,56 @@ export type AturTipeResponses = {
 };
 
 export type AturTipeResponse = AturTipeResponses[keyof AturTipeResponses];
+
+export type BereskanSelisihData = {
+    body?: never;
+    path: {
+        organisasi: string;
+        transaksi: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/transaksi-online/{transaksi}/beres';
+};
+
+export type BereskanSelisihErrors = {
+    401: IsiGalat;
+    403: IsiGalat;
+    404: IsiGalat;
+};
+
+export type BereskanSelisihError = BereskanSelisihErrors[keyof BereskanSelisihErrors];
+
+export type BereskanSelisihResponses = {
+    204: void;
+};
+
+export type BereskanSelisihResponse = BereskanSelisihResponses[keyof BereskanSelisihResponses];
+
+export type PeriksaTransaksiData = {
+    body?: never;
+    path: {
+        organisasi: string;
+        transaksi: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/transaksi-online/{transaksi}/periksa';
+};
+
+export type PeriksaTransaksiErrors = {
+    401: IsiGalat;
+    403: IsiGalat;
+    404: IsiGalat;
+    409: IsiGalat;
+    503: IsiGalat;
+};
+
+export type PeriksaTransaksiError = PeriksaTransaksiErrors[keyof PeriksaTransaksiErrors];
+
+export type PeriksaTransaksiResponses = {
+    200: TransaksiOnline;
+};
+
+export type PeriksaTransaksiResponse = PeriksaTransaksiResponses[keyof PeriksaTransaksiResponses];
 
 export type DaftarUndanganData = {
     body?: never;

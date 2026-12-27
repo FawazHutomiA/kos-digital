@@ -43,6 +43,7 @@ async fn pekerjaan_ganda_hanya_masuk_sekali_dan_selesai(pool: PgPool) {
             pool,
             gudang: Gudang::Mati,
             pengirim: Pengirim::dari_lingkungan().expect("pengirim"),
+            midtrans: None,
             database: None,
         })
         .build(kerjakan)

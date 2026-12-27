@@ -685,6 +685,9 @@ impl Meja {
             })).collect::<Vec<_>>(),
             "pembayaran": b.pembayaran.iter().take(12).map(|p| json!({
                 "tanggal": p.tanggal, "cara": p.metode, "status": p.status, "jumlah": p.jumlah,
+                "dikembalikan": p.pengembalian.iter()
+                    .filter(|k| k.status != tagihan::StatusPengembalian::Gagal)
+                    .map(|k| k.jumlah).sum::<i64>(),
             })).collect::<Vec<_>>(),
         });
         let kalimat = match (b.status, b.tunggakan) {

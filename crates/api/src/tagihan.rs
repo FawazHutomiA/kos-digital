@@ -1,6 +1,8 @@
 //! Tagihan dan pembayaran. Owner mengesahkan, penjaga mencatat setoran tunai,
 //! dan penghuni mengirim bukti transfer.
 
+use std::collections::HashMap;
+
 use axum::{
     Json,
     extract::{State, rejection::BytesRejection},
@@ -12,6 +14,7 @@ use kos_db::{
     berkas::Pemilik,
     kontrak::{Kontrak as KontrakDb, Lingkup},
     notifikasi::{Jenis, Kabar, Penerima},
+    online::StatusKembali,
     ruang::Ruang,
     tagihan::{
         IsiPembayaran, Metode as MetodeDb, Pembayaran as PembayaranDb,
@@ -40,6 +43,7 @@ use crate::{
     kuitansi::{self, Kuitansi, nomor_kuitansi},
     masuk::{Anggota, Isi, Jalur},
     notifikasi::kabar,
+    online::{self, BayarMenunggu},
     organisasi::{OWNER, PENGELOLA},
 };
 
@@ -116,6 +120,8 @@ pub enum Metode {
     Transfer,
     /// Dipotong dari uang jaminan saat keluar.
     Jaminan,
+    /// Lewat Midtrans. Tercatat sendiri setelah uangnya masuk.
+    Online,
 }
 
 impl From<MetodeDb> for Metode {
@@ -124,6 +130,7 @@ impl From<MetodeDb> for Metode {
             MetodeDb::Tunai => Self::Tunai,
             MetodeDb::Transfer => Self::Transfer,
             MetodeDb::Jaminan => Self::Jaminan,
+            MetodeDb::Online => Self::Online,
         }
     }
 }
@@ -299,9 +306,81 @@ pub struct Pembayaran {
     #[schema(required = true)]
     pub kuitansi: Option<String>,
     pub ada_bukti: bool,
+    /// Cara bayar di Midtrans, misalnya QRIS. Hanya untuk pembayaran online.
+    #[schema(required = true)]
+    pub cara: Option<String>,
+    /// Midtrans bisa mengirim uangnya kembali ke pembayar.
+    pub bisa_kembali: bool,
+    /// Kosong bila Anda tidak boleh melihat nominal.
+    pub pengembalian: Vec<Pengembalian>,
 }
 
-fn pembayaran_keluar(saya: &Anggota, p: PembayaranDb) -> Pembayaran {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum StatusPengembalian {
+    /// Sudah dikirim ke Midtrans, belum ada kepastian.
+    Diproses,
+    Selesai,
+    Gagal,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct Pengembalian {
+    pub id: Uuid,
+    pub jumlah: i64,
+    #[schema(value_type = String, format = Date)]
+    pub tanggal: Date,
+    /// Dikirim Midtrans. Selain itu, owner mentransfernya sendiri.
+    pub midtrans: bool,
+    pub status: StatusPengembalian,
+    pub alasan: String,
+}
+
+/// Bentuk yang dikirim ke luar, beserta pengembaliannya.
+async fn keluar(
+    ruang: &mut Ruang,
+    saya: &Anggota,
+    semua: Vec<PembayaranDb>,
+) -> Result<Vec<Pembayaran>, Galat> {
+    let id: Vec<Uuid> = semua
+        .iter()
+        .filter(|p| p.dikembalikan > 0 || p.metode == MetodeDb::Online)
+        .map(|p| p.id)
+        .collect();
+    let mut kembali: HashMap<Uuid, Vec<Pengembalian>> = HashMap::new();
+    if !id.is_empty() && lihat_nominal(saya) {
+        for k in ruang.pengembalian(&id).await? {
+            kembali
+                .entry(k.pembayaran_id)
+                .or_default()
+                .push(Pengembalian {
+                    id: k.id,
+                    jumlah: k.jumlah,
+                    tanggal: k.tanggal,
+                    midtrans: k.midtrans,
+                    status: match k.status {
+                        StatusKembali::Diproses => StatusPengembalian::Diproses,
+                        StatusKembali::Selesai => StatusPengembalian::Selesai,
+                        StatusKembali::Gagal => StatusPengembalian::Gagal,
+                    },
+                    alasan: k.alasan,
+                });
+        }
+    }
+    Ok(semua
+        .into_iter()
+        .map(|p| {
+            let pengembalian = kembali.remove(&p.id).unwrap_or_default();
+            pembayaran_keluar(saya, p, pengembalian)
+        })
+        .collect())
+}
+
+fn pembayaran_keluar(
+    saya: &Anggota,
+    p: PembayaranDb,
+    pengembalian: Vec<Pengembalian>,
+) -> Pembayaran {
     let buatan_saya = p.dicatat_oleh == saya.pengguna.id;
     Pembayaran {
         id: p.id,
@@ -320,6 +399,9 @@ fn pembayaran_keluar(saya: &Anggota, p: PembayaranDb) -> Pembayaran {
         alasan: p.alasan,
         kuitansi: p.nomor_kuitansi.map(nomor_kuitansi),
         ada_bukti: p.berkas_id.is_some(),
+        cara: p.cara,
+        bisa_kembali: p.bisa_kembali,
+        pengembalian,
     }
 }
 
@@ -344,6 +426,11 @@ pub struct BukuKontrak {
     pub bisa_bayar: bool,
     /// Bukti transfer bisa diunggah.
     pub bisa_unggah: bool,
+    /// Bila terisi, Anda bisa membayar online paling sedikit sejumlah ini.
+    #[schema(required = true)]
+    pub online_minimal: Option<i64>,
+    /// Halaman bayar yang sudah dibuat dan belum dibayar. Hanya untuk pembuatnya.
+    pub online_menunggu: Vec<BayarMenunggu>,
     /// Tanggal hari ini di lokasi kos.
     #[schema(value_type = String, format = Date)]
     pub hari_ini: Date,
@@ -374,6 +461,7 @@ pub async fn buka(
     let hari_ini = b.zona_waktu.0.tanggal(Timestamp::now());
     let (tagihan, bayar) = ruang.buku(id).await?;
     let pembayaran = ruang.pembayaran_kontrak(id, saya.lingkup()).await?;
+    let pembayaran = keluar(&mut ruang, &saya, pembayaran).await?;
     let p = posisi(&tagihan, &bayar, hari_ini);
     let nominal = lihat_nominal(&saya);
     let mut tagihan: Vec<Tagihan> = tagihan
@@ -398,24 +486,30 @@ pub async fn buka(
         })
         .collect();
     tagihan.reverse();
+    let (online_minimal, online_menunggu) = if saya.peran == Peran::Penghuni && bisa_bayar(&k) {
+        let menunggu = online::menunggu(&mut ruang, &saya, id).await?;
+        let bisa = p.sisa > 0 && !saya.terkunci && online::menerima(&app, &mut ruang).await?;
+        (bisa.then_some(online::minimal(p.sisa)), menunggu)
+    } else {
+        (None, Vec::new())
+    };
     Ok(Json(BukuKontrak {
         status: p.status,
         tunggakan: nominal.then_some(p.tunggakan),
         sisa: nominal.then_some(p.sisa),
         saldo: nominal.then_some(p.saldo),
         tagihan,
-        pembayaran: pembayaran
-            .into_iter()
-            .map(|p| pembayaran_keluar(&saya, p))
-            .collect(),
+        pembayaran,
         cara_bayar: b.cara_bayar,
         bisa_bayar: bisa_bayar(&k),
         bisa_unggah: app.gudang.aktif(),
+        online_minimal,
+        online_menunggu,
         hari_ini,
     }))
 }
 
-fn bisa_bayar(k: &KontrakDb) -> bool {
+pub fn bisa_bayar(k: &KontrakDb) -> bool {
     matches!(k.status.0, Status::Aktif | Status::Selesai)
 }
 
@@ -434,12 +528,7 @@ pub async fn daftar_pembayaran(
     saya.wajib(PENGELOLA)?;
     let mut ruang = saya.ruang(&app).await?;
     let semua = ruang.daftar_pembayaran(saya.lingkup()).await?;
-    Ok(Json(
-        semua
-            .into_iter()
-            .map(|p| pembayaran_keluar(&saya, p))
-            .collect(),
-    ))
+    Ok(Json(keluar(&mut ruang, &saya, semua).await?))
 }
 
 // ── Mencatat ────────────────────────────────────────────────────────────────
@@ -587,7 +676,7 @@ pub async fn catat(
 }
 
 /// Kabari penghuninya, dan pencatatnya bila orang lain.
-async fn kabari_bayar(
+pub async fn kabari_bayar(
     ruang: &mut Ruang,
     kontrak: Uuid,
     pencatat: Option<Uuid>,
@@ -616,7 +705,7 @@ async fn kabari_bayar(
 }
 
 /// Pembayaran yang kontraknya sudah terkunci, beserta sebutan kamar dan hari ini.
-async fn kunci_pembayaran(
+pub async fn kunci_pembayaran(
     ruang: &mut Ruang,
     id: Uuid,
     lingkup: Lingkup,
@@ -634,7 +723,7 @@ async fn kunci_pembayaran(
     Ok((p, sebutan(&k.nomor, &b), hari_ini))
 }
 
-const SUDAH_DIPUTUS: Galat =
+pub const SUDAH_DIPUTUS: Galat =
     Galat::Bentrok("Pembayaran ini sudah ditolak atau dibatalkan. Muat ulang halaman.");
 
 /// Aman ditekan dua kali. Yang sudah sah tetap sah dengan nomor kuitansi yang sama.
@@ -706,6 +795,16 @@ pub async fn batalkan(
             (StatusPembayaranDb::Batal, "pembayaran_ditarik")
         }
         StatusPembayaranDb::Menunggu => (StatusPembayaranDb::Ditolak, "pembayaran_ditolak"),
+        StatusPembayaranDb::Sah if p.metode == MetodeDb::Online => {
+            return Err(Galat::Bentrok(
+                "Uangnya sudah masuk ke akun Midtrans Anda, jadi tidak bisa dibatalkan. Kembalikan uangnya.",
+            ));
+        }
+        StatusPembayaranDb::Sah if p.dikembalikan > 0 => {
+            return Err(Galat::Bentrok(
+                "Sebagian uangnya sudah dikembalikan, jadi pembayaran ini tidak bisa dibatalkan.",
+            ));
+        }
         StatusPembayaranDb::Sah if saya.peran == Peran::Owner => {
             (StatusPembayaranDb::Batal, "pembayaran_dibatalkan")
         }
@@ -794,8 +893,13 @@ pub async fn buka_kuitansi(
             MetodeDb::Tunai => "Tunai",
             MetodeDb::Transfer => "Transfer",
             MetodeDb::Jaminan => "Dipotong dari uang jaminan",
+            MetodeDb::Online => p.cara.as_deref().unwrap_or("Online"),
         },
-        pencatat: &p.pencatat,
+        pencatat: match p.metode {
+            MetodeDb::Online => "Otomatis, dari Midtrans",
+            _ => &p.pencatat,
+        },
+        dikembalikan: p.dikembalikan,
         batal: p.alasan.as_deref(),
     });
     kirim_berkas(

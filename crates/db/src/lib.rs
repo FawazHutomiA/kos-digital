@@ -12,6 +12,7 @@ pub mod langganan;
 pub mod laporan;
 pub mod layanan;
 pub mod notifikasi;
+pub mod online;
 pub mod pemakaian;
 pub mod penutupan;
 pub mod perawatan;

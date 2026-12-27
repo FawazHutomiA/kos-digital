@@ -34,6 +34,7 @@ async fn minta_dengan(
         pool: pool.clone(),
         gudang: Gudang::Mati,
         pengirim: Pengirim::dari_lingkungan().expect("pengirim"),
+        midtrans: None,
         database: None,
         rahasia_cron: Some(RAHASIA.into()),
     })

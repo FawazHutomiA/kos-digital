@@ -63,6 +63,7 @@ async fn cadangan_bisa_dipulihkan_ke_server_kosong(pool: PgPool) -> sqlx::Result
         pool: pool.clone(),
         gudang: u.gudang.clone(),
         pengirim: u.pengirim.clone(),
+        midtrans: u.midtrans.clone(),
         database: Some(alamat(&server, &nama).into()),
     };
     let kini = Timestamp::now();
@@ -131,6 +132,7 @@ async fn cadangan_bisa_dipulihkan_ke_server_kosong(pool: PgPool) -> sqlx::Result
         pool: pulih.clone(),
         gudang: u.gudang.clone(),
         pengirim: u.pengirim.clone(),
+        midtrans: u.midtrans.clone(),
         database: Some(url.into()),
     };
     harian(&l).await.expect("pekerjaan harian selesai");

@@ -109,6 +109,16 @@ pub const TABEL: &[Tabel] = &[
               ORDER BY y.tanggal, y.id",
     },
     Tabel {
+        nama: "pengembalian",
+        judul: &["Tanggal", "Properti", "Kamar", "Penghuni", "Jumlah", "Lewat", "Status", "Nomor kuitansi", "Alasan"],
+        sql: "SELECT g.tanggal::text, r.nama, m.nomor, p.nama, g.jumlah::text, g.lewat, g.status,
+                     y.nomor_kuitansi::text, g.alasan
+              FROM pengembalian g JOIN pembayaran y ON y.id = g.pembayaran_id
+              JOIN kontrak k ON k.id = y.kontrak_id JOIN penghuni p ON p.id = k.penghuni_id
+              JOIN kamar m ON m.id = k.kamar_id JOIN properti r ON r.id = m.properti_id
+              ORDER BY g.tanggal, g.id",
+    },
+    Tabel {
         nama: "pengeluaran",
         judul: &["Tanggal", "Properti", "Kamar", "Jenis", "Barang", "Jumlah", "Catatan", "Alasan batal"],
         sql: "SELECT x.tanggal::text, r.nama, m.nomor, x.kategori::text, b.jenis::text, x.jumlah::text,

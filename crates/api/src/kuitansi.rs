@@ -15,6 +15,8 @@ pub struct Kuitansi<'a> {
     pub tanggal: Date,
     pub metode: &'a str,
     pub pencatat: &'a str,
+    /// Bagian yang sudah dikembalikan kepada penghuni.
+    pub dikembalikan: i64,
     /// Alasan pembatalan, bila pembayarannya sudah dibatalkan.
     pub batal: Option<&'a str>,
 }
@@ -166,6 +168,9 @@ pub fn pdf(k: &Kuitansi) -> Vec<u8> {
     h.data("Cara bayar", k.metode);
     h.data("Dicatat oleh", k.pencatat);
     h.data("Terbilang", &format!("{} rupiah", terbilang(k.jumlah)));
+    if k.dikembalikan > 0 {
+        h.data("Dikembalikan", &rupiah(k.dikembalikan));
+    }
     h.garis();
     h.y -= 30.0;
     h.tulis(TEBAL, 20.0, TEPI, &rupiah(k.jumlah));
@@ -215,6 +220,7 @@ mod tests {
             tanggal: date(2026, 12, 26),
             metode: "Tunai",
             pencatat: "Pak Budi",
+            dikembalikan: 0,
             batal,
         }
     }
@@ -237,7 +243,12 @@ mod tests {
         ] {
             assert!(memuat(&p, teks), "{teks}");
         }
-        assert!(!memuat(&p, "DIBATALKAN"));
+        assert!(!memuat(&p, "DIBATALKAN") && !memuat(&p, "Dikembalikan"));
+        let sebagian = Kuitansi {
+            dikembalikan: 250_000,
+            ..contoh("Sari", None)
+        };
+        assert!(memuat(&pdf(&sebagian), "Rp250.000"));
     }
 
     #[test]

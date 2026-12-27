@@ -1,6 +1,7 @@
 #![allow(dead_code)]
 
 pub mod contoh;
+pub mod midtrans;
 
 use std::{
     path::PathBuf,
@@ -16,6 +17,7 @@ use axum::{
 use jiff::Timestamp;
 use kos_ai::Gemini;
 use kos_api::{Aplikasi, aplikasi, totp};
+use kos_bayar::Midtrans;
 use kos_berkas::Gudang;
 use kos_kabar::Pengirim;
 use serde_json::{Value, json};
@@ -57,6 +59,7 @@ pub struct Uji {
     pub pool: PgPool,
     /// Tempat bukti transfer selama uji. Folder sementara yang dihapus di akhir.
     pub gudang: Gudang,
+    pub midtrans: Option<Midtrans>,
     folder: PathBuf,
     app: Router,
 }
@@ -109,6 +112,7 @@ impl Uji {
             pengirim,
             pool,
             gudang,
+            midtrans: None,
             folder,
             app: Router::new(),
         };
@@ -122,6 +126,7 @@ impl Uji {
             gudang: self.gudang.clone(),
             pengirim: self.pengirim.clone(),
             ai,
+            midtrans: self.midtrans.clone(),
             database: None,
             rahasia_cron: None,
         });

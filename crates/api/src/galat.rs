@@ -68,6 +68,11 @@ pub enum Galat {
     PerluKode,
     #[error("perlu dua langkah")]
     PerluDuaLangkah,
+    #[error("perlu dua langkah untuk pembayaran")]
+    PerluDuaLangkahOwner,
+    /// Midtrans tidak bisa dihubungi atau menolak permintaannya.
+    #[error("midtrans: {0:#}")]
+    Midtrans(kos_bayar::Gagal),
     #[error("tidak diizinkan")]
     TidakDiizinkan,
     #[error("bentrok: {0}")]
@@ -137,6 +142,19 @@ impl IntoResponse for Galat {
                 K::PerluDuaLangkah,
                 "Admin platform wajib memakai verifikasi dua langkah. Nyalakan dulu di halaman Akun.",
             ),
+            Self::PerluDuaLangkahOwner => (
+                S::FORBIDDEN,
+                K::PerluDuaLangkah,
+                "Nyalakan verifikasi dua langkah di halaman Akun dulu, karena ini menyangkut uang.",
+            ),
+            Self::Midtrans(_) => {
+                tracing::error!(sebab = %self, "permintaan gagal");
+                (
+                    S::SERVICE_UNAVAILABLE,
+                    K::LayananTerganggu,
+                    "Midtrans sedang tidak bisa dihubungi. Coba lagi sebentar lagi.",
+                )
+            }
             Self::TidakDiizinkan => (
                 S::FORBIDDEN,
                 K::TidakDiizinkan,

@@ -154,6 +154,9 @@ const TETAP_BOLEH: &[(Method, &str)] = &[
     (Method::DELETE, "/penutupan"),
     (Method::POST, "/notifikasi/dibaca"),
     (Method::POST, "/pemakaian"),
+    // Uang yang sudah dibayar penghuni harus tetap tercatat.
+    (Method::POST, "/transaksi-online/{transaksi}/periksa"),
+    (Method::DELETE, "/pembayaran-online"),
 ];
 
 /// Jawaban untuk sesi tanpa verifikasi dua langkah di tempat yang khusus admin.

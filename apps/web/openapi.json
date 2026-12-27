@@ -2948,6 +2948,107 @@
         }
       }
     },
+    "/api/v1/organisasi/{organisasi}/kontrak/{kontrak}/bayar-online": {
+      "post": {
+        "summary": "Buat halaman bayar di Midtrans. Jumlah yang sama memakai halaman yang masih berlaku.",
+        "operationId": "bayarOnline",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "kontrak",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IsianBayarOnline"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HalamanBayar"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/organisasi/{organisasi}/kontrak/{kontrak}/berkas": {
       "post": {
         "summary": "Unggah bukti transfer. ID yang dikembalikan disebut saat mencatat pembayaran.",
@@ -4215,6 +4316,260 @@
         }
       }
     },
+    "/api/v1/organisasi/{organisasi}/pembayaran-online": {
+      "get": {
+        "operationId": "bukaBayarOnline",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BayarOnline"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Sambungkan akun Midtrans, atau ganti kuncinya. Kuncinya langsung dicoba.",
+        "operationId": "sambungkanMidtrans",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IsianMidtrans"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Penghuni tidak bisa membayar online lagi. Yang sudah dibuka tetap tercatat.",
+        "operationId": "lepasMidtrans",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisasi/{organisasi}/pembayaran-online/coba": {
+      "post": {
+        "summary": "Pembayaran percobaan Rp10.000 di akun percobaan. Tidak masuk pembukuan.",
+        "operationId": "cobaBayarOnline",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HalamanBayar"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/organisasi/{organisasi}/pembayaran/{pembayaran}/batalkan": {
       "post": {
         "summary": "Owner menolak ajuan atau membatalkan pembayaran yang sudah sah. Penjaga dan\npenghuni hanya bisa menarik ajuannya sendiri yang belum disahkan.",
@@ -4351,6 +4706,99 @@
             }
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisasi/{organisasi}/pembayaran/{pembayaran}/kembalikan": {
+      "post": {
+        "summary": "Kembalikan sebagian atau seluruh uang dari pembayaran yang sah.",
+        "operationId": "kembalikanUang",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "pembayaran",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IsianKembali"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Lewat Midtrans, hasilnya bisa masih diproses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dibuat"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "422": {
             "content": {
               "application/json": {
                 "schema": {
@@ -6608,6 +7056,144 @@
         }
       }
     },
+    "/api/v1/organisasi/{organisasi}/transaksi-online/{transaksi}/beres": {
+      "post": {
+        "summary": "Owner sudah membereskan selisihnya di luar Tom Kos.",
+        "operationId": "bereskanSelisih",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "transaksi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisasi/{organisasi}/transaksi-online/{transaksi}/periksa": {
+      "post": {
+        "summary": "Tanyakan hasilnya ke Midtrans sekarang, tanpa menunggu kabar darinya.",
+        "operationId": "periksaTransaksi",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "transaksi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransaksiOnline"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/organisasi/{organisasi}/undangan": {
       "get": {
         "operationId": "daftarUndangan",
@@ -6993,6 +7579,37 @@
           }
         }
       },
+      "AkunBayar": {
+        "type": "object",
+        "required": [
+          "uji",
+          "akhiran",
+          "disambungkan_oleh",
+          "disambungkan_pada",
+          "ditolak"
+        ],
+        "properties": {
+          "akhiran": {
+            "type": "string",
+            "description": "Empat huruf terakhir server key."
+          },
+          "disambungkan_oleh": {
+            "type": "string"
+          },
+          "disambungkan_pada": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ditolak": {
+            "type": "boolean",
+            "description": "Midtrans menolak kuncinya, jadi pembayaran online berhenti."
+          },
+          "uji": {
+            "type": "boolean",
+            "description": "Akun percobaan. Penghuni belum bisa memakainya."
+          }
+        }
+      },
       "AnggotaOrganisasi": {
         "type": "object",
         "required": [
@@ -7054,6 +7671,7 @@
           "terisi",
           "tunai",
           "transfer",
+          "online",
           "jaminan",
           "ganti_rugi",
           "pemasukan",
@@ -7077,6 +7695,10 @@
             "format": "int64"
           },
           "laba": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "online": {
             "type": "integer",
             "format": "int64"
           },
@@ -7413,6 +8035,79 @@
           }
         }
       },
+      "BayarMenunggu": {
+        "type": "object",
+        "required": [
+          "id",
+          "jumlah",
+          "alamat",
+          "kedaluwarsa"
+        ],
+        "properties": {
+          "alamat": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "jumlah": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "kedaluwarsa": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "BayarOnline": {
+        "type": "object",
+        "required": [
+          "tersedia",
+          "dua_langkah",
+          "akun",
+          "percobaan",
+          "selisih"
+        ],
+        "properties": {
+          "akun": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AkunBayar"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dua_langkah": {
+            "type": "boolean",
+            "description": "Sesi ini dibuka dengan verifikasi dua langkah."
+          },
+          "percobaan": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/TransaksiOnline",
+                "description": "Percobaan terakhir di akun percobaan."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "selisih": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SelisihBayar"
+            }
+          },
+          "tersedia": {
+            "type": "boolean",
+            "description": "Fiturnya sudah disiapkan pengelola Tom Kos."
+          }
+        }
+      },
       "BukuKontrak": {
         "type": "object",
         "required": [
@@ -7425,6 +8120,8 @@
           "cara_bayar",
           "bisa_bayar",
           "bisa_unggah",
+          "online_minimal",
+          "online_menunggu",
           "hari_ini"
         ],
         "properties": {
@@ -7444,6 +8141,21 @@
             "type": "string",
             "format": "date",
             "description": "Tanggal hari ini di lokasi kos."
+          },
+          "online_menunggu": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BayarMenunggu"
+            },
+            "description": "Halaman bayar yang sudah dibuat dan belum dibayar. Hanya untuk pembuatnya."
+          },
+          "online_minimal": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Bila terisi, Anda bisa membayar online paling sedikit sejumlah ini."
           },
           "pembayaran": {
             "type": "array",
@@ -7661,6 +8373,23 @@
           },
           "pesan": {
             "type": "string"
+          }
+        }
+      },
+      "HalamanBayar": {
+        "type": "object",
+        "required": [
+          "id",
+          "alamat"
+        ],
+        "properties": {
+          "alamat": {
+            "type": "string",
+            "description": "Halaman di Midtrans."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
@@ -8035,6 +8764,18 @@
           }
         }
       },
+      "IsianBayarOnline": {
+        "type": "object",
+        "required": [
+          "jumlah"
+        ],
+        "properties": {
+          "jumlah": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "IsianBukti": {
         "type": "object",
         "required": [
@@ -8247,6 +8988,39 @@
           }
         }
       },
+      "IsianKembali": {
+        "type": "object",
+        "required": [
+          "kunci",
+          "jumlah",
+          "tanggal",
+          "lewat",
+          "alasan"
+        ],
+        "properties": {
+          "alasan": {
+            "type": "string",
+            "description": "Terlihat oleh penghuni."
+          },
+          "jumlah": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "kunci": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Dibuat sekali untuk setiap formulir, supaya uangnya tidak dikembalikan dua kali."
+          },
+          "lewat": {
+            "$ref": "#/components/schemas/LewatKembali"
+          },
+          "tanggal": {
+            "type": "string",
+            "format": "date",
+            "description": "Tanggal uangnya diserahkan. Diabaikan bila lewat Midtrans."
+          }
+        }
+      },
       "IsianKode": {
         "type": "object",
         "required": [
@@ -8407,6 +9181,18 @@
               "null"
             ],
             "description": "Kode autentikator atau kode cadangan, setelah API menjawab `kode_diperlukan`."
+          }
+        }
+      },
+      "IsianMidtrans": {
+        "type": "object",
+        "required": [
+          "kunci"
+        ],
+        "properties": {
+          "kunci": {
+            "type": "string",
+            "description": "Server key dari dasbor Midtrans. Disimpan terenkripsi dan tidak pernah\nditampilkan lagi."
           }
         }
       },
@@ -9031,6 +9817,14 @@
           "pengumuman",
           "langganan",
           "data_pribadi"
+        ]
+      },
+      "JenisSelisih": {
+        "type": "string",
+        "enum": [
+          "jumlah_beda",
+          "tidak_ada",
+          "kembali_beda"
         ]
       },
       "JumlahKategori": {
@@ -9824,12 +10618,20 @@
           }
         }
       },
+      "LewatKembali": {
+        "type": "string",
+        "enum": [
+          "midtrans",
+          "manual"
+        ]
+      },
       "Metode": {
         "type": "string",
         "enum": [
           "tunai",
           "transfer",
-          "jaminan"
+          "jaminan",
+          "online"
         ]
       },
       "NamaLayanan": {
@@ -10017,7 +10819,10 @@
           "diputus_oleh",
           "alasan",
           "kuitansi",
-          "ada_bukti"
+          "ada_bukti",
+          "cara",
+          "bisa_kembali",
+          "pengembalian"
         ],
         "properties": {
           "ada_bukti": {
@@ -10029,8 +10834,19 @@
               "null"
             ]
           },
+          "bisa_kembali": {
+            "type": "boolean",
+            "description": "Midtrans bisa mengirim uangnya kembali ke pembayar."
+          },
           "buatan_saya": {
             "type": "boolean"
+          },
+          "cara": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Cara bayar di Midtrans, misalnya QRIS. Hanya untuk pembayaran online."
           },
           "dicatat_oleh": {
             "type": "string"
@@ -10076,6 +10892,13 @@
           },
           "nomor": {
             "type": "string"
+          },
+          "pengembalian": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Pengembalian"
+            },
+            "description": "Kosong bila Anda tidak boleh melihat nominal."
           },
           "properti": {
             "type": "string",
@@ -10209,6 +11032,41 @@
           "properti": {
             "type": "string",
             "format": "uuid"
+          },
+          "tanggal": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "Pengembalian": {
+        "type": "object",
+        "required": [
+          "id",
+          "jumlah",
+          "tanggal",
+          "midtrans",
+          "status",
+          "alasan"
+        ],
+        "properties": {
+          "alasan": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "jumlah": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "midtrans": {
+            "type": "boolean",
+            "description": "Dikirim Midtrans. Selain itu, owner mentransfernya sendiri."
+          },
+          "status": {
+            "$ref": "#/components/schemas/StatusPengembalian"
           },
           "tanggal": {
             "type": "string",
@@ -11001,6 +11859,59 @@
           }
         }
       },
+      "SelisihBayar": {
+        "type": "object",
+        "required": [
+          "id",
+          "kontrak",
+          "nama",
+          "nomor",
+          "nama_properti",
+          "jumlah",
+          "jenis",
+          "jumlah_midtrans",
+          "dibuat_pada"
+        ],
+        "properties": {
+          "dibuat_pada": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "jenis": {
+            "$ref": "#/components/schemas/JenisSelisih"
+          },
+          "jumlah": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Jumlah menurut catatan Tom Kos."
+          },
+          "jumlah_midtrans": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Jumlah atau pengembalian menurut Midtrans."
+          },
+          "kontrak": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nama": {
+            "type": "string"
+          },
+          "nama_properti": {
+            "type": "string"
+          },
+          "nomor": {
+            "type": "string"
+          }
+        }
+      },
       "SesiAktif": {
         "type": "object",
         "required": [
@@ -11142,6 +12053,14 @@
           "batal"
         ]
       },
+      "StatusPengembalian": {
+        "type": "string",
+        "enum": [
+          "diproses",
+          "selesai",
+          "gagal"
+        ]
+      },
       "StatusTagihan": {
         "type": "string",
         "enum": [
@@ -11159,6 +12078,16 @@
           "diperiksa",
           "lunas",
           "batal"
+        ]
+      },
+      "StatusTransaksi": {
+        "type": "string",
+        "enum": [
+          "menunggu",
+          "lunas",
+          "kedaluwarsa",
+          "batal",
+          "gagal"
         ]
       },
       "Tagihan": {
@@ -11412,6 +12341,40 @@
           "panjang_cm": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "TransaksiOnline": {
+        "type": "object",
+        "required": [
+          "id",
+          "jumlah",
+          "status",
+          "cara",
+          "percobaan"
+        ],
+        "properties": {
+          "cara": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Misalnya QRIS. Kosong sebelum lunas."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "jumlah": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "percobaan": {
+            "type": "boolean",
+            "description": "Tidak masuk pembukuan."
+          },
+          "status": {
+            "$ref": "#/components/schemas/StatusTransaksi"
           }
         }
       },

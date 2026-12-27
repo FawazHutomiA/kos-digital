@@ -14,6 +14,7 @@ mod langganan;
 mod laporan;
 mod masuk;
 mod notifikasi;
+mod online;
 mod organisasi;
 mod pemakaian;
 mod perawatan;
@@ -35,9 +36,10 @@ use axum::{
         header::{CACHE_CONTROL, CONTENT_TYPE, X_CONTENT_TYPE_OPTIONS},
     },
     response::Response,
-    routing::get,
+    routing::{get, post},
 };
 use kos_ai::Gemini;
+use kos_bayar::Midtrans;
 use kos_berkas::Gudang;
 use kos_kabar::Pengirim;
 use kos_worker::Lingkungan;
@@ -63,6 +65,8 @@ pub struct Aplikasi {
     pub pengirim: Pengirim,
     /// Kosong bila kuncinya belum diisi. Hanya jawaban AI yang mati.
     pub ai: Option<Gemini>,
+    /// Kosong bila `KUNCI_PEMBAYARAN` belum diisi. Hanya pembayaran online yang mati.
+    pub midtrans: Option<Midtrans>,
     /// Alamat database untuk pencadangan harian.
     pub database: Option<Arc<str>>,
     /// Kata kunci dari Vercel Schedules. Bila kosong, jadwal tidak bisa dipanggil.
@@ -75,6 +79,7 @@ impl Aplikasi {
             pool: self.pool.clone(),
             gudang: self.gudang.clone(),
             pengirim: self.pengirim.clone(),
+            midtrans: self.midtrans.clone(),
             database: self.database.clone(),
         }
     }
@@ -154,6 +159,12 @@ fn rute() -> OpenApiRouter<Aplikasi> {
         .routes(routes!(tagihan::batalkan_tagihan))
         .routes(routes!(tagihan::hapus_denda))
         .routes(routes!(tagihan::atur))
+        .routes(routes!(online::buka, online::sambungkan, online::lepas))
+        .routes(routes!(online::coba))
+        .routes(routes!(online::bayar))
+        .routes(routes!(online::periksa))
+        .routes(routes!(online::bereskan))
+        .routes(routes!(online::kembalikan))
         .routes(routes!(notifikasi::kotak_masuk))
         .routes(routes!(notifikasi::baca))
         .routes(routes!(notifikasi::daftar_pengumuman, notifikasi::umumkan))
@@ -227,6 +238,8 @@ pub fn openapi() -> utoipa::openapi::OpenApi {
 pub fn aplikasi(state: Aplikasi) -> Router {
     let (router, _) = rute().split_for_parts();
     router
+        // Dipanggil Midtrans, bukan oleh frontend.
+        .route("/api/v1/midtrans/kabar", post(online::kabar))
         .fallback(galat::tidak_ada)
         .method_not_allowed_fallback(galat::metode_salah)
         .layer(TimeoutLayer::with_status_code(

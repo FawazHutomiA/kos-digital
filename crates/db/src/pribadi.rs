@@ -38,6 +38,8 @@ pub async fn salinan(pool: &PgPool, pengguna: Uuid) -> Result<String, sqlx::Erro
                                  'keluar', c.berakhir, 'jaminan', c.jaminan, 'pembayaran', (
                      SELECT coalesce(jsonb_agg(jsonb_build_object('tanggal', b.tanggal, 'jumlah', b.jumlah,
                                      'cara', b.metode, 'status', b.status, 'nomor_kuitansi', b.nomor_kuitansi,
+                                     'dikembalikan', (SELECT coalesce(sum(g.jumlah), 0) FROM pengembalian g
+                                         WHERE g.pembayaran_id = b.id AND g.status <> 'gagal'),
                                      'ada_bukti', b.berkas_id IS NOT NULL) ORDER BY b.id), '[]')
                      FROM pembayaran b WHERE b.kontrak_id = c.id)) ORDER BY c.id), '[]')
                  FROM kontrak c JOIN kamar m ON m.id = c.kamar_id JOIN properti r ON r.id = m.properti_id
@@ -223,6 +225,9 @@ pub async fn hapus_penghuni(
          WHERE kontrak_id IN (SELECT id FROM kontrak WHERE penghuni_id = $1)",
         "UPDATE potongan_jaminan SET keterangan = replace(keterangan, $2, '…')
          WHERE kontrak_id IN (SELECT id FROM kontrak WHERE penghuni_id = $1)",
+        "UPDATE pengembalian SET alasan = replace(alasan, $2, '…')
+         WHERE pembayaran_id IN (SELECT b.id FROM pembayaran b JOIN kontrak k ON k.id = b.kontrak_id
+                                 WHERE k.penghuni_id = $1)",
         "UPDATE pembayaran SET alasan = replace(alasan, $2, '…'), berkas_id = NULL
          WHERE kontrak_id IN (SELECT id FROM kontrak WHERE penghuni_id = $1)",
     ] {

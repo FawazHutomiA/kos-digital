@@ -10,6 +10,7 @@ publish = false
 
 [workspace.dependencies]
 kos-ai = { path = "crates/ai" }
+kos-bayar = { path = "crates/bayar" }
 kos-berkas = { path = "crates/berkas" }
 kos-domain = { path = "crates/domain" }
 kos-db = { path = "crates/db" }
