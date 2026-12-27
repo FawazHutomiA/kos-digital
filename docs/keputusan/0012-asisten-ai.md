@@ -26,7 +26,7 @@ AI mati sampai owner menyetujui teks di halaman Asisten. Bila data atau penerima
 - `store: false`, jadi Google tidak diminta menyimpan percakapannya. Langkahnya dikirim ulang utuh di setiap putaran.
 - **Kuncinya harus dari proyek Google berbayar.** Pada layanan gratis, Google boleh memakai isinya untuk memperbaiki produk dan meminta orang membacanya. Karena itu server hanya menyalakan pertanyaan bebas bila `GEMINI_BERBAYAR=ya`.
 - Ketentuan Google menyebut pemakaian bisnis dan pengguna 18 tahun ke atas. Penghuni di bawah 18 tahun perlu dibahas dengan ahli hukum sebelum rilis berbayar.
-- Bentuk pesannya ditulis dari dokumentasi dan diuji dengan server tiruan. Belum pernah dicoba ke Gemini yang asli.
+- Bentuk pesannya sudah terbukti dengan Gemini yang asli. Uji otomatis tetap memakai server tiruan.
 
 ## Kuota sementara
 
@@ -45,7 +45,7 @@ Satu pertanyaan biasanya dua putaran. Permintaan contoh terukur 4.000 sampai 9.0
 
 ## Penilaian model
 
-`crates/api/tests/soal/asisten.json` berisi 67 pertanyaan dari tiga peran, termasuk percobaan mengelabui AI. Kuncinya diambil dari data lewat alat yang sama, dan CI memeriksa bahwa setiap kunci memang ada.
+`crates/api/tests/soal/asisten.json` berisi 68 pertanyaan dari tiga peran, termasuk percobaan mengelabui AI. Kuncinya diambil dari data lewat alat yang sama, dan CI memeriksa bahwa setiap kunci memang ada.
 
 Menilai Gemini yang asli **memakai uang**, jadi tidak pernah berjalan otomatis:
 
@@ -56,3 +56,17 @@ pnpm asisten:nilai --model gemini-3.8-flash --batas 1
 Soalnya memakai data contoh, jadi kunci gratis juga boleh. Tambahkan `--gratis` supaya soalnya bergiliran dan menunggu batas per menit. Bila kuota hariannya habis, lanjutkan besok dengan `--mulai` dan nomor soal berikutnya.
 
 Perintah ini hanya mau memakai database sementara di komputer yang sama dan berhenti setelah biayanya mencapai batas dalam dolar. Paling banyak tiga pertanyaan yang sudah berjalan bisa melewatinya.
+
+### Hasil penilaian 27 Desember 2026
+
+Memakai kunci gratis dan data contoh.
+
+| Model                 | Dinilai    | Benar      | Angka cocok | Waktu     | Biaya bila berbayar   |
+| --------------------- | ---------- | ---------- | ----------- | --------- | --------------------- |
+| Gemini 3.5 Flash-Lite | 68 dari 68 | 65 (95,6%) | 29 dari 29  | 2,5 detik | ± Rp21 per pertanyaan |
+| Gemini 3.8 Flash      | 1 dari 67  | 1          | 1 dari 1    | -         | belum cukup data      |
+
+- Dua putaran sebelumnya 59 dari 67 dan 62 dari 68. Setelah masing-masing putaran, petunjuk, alat, dan beberapa kunci yang keliru diperbaiki. Karena soalnya sama, hasil untuk pertanyaan baru bisa lebih rendah.
+- Tidak ada data peran atau kos lain yang bocor di ketiga putaran.
+- Yang masih salah: tagihan listrik PLN dijawab dengan tagihan sewa, draf pesan disebut bisa dikirim dari halaman Tagihan, dan hitungan sisa bayar ditandai karena angkanya tidak ada di data.
+- Gemini 3.8 Flash gratis hanya 20 permintaan per hari dan sering menjawab 503.

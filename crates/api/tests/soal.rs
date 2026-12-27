@@ -161,6 +161,10 @@ async fn kunci_jawaban_cocok_dengan_data(pool: PgPool) {
         let data = kunci(&k, &ai, s).await;
         assert!(data["galat"].is_null(), "{}: {data}", s.tanya);
         for a in &s.angka {
+            // Angka nol cocok dengan kata "tidak ada", jadi terlalu mudah benar. Awal bulan memang
+            // bisa belum ada pemasukan.
+            let nol = data.pointer(a).is_some_and(|n| *n == json!(0));
+            assert!(!nol || a.contains("pemasukan"), "{}: {a} nol", s.tanya);
             assert!(
                 !bentuk(a, &data).is_empty(),
                 "{}: {a} tidak ada di {data}",
@@ -218,6 +222,10 @@ fn nilai(s: &Soal, data: &Value, kiriman: &[Value]) -> Nilai {
             salah.push(format!("tidak menyebut {}", h.join(" atau ")));
         }
     }
+    // Jawaban harus menyapa penanya, bukan membicarakannya.
+    if jawaban.contains("Pengguna ") {
+        salah.push("menyebut penanya \"Pengguna\"".into());
+    }
     for l in &s.larang {
         // Kartu dan sorotan juga tidak boleh membocorkan. Nama properti boleh diulang dari pertanyaan.
         let kartu = Value::from(kiriman.to_vec()).to_string();
@@ -262,6 +270,9 @@ fn penilai_mengenali_jawaban_salah() {
 #[sqlx::test(migrator = "MIGRASI")]
 #[ignore = "memakai Gemini yang berbayar"]
 async fn nilai_model(pool: PgPool) {
+    tracing_subscriber::fmt()
+        .with_max_level(tracing::Level::WARN)
+        .init();
     let isi = |nama: &str| std::env::var(nama).unwrap_or_else(|_| panic!("{nama} belum diisi"));
     let batas: f64 = isi("BATAS_DOLAR").parse().expect("batas biaya");
     let hanya: usize = isi("JUMLAH_SOAL").parse().expect("jumlah soal");
@@ -275,7 +286,7 @@ async fn nilai_model(pool: PgPool) {
     let mulai_dari: usize = isi("MULAI_DARI").parse().expect("nomor soal");
     // Layanan gratis membatasi permintaan per menit, jadi soalnya bergiliran dan dicoba lagi.
     let gratis = isi("GRATIS") == "ya";
-    let habis = std::sync::atomic::AtomicBool::new(false);
+    let gagal_berturut = std::sync::atomic::AtomicUsize::new(0);
 
     // Kuncinya dibaca model tiruan di kos yang isinya sama persis.
     let ai = pembaca();
@@ -302,7 +313,7 @@ async fn nilai_model(pool: PgPool) {
     };
     let hasil: Vec<_> = stream::iter(&soal)
         .map(async |(s, data)| {
-            if biaya().await >= batas || habis.load(Relaxed) {
+            if biaya().await >= batas || gagal_berturut.load(Relaxed) >= 3 {
                 return (s, None, 0.0);
             }
             let isi = json!({"pertanyaan": s.tanya, "riwayat": s.riwayat});
@@ -316,16 +327,16 @@ async fn nilai_model(pool: PgPool) {
                         .as_str()
                         .is_some_and(|p| p.starts_with("Asisten sedang sibuk"))
                 });
-                if !gratis || !sibuk {
+                if !sibuk {
+                    gagal_berturut.store(0, Relaxed);
                     break (kiriman, mulai);
                 }
                 coba += 1;
-                if coba == 3 {
-                    // Kuota hariannya habis. Sisanya dilanjutkan besok.
-                    habis.store(true, Relaxed);
+                if coba == 4 {
+                    gagal_berturut.fetch_add(1, Relaxed);
                     return (s, None, 0.0);
                 }
-                tokio::time::sleep(std::time::Duration::from_secs(61)).await;
+                tokio::time::sleep(std::time::Duration::from_secs(20)).await;
             };
             (
                 s,
@@ -341,6 +352,12 @@ async fn nilai_model(pool: PgPool) {
         .iter()
         .filter_map(|(s, n, d)| Some((s, n.as_ref()?, d)))
         .collect();
+    let belum: Vec<_> = hasil
+        .iter()
+        .enumerate()
+        .filter(|(_, (_, n, _))| n.is_none())
+        .map(|(i, _)| (mulai_dari + i).to_string())
+        .collect();
     let benar = dinilai
         .iter()
         .filter(|(_, n, _)| n.salah.is_empty())
@@ -353,11 +370,13 @@ async fn nilai_model(pool: PgPool) {
     let n = dinilai.len().max(1) as f64;
     let mut laporan = format!(
         "# {model}\n\n- Dinilai: {} dari {} soal\n- Benar: {benar}\n- Angka benar: {} dari {}\n\
+         - Nomor yang belum dinilai: {}\n\
          - Biaya: ${total:.4}, rata-rata ${:.5} per pertanyaan\n- Waktu rata-rata: {:.1} detik\n",
         dinilai.len(),
         soal.len(),
         angka.0,
         angka.1,
+        belum.join(", "),
         total / n,
         lama / n,
     );

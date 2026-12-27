@@ -209,7 +209,8 @@ const ALAT: &[Alat] = &[
     Alat {
         nama: "daftar_pengeluaran",
         peran: OWNER,
-        guna: "Setiap pengeluaran dalam satu bulan, termasuk biaya servis.",
+        guna: "Setiap pengeluaran dalam satu bulan saja. Untuk biaya servis satu kamar atau satu barang, \
+               pakai riwayat_barang.",
         isian: &[
             BULAN,
             PROPERTI,
@@ -231,7 +232,7 @@ const ALAT: &[Alat] = &[
     Alat {
         nama: "riwayat_barang",
         peran: PENGELOLA,
-        guna: "Barang di satu kamar beserta riwayat dan biaya servisnya.",
+        guna: "Barang di satu kamar, beserta jumlah dan total biaya servisnya selama setahun terakhir.",
         isian: &[KAMAR, PROPERTI],
         wajib: &["kamar"],
     },
@@ -465,10 +466,52 @@ impl Meja {
         match cocok[..] {
             [] => Err(Batal::Isian("Kamar itu tidak ada.".into())),
             [satu] => Ok(satu),
-            _ => Err(Batal::Isian(
-                "Nomor itu ada di lebih dari satu properti. Tanyakan propertinya.".into(),
-            )),
+            _ => Err(self.nomor_ganda(cocok.iter().map(|(p, _)| *p))),
         }
+    }
+
+    fn nomor_ganda(&self, properti: impl Iterator<Item = Uuid>) -> Batal {
+        let nama: Vec<&str> = properti.map(|p| self.nama(p)).collect();
+        Batal::Isian(format!(
+            "Nomor itu ada di properti {}. Panggil alat ini lagi untuk masing-masing properti, \
+             lalu jawab semuanya.",
+            nama.join(" dan ")
+        ))
+    }
+
+    /// Tanpa ini hasil saringannya kosong, dan AI mengira kamar itu tidak punya tunggakan.
+    async fn pastikan_kamar(&self, isi: &Isian<'_>) -> Result<(), Batal> {
+        let Some(nomor) = isi.teks("kamar") else {
+            return Ok(());
+        };
+        let pilihan = self.cari_properti(isi)?;
+        let kontrak = self.kontrak().await?;
+        if kontrak
+            .iter()
+            .any(|k| sama(&k.nomor, &nomor) && pilihan.is_none_or(|p| p == k.properti))
+        {
+            return Ok(());
+        }
+        if self.saya.peran == Peran::Penghuni {
+            return Err(Batal::Isian(
+                "Penghuni hanya boleh melihat kamarnya sendiri. Keadaan kamar lain tidak diketahui, \
+                 jadi jangan menyimpulkan apa pun tentangnya."
+                    .into(),
+            ));
+        }
+        for p in &self.properti {
+            if pilihan.is_none_or(|id| id == p.id)
+                && self
+                    .bangunan(p.id)
+                    .await?
+                    .kamar
+                    .iter()
+                    .any(|k| sama(&k.nomor, &nomor))
+            {
+                return Ok(());
+            }
+        }
+        Err(Batal::Isian("Kamar itu tidak ada.".into()))
     }
 
     pub async fn jalankan(&self, nama: &str, isian: &Value) -> Jadi {
@@ -479,6 +522,7 @@ impl Meja {
         if !ada {
             return Err(Batal::Isian("Alat itu tidak tersedia.".into()));
         }
+        self.pastikan_kamar(&isi).await?;
         match nama {
             "daftar_tagihan" => self.daftar_tagihan(isi).await,
             "rincian_tagihan" => self.rincian_tagihan(isi).await,
@@ -611,9 +655,14 @@ impl Meja {
             .any(|l| l.properti != k.properti && l.tahap != Tahap::Selesai)
             && self.saya.peran != Peran::Penghuni
         {
-            return Err(Batal::Isian(
-                "Nomor itu ada di lebih dari satu properti. Tanyakan propertinya.".into(),
-            ));
+            let mut tempat: Vec<Uuid> = cocok
+                .iter()
+                .filter(|k| k.tahap != Tahap::Selesai)
+                .map(|k| k.properti)
+                .collect();
+            tempat.sort_unstable();
+            tempat.dedup();
+            return Err(self.nomor_ganda(tempat.into_iter()));
         }
         let jalur = Jalur((self.saya.organisasi, k.id));
         let Json(b) = tagihan::buka(State(self.app.clone()), self.saya.clone(), jalur).await?;

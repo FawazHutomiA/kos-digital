@@ -350,3 +350,55 @@ async fn pertanyaan_yang_ditinggalkan_berhenti_dan_tetap_dihitung(pool: PgPool) 
     }
     panic!("pemakaiannya tidak pernah ditutup");
 }
+
+#[sqlx::test(migrator = "MIGRASI")]
+async fn kamar_yang_tidak_boleh_atau_tidak_ada_bukan_berarti_lunas(pool: PgPool) {
+    let ai = GeminiTiruan::baru(|p| {
+        let akhir = p["input"]
+            .as_array()
+            .and_then(|l| l.last())
+            .expect("langkah");
+        if akhir["type"] == "function_result" {
+            return vec![jawaban_ai("Selesai.")];
+        }
+        let minta: Value =
+            serde_json::from_str(akhir["content"][0]["text"].as_str().expect("teks"))
+                .expect("json");
+        vec![panggil_alat(
+            minta[0].as_str().expect("nama"),
+            minta[1].clone(),
+        )]
+    });
+    let k = Contoh::baru(pool, Some(ai.klien())).await;
+    k.u.nyalakan_ai(&k.owner, k.organisasi).await;
+    for (peran, isian, pesan) in [
+        ("penghuni", json!({"kamar": "201"}), "kamarnya sendiri"),
+        ("owner", json!({"kamar": "999"}), "Kamar itu tidak ada"),
+        ("penjaga", json!({"kamar": "999"}), "Kamar itu tidak ada"),
+        ("owner", json!({"kamar": "102"}), ""),
+    ] {
+        for alat in ["daftar_tagihan", "daftar_keluhan", "daftar_kontrak"] {
+            ai.terima();
+            k.tanya(peran, &json!([alat, isian]).to_string()).await;
+            let akhir = ai.terima().pop().expect("permintaan");
+            let hasil = akhir["input"]
+                .as_array()
+                .and_then(|l| l.last())
+                .expect("hasil");
+            let data: Value =
+                serde_json::from_str(hasil["result"][0]["text"].as_str().expect("teks"))
+                    .expect("json");
+            match data["galat"].as_str() {
+                Some(g) => assert!(
+                    !pesan.is_empty() && g.contains(pesan),
+                    "{peran} {alat}: {g}"
+                ),
+                None => assert!(pesan.is_empty(), "{peran} {alat}: {data}"),
+            }
+            sqlx::query("UPDATE pemakaian_ai SET dibuat_pada = now() - interval '40 days'")
+                .execute(&k.u.pool)
+                .await
+                .expect("kuota");
+        }
+    }
+}

@@ -23,6 +23,9 @@ const TOKEN_KELUAR: u32 = 4096;
 /// Jeda terlama tanpa kiriman apa pun sebelum dianggap putus.
 const BATAS_DIAM: Duration = Duration::from_secs(30);
 
+/// Tunggu sebelum mencoba lagi saat server Google penuh.
+const JEDA_PENUH: [Duration; 2] = [Duration::from_secs(1), Duration::from_secs(3)];
+
 #[derive(Clone)]
 pub struct Gemini {
     klien: Client,
@@ -78,7 +81,7 @@ pub struct Giliran {
 pub enum Gagal {
     /// Kuota Google habis atau servernya penuh. Layak dicoba lagi nanti.
     #[error("Gemini sibuk: {0}")]
-    Sibuk(StatusCode),
+    Sibuk(String),
     #[error("Gemini menolak: {0}")]
     Ditolak(String),
     #[error("Gemini terputus: {0:#}")]
@@ -167,23 +170,36 @@ impl Gemini {
             "store": false,
             "generation_config": { "max_output_tokens": TOKEN_KELUAR, "thinking_level": "low" },
         });
-        let mut jawaban = self
-            .klien
-            .post(&*self.alamat)
-            .header("x-goog-api-key", &*self.kunci)
-            .header(CONTENT_TYPE, "application/json")
-            .body(isi.to_string())
-            .send()
-            .await
-            .context("tidak bisa dihubungi")?;
-        let status = jawaban.status();
-        if !status.is_success() {
-            if status == StatusCode::TOO_MANY_REQUESTS || status.is_server_error() {
-                return Err(Gagal::Sibuk(status));
+        let isi = isi.to_string();
+        let mut jeda = JEDA_PENUH.iter();
+        let mut jawaban = loop {
+            let jawaban = self
+                .klien
+                .post(&*self.alamat)
+                .header("x-goog-api-key", &*self.kunci)
+                .header(CONTENT_TYPE, "application/json")
+                .body(isi.clone())
+                .send()
+                .await
+                .context("tidak bisa dihubungi")?;
+            let status = jawaban.status();
+            if status.is_success() {
+                break jawaban;
             }
-            let isi = jawaban.text().await.unwrap_or_default();
-            return Err(Gagal::Ditolak(format!("{status}: {}", ringkas(&isi))));
-        }
+            let pesan = jawaban.text().await.unwrap_or_default();
+            let sebab = format!("{status}: {}", ringkas(&pesan));
+            // Server penuh biasanya hanya sebentar. Kuota habis tidak tertolong dengan mencoba lagi.
+            if status == StatusCode::SERVICE_UNAVAILABLE
+                && let Some(jeda) = jeda.next()
+            {
+                tokio::time::sleep(*jeda).await;
+                continue;
+            }
+            if status == StatusCode::TOO_MANY_REQUESTS || status.is_server_error() {
+                return Err(Gagal::Sibuk(sebab));
+            }
+            return Err(Gagal::Ditolak(sebab));
+        };
         let mut baris = Baris::default();
         let mut susunan = Susunan::default();
         while let Some(potongan) = jawaban.chunk().await.context("aliran terputus")? {
@@ -265,6 +281,9 @@ mod tests {
         };
         let (ai, _) = server(429, "").await;
         assert!(matches!(ai.kirim(p(), |_| {}).await, Err(Gagal::Sibuk(_))));
+        let (ai, terima) = server(503, "").await;
+        assert!(matches!(ai.kirim(p(), |_| {}).await, Err(Gagal::Sibuk(_))));
+        assert_eq!(terima.lock().expect("kunci").len(), 3);
         let (ai, _) = server(400, "{\"error\":{\"message\":\"salah\"}}").await;
         let Err(Gagal::Ditolak(pesan)) = ai.kirim(p(), |_| {}).await else {
             panic!("harus ditolak");
