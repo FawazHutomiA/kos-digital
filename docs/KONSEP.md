@@ -377,6 +377,8 @@ Data pelanggan juga tidak boleh masuk ke cache bersama Next.js.
 - Percobaan login dibatasi. Verifikasi dua langkah tersedia untuk owner dan wajib untuk admin platform.
 - File hanya bisa dibuka lewat tautan sementara. Jenis dan ukurannya diperiksa.
 - Database dicadangkan setiap hari dan pemulihannya benar-benar diuji.
+- Halaman hanya boleh memuat skrip, gambar, dan data dari domainnya sendiri.
+- Production diperiksa dari luar setiap 15 menit. Langkah saat ada gangguan ada di [panduan insiden](PANDUAN-INSIDEN.md).
 
 ### UU PDP
 

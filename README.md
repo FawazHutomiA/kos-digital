@@ -81,7 +81,7 @@ Database dicadangkan setiap hari dan disimpan 30 hari. Isinya data semua pelangg
    cargo run -p kos-api -- pulihkan cadangan.dump
    ```
 
-Setelah selesai, periksa hasilnya sebelum mengganti `DATABASE_URL` di Vercel.
+Setelah selesai, periksa hasilnya sebelum mengganti `DATABASE_URL` di Vercel. Untuk kembali ke jam tertentu dan langkah saat ada gangguan, lihat [panduan insiden](docs/PANDUAN-INSIDEN.md).
 
 ## Owner lupa kata sandi
 
@@ -91,7 +91,11 @@ Pastikan dulu pemintanya memang pemilik akun, lalu buat tautan sekali pakai dan 
 pnpm akun:tautan-sandi nama@contoh.com
 ```
 
-Penjaga dan penghuni cukup meminta tautan kepada owner kosnya.
+Penjaga dan penghuni cukup meminta tautan kepada owner kosnya. Tautan ini tidak melewati verifikasi dua langkah. Bila orangnya juga kehilangan HP dan semua kode cadangannya:
+
+```bash
+pnpm akun:lepas-dua-langkah nama@contoh.com
+```
 
 ## Admin platform
 
@@ -101,7 +105,7 @@ Admin mengesahkan pembayaran langganan dan melihat daftar pelanggan di halaman `
 pnpm akun:admin nama@contoh.com
 ```
 
-Tambahkan `--cabut` untuk mencabutnya.
+Tambahkan `--cabut` untuk mencabutnya. Halaman `/admin` baru terbuka setelah akun itu menyalakan verifikasi dua langkah di halaman Akun.
 
 ## Angka pilot
 
@@ -130,6 +134,14 @@ pnpm periksa
 ```
 
 Uji yang membutuhkan database, termasuk uji browser, hanya berjalan di CI pada database sementara. Dengan begitu uji tidak pernah menyentuh production.
+
+## Uji beban
+
+Berjalan di CI, dan menolak database selain yang sementara di komputer yang sama. Batasnya 95% permintaan di bawah 300 ms:
+
+```bash
+pnpm beban
+```
 
 ## Isi folder
 
