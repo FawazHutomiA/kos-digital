@@ -107,7 +107,9 @@ export async function nyalakanDuaLangkah(page: Page) {
   await page.getByRole('button', { name: 'Lanjut' }).click();
   const kunci = (await page.getByTestId('kunci-autentikator').textContent()) ?? '';
   await page.getByLabel('Kode verifikasi').fill(kodeAutentikator(kunci));
-  await page.getByRole('button', { name: 'Nyalakan', exact: true }).click();
+  // Tombol pemberitahuan di halaman yang sama bernama sama.
+  const hubungkan = page.getByRole('form', { name: 'Hubungkan aplikasi' });
+  await hubungkan.getByRole('button', { name: 'Nyalakan' }).click();
   const cadangan = page.getByRole('region', { name: 'Kode cadangan' }).getByRole('listitem');
   await expect(cadangan).toHaveCount(10);
   const kode = await cadangan.allTextContents();
