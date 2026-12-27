@@ -32,6 +32,8 @@ const config: NextConfig = {
   reactCompiler: true,
   poweredByHeader: false,
   agentRules: false,
+  // Pengubah ukuran gambar menjawab 404 di Vercel saat web dan API dibagi lewat `services`.
+  images: { unoptimized: true },
   // Tombolnya menutupi navigasi bawah di layar HP. Galat tetap muncul.
   devIndicators: false,
   experimental: {
