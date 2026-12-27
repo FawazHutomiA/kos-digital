@@ -65,6 +65,9 @@ Setiap push ke `main` dirilis otomatis oleh Vercel. Variabel yang harus ada di p
 | `DATABASE_URL`          | Terisi otomatis dari Neon                                                                                                             |
 | `CRON_SECRET`           | Teks acak minimal 16 karakter, dibuat sekali                                                                                          |
 | `BLOB_READ_WRITE_TOKEN` | Vercel → Storage → Blob, untuk bukti transfer, foto, nota, dan cadangan. Pilih "Add a read-write token env var" saat menyambungkannya |
+| `RESEND_API_KEY`        | Resend → API Keys, dengan izin kirim saja. Boleh kosong, lalu email mati                                                              |
+| `EMAIL_DARI`            | Pengirim email, misalnya `Tom Kos <kabar@domain-anda.id>`. Domainnya harus sudah diverifikasi di Resend                               |
+| `ALAMAT_WEB`            | Alamat aplikasi untuk tautan di email. Bawaannya `https://tom-kos.vercel.app`                                                         |
 
 ## Memulihkan cadangan
 
@@ -118,6 +121,7 @@ Uji yang membutuhkan database, termasuk uji browser, hanya berjalan di CI pada d
 | `crates/domain`  | Aturan bisnis tanpa database                         |
 | `crates/db`      | Query dan migrasi                                    |
 | `crates/api`     | API dan spesifikasi OpenAPI                          |
+| `crates/kabar`   | Pengirim push dan email                              |
 | `crates/worker`  | Pekerjaan di belakang layar dan cadangan             |
 | `crates/berkas`  | Penyimpanan bukti transfer, foto, nota, dan cadangan |
 | `alat/klien-api` | Pembuat klien API untuk web                          |

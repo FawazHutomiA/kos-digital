@@ -138,7 +138,7 @@ Ada dua tahap pembayaran:
 - Kotak masuk di aplikasi adalah sumber utama. Push dan email hanya salinannya.
 - Pengingat dikirim 7 hari sebelum, 1 hari sebelum, dan pada hari jatuh tempo, lalu 3 hari sesudahnya. Jadwalnya bisa diatur.
 - Di iPhone, push web baru bekerja setelah aplikasi dipasang ke layar utama. Email menjadi cadangannya.
-- Tanpa WhatsApp, risiko terbesarnya adalah pengingat tidak terbaca. Persentase pengingat yang dibuka diukur saat pilot. Lapisan pengirimannya dibuat agar saluran lain bisa ditambahkan kemudian.
+- Tanpa WhatsApp, risiko terbesarnya adalah pengingat tidak terbaca. Persentase pengingat yang dibuka diukur saat pilot. Lapisan pengirimannya dibuat agar saluran lain bisa ditambahkan kemudian. Lihat [keputusan 0010](keputusan/0010-notifikasi-dan-pwa.md).
 
 ### 4.7 Laporan
 
@@ -293,7 +293,7 @@ Memakai versi terbaru membawa lima risiko, dan semuanya sudah diuji di Sprint 0.
 - **PostgreSQL 18.7** dipakai, karena itu versi yang dibuat Neon lewat Vercel. PostgreSQL 19 juga sudah terbukti cocok. Databasenya di Singapura, karena belum ada wilayah Jakarta. Lihat [keputusan 0003](keputusan/0003-vercel-dan-satu-database.md).
 - **React Three Fiber** cocok, tetapi hanya mendukung React di bawah 19.4. React tidak boleh dinaikkan lebih dulu.
 - **TypeScript 7** cocok dengan Next.js, tetapi tidak dengan generator klien API. Generatornya dipisah dan memakai TypeScript 6.
-- **Push notification** memakai `web-push-native` 0.6.0 sebagai pengganti `web-push` yang sudah lama tidak diperbarui.
+- **Push notification** ditulis sendiri dengan `ring`, tanpa pustaka tambahan. Lihat [keputusan 0010](keputusan/0010-notifikasi-dan-pwa.md).
 - **SQLx dengan jiff** cocok.
 
 ### Struktur kode
@@ -309,6 +309,7 @@ crates/domain       aturan uang, kontrak, status (tanpa database)
 crates/db           query dan migrasi
 crates/api          Axum, login, hak akses
 crates/worker       tagihan otomatis, pengingat, notifikasi
+crates/kabar        pengirim push dan email
 crates/ai           alat baca dan sambungan ke Claude (mulai Sprint 9)
 alat/klien-api      pembuat klien API untuk frontend
 docs                konsep, sprint, catatan keputusan
@@ -318,19 +319,19 @@ docs                konsep, sprint, catatan keputusan
 
 Uang disimpan sebagai bilangan bulat rupiah. Tanggal tagihan disimpan sebagai tanggal tanpa jam dan dihitung menurut zona waktu properti (WIB, WITA, atau WIT).
 
-| Kelompok   | Tabel                                                                                | Isi utama                                     |
-| ---------- | ------------------------------------------------------------------------------------ | --------------------------------------------- |
-| Akun       | `pengguna`, `sesi`, `undangan`, `tautan_sandi`, `percobaan`                          | Login, sesi aktif, undangan sekali pakai      |
-| Organisasi | `organisasi`, `keanggotaan`, `penugasan`                                             | Pelanggan SaaS, peran, properti tugas penjaga |
-| Properti   | `properti`, `tipe_kamar`, `kamar`                                                    | Lantai, ukuran, harga                         |
-| Barang     | `barang`, `harga_barang`                                                             | Umur, harga baru. Servis ada di `pengeluaran` |
-| Hunian     | `penghuni`, `kontrak`, `ketentuan_kontrak`, `pemeriksaan_barang`, `potongan_jaminan` | Data orang, kesepakatan, jaminan              |
-| Uang       | `tagihan`, `pembayaran`, `urutan_kuitansi`, `pengeluaran`                            | Pokok, denda, cicilan, uang tunai penjaga     |
-| Layanan    | `keluhan`, `keluhan_foto`, `keluhan_log`, `pengumuman`, `notifikasi`                 | Alur kerja dan pesan                          |
-| File       | `berkas`                                                                             | Bukti transfer, foto, nota                    |
-| AI         | `percakapan`, `pesan_ai`, `pemakaian_ai`                                             | Riwayat dan kuota                             |
-| SaaS       | `paket`, `langganan`, `tagihan_langganan`                                            | Tagihan kepada pelanggan                      |
-| Pengawasan | `log_audit`                                                                          | Siapa mengubah apa dan kapan                  |
+| Kelompok   | Tabel                                                                                                | Isi utama                                     |
+| ---------- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| Akun       | `pengguna`, `sesi`, `undangan`, `tautan_sandi`, `percobaan`                                          | Login, sesi aktif, undangan sekali pakai      |
+| Organisasi | `organisasi`, `keanggotaan`, `penugasan`                                                             | Pelanggan SaaS, peran, properti tugas penjaga |
+| Properti   | `properti`, `tipe_kamar`, `kamar`                                                                    | Lantai, ukuran, harga                         |
+| Barang     | `barang`, `harga_barang`                                                                             | Umur, harga baru. Servis ada di `pengeluaran` |
+| Hunian     | `penghuni`, `kontrak`, `ketentuan_kontrak`, `pemeriksaan_barang`, `potongan_jaminan`                 | Data orang, kesepakatan, jaminan              |
+| Uang       | `tagihan`, `pembayaran`, `urutan_kuitansi`, `pengeluaran`                                            | Pokok, denda, cicilan, uang tunai penjaga     |
+| Layanan    | `keluhan`, `keluhan_foto`, `keluhan_log`, `pengumuman`, `notifikasi`, `langganan_push`, `kunci_push` | Alur kerja dan pesan                          |
+| File       | `berkas`                                                                                             | Bukti transfer, foto, nota                    |
+| AI         | `percakapan`, `pesan_ai`, `pemakaian_ai`                                                             | Riwayat dan kuota                             |
+| SaaS       | `paket`, `langganan`, `tagihan_langganan`                                                            | Tagihan kepada pelanggan                      |
+| Pengawasan | `log_audit`                                                                                          | Siapa mengubah apa dan kapan                  |
 
 Aturan yang dijaga database:
 
@@ -343,17 +344,19 @@ Aturan yang dijaga database:
 
 REST dengan awalan `/api/v1`. Contohnya:
 
-| Rute                            | Fungsi                    | Peran                                       |
-| ------------------------------- | ------------------------- | ------------------------------------------- |
-| `POST /auth/masuk`              | Login                     | Semua                                       |
-| `GET /properti/{id}`            | Kamar, tipe, dan data 3D  | Semua; penghuni hanya kamarnya sendiri      |
-| `POST /kontrak`                 | Penghuni masuk            | Owner; penjaga sebagai usulan               |
-| `POST /kontrak/{id}/akhiri`     | Proses keluar             | Owner                                       |
-| `GET /tagihan`                  | Daftar tagihan            | Semua; nominal untuk penjaga bila diizinkan |
-| `POST /kontrak/{id}/pembayaran` | Bukti transfer atau tunai | Semua, sesuai matriks                       |
-| `POST /pembayaran/{id}/sahkan`  | Pengesahan                | Owner                                       |
-| `POST /keluhan`                 | Lapor masalah             | Semua                                       |
-| `POST /ai/tanya`                | Jawaban mengalir          | Semua, sesuai kuota                         |
+| Rute                            | Fungsi                                | Peran                                       |
+| ------------------------------- | ------------------------------------- | ------------------------------------------- |
+| `POST /auth/masuk`              | Login                                 | Semua                                       |
+| `GET /properti/{id}`            | Kamar, tipe, dan data 3D              | Semua; penghuni hanya kamarnya sendiri      |
+| `POST /kontrak`                 | Penghuni masuk                        | Owner; penjaga sebagai usulan               |
+| `POST /kontrak/{id}/akhiri`     | Proses keluar                         | Owner                                       |
+| `GET /tagihan`                  | Daftar tagihan                        | Semua; nominal untuk penjaga bila diizinkan |
+| `POST /kontrak/{id}/pembayaran` | Bukti transfer atau tunai             | Semua, sesuai matriks                       |
+| `POST /pembayaran/{id}/sahkan`  | Pengesahan                            | Owner                                       |
+| `POST /keluhan`                 | Lapor masalah                         | Semua                                       |
+| `GET /notifikasi`               | Kotak masuk sendiri                   | Semua                                       |
+| `POST /pengumuman`              | Kabar ke semua penghuni satu properti | Owner, penjaga                              |
+| `POST /ai/tanya`                | Jawaban mengalir                      | Semua, sesuai kuota                         |
 
 - Permintaan yang menyangkut uang memakai kunci idempotensi, sehingga menekan tombol dua kali tidak mencatat dua pembayaran.
 - Pesan kesalahan punya kode tetap dan teks bahasa Indonesia.

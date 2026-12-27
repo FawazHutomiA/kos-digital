@@ -202,6 +202,8 @@ Prototipe bisa dipensiunkan setelah sprint ini.
 - Pengingat terkirim sesuai jadwal dan tidak ganda bila jadwal terpanggil dua kali
 - Diuji di HP Android dan iPhone sungguhan
 
+**Status:** selesai di komputer 27 Desember 2026, belum dirilis. Uji di HP sungguhan dan penyiapan email masih menunggu. Keputusannya ada di [catatan 0010](keputusan/0010-notifikasi-dan-pwa.md).
+
 ## Sprint 8: Laporan dan impor data
 
 **Tujuan:** owner memahami kondisi kosnya dan pelanggan baru mudah pindah.
