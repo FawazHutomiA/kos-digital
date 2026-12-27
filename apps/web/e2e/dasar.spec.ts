@@ -56,3 +56,19 @@ test('alamat yang salah dijelaskan dalam bahasa Indonesia', async ({ page }) => 
   expect(jawaban?.status()).toBe(404);
   await expect(page.getByText('Halaman tidak ditemukan')).toBeVisible();
 });
+
+test('halaman hanya boleh memuat isi dari domainnya sendiri', async ({ page, request }) => {
+  const ditolak: string[] = [];
+  page.on('console', (m) => {
+    if (/Content Security Policy/i.test(m.text())) ditolak.push(m.text());
+  });
+  const jawaban = await page.goto('/');
+  const kepala = jawaban?.headers() ?? {};
+  expect(kepala['content-security-policy']).toContain("frame-ancestors 'none'");
+  expect(kepala['strict-transport-security']).toContain('max-age=');
+  expect(kepala['x-content-type-options']).toBe('nosniff');
+  expect((await request.get('/api/v1/hidup')).headers()['x-content-type-options']).toBe('nosniff');
+  await page.goto('/uji-3d');
+  await expect(page.locator('canvas').first()).toBeVisible();
+  expect(ditolak).toEqual([]);
+});
