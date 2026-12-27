@@ -321,4 +321,4 @@ Dibuka setelah masalah penting dari pilot selesai, dokumen hukum siap, dan harga
 - Uang sewa tidak pernah masuk ke rekening platform
 - Selisih antara catatan kita dan penyedia terdeteksi setiap hari
 
-**Yang perlu dipastikan lebih dulu:** biaya resmi dan persyaratan badan usaha langsung dari penyedia. Saya menemukan angka QRIS 0,7% dan virtual account Rp4.000 untuk Xendit, tetapi sumbernya berbeda pendapat tentang biaya tambahan QRIS.
+**Status:** selesai dibangun 27 Desember 2026, menunggu persetujuan rilis. Semua ujinya memakai Midtrans tiruan. Percobaan dengan Midtrans sungguhan menunggu akun Anda. Biaya, persyaratan, dan keputusannya ada di [catatan 0015](keputusan/0015-pembayaran-online.md).

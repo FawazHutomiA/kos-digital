@@ -9,6 +9,7 @@ Hal yang sudah diketahui tetapi sengaja belum dikerjakan. Daftar ini dibuka lagi
 - Uji di HP Android dan iPhone sungguhan: pasang ke layar utama, notifikasi push, kamera untuk bukti bayar, dan kelancaran 3D.
 - Buat akun Resend, lalu isi `RESEND_API_KEY` dan `EMAIL_DARI` di Vercel. Sebelum itu email mati.
 - Perjanjian data dan kebijakan privasi, diperiksa ahli hukum. Drafnya ada di folder [hukum](hukum/).
+- Coba pembayaran online: daftar di Midtrans, sambungkan server key dari Sandbox di Tagihan → Atur pembayaran online, lalu tekan "Coba bayar". Setelah itu ulangi dengan akun aslinya dan jumlah kecil.
 - Coba impor dengan file asli dari Excel atau Google Sheets.
 - Lihat halaman Laporan dan Impor di production setelah masuk sebagai owner.
 
@@ -18,7 +19,6 @@ Hal yang sudah diketahui tetapi sengaja belum dikerjakan. Daftar ini dibuka lagi
 
 - Verifikasi alamat email, juga saat diganti di halaman Akun. Sekarang salah ketik alamat bisa mengirim kabar ke orang lain.
 - Uji pemulihan dari cadangan production.
-- Pengembalian kelebihan bayar belum bisa dicatat, jadi belum mengurangi uang masuk di laporan.
 
 ## Sebelum rilis berbayar (Gerbang B)
 
@@ -36,4 +36,5 @@ Hal yang sudah diketahui tetapi sengaja belum dikerjakan. Daftar ini dibuka lagi
 
 ## Kapan saja
 
+- Biaya Midtrans belum tercatat, jadi laporan memuat jumlah sebelum dipotong. Sementara ini owner mencatatnya sebagai pengeluaran.
 - Folder `prototipe/` sudah boleh dipensiunkan, karena janjinya hanya disimpan sampai Sprint 6. Dihapus hanya jika Anda setuju.

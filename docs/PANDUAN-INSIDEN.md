@@ -53,6 +53,8 @@ Isi pemberitahuan paling sedikit: data yang terungkap, kapan dan bagaimana terja
 
 > Pada [tanggal dan jam], kami menemukan bahwa [data apa] milik [siapa] dapat dibuka oleh [siapa]. Penyebabnya [sebab], dan sudah kami tutup pada [jam]. Yang perlu Anda lakukan sekarang: [langkah]. Pertanyaan bisa dikirim ke [kontak].
 
+Bila `KUNCI_PEMBAYARAN` ikut terkena, menggantinya saja tidak cukup. Minta semua owner yang memakai pembayaran online mengganti server key di dasbor Midtrans, lalu menyambungkannya lagi. Setelah `KUNCI_PEMBAYARAN` diganti, server key lama tidak bisa dibaca, jadi pembayaran online berhenti sampai disambungkan lagi.
+
 ## 4. Setelah selesai
 
 Tulis catatan singkat paling lambat seminggu kemudian: apa yang terjadi, berapa lama, siapa yang terkena, dan perubahan yang mencegahnya terulang.

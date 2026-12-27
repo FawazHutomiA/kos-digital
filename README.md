@@ -60,14 +60,15 @@ Perintah itu menampilkan perubahannya, meminta konfirmasi, dan mencatat waktu un
 
 Setiap push ke `main` dirilis otomatis oleh Vercel. Variabel yang harus ada di proyek Vercel:
 
-| Variabel                | Asal                                                                                                                                  |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`          | Terisi otomatis dari Neon                                                                                                             |
-| `CRON_SECRET`           | Teks acak minimal 16 karakter, dibuat sekali                                                                                          |
-| `BLOB_READ_WRITE_TOKEN` | Vercel → Storage → Blob, untuk bukti transfer, foto, nota, dan cadangan. Pilih "Add a read-write token env var" saat menyambungkannya |
-| `RESEND_API_KEY`        | Resend → API Keys, dengan izin kirim saja. Boleh kosong, lalu email mati                                                              |
-| `EMAIL_DARI`            | Pengirim email, misalnya `Tom Kos <kabar@domain-anda.id>`. Domainnya harus sudah diverifikasi di Resend                               |
-| `ALAMAT_WEB`            | Alamat aplikasi untuk tautan di email. Bawaannya `https://tom-kos.vercel.app`                                                         |
+| Variabel                | Asal                                                                                                                                                |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`          | Terisi otomatis dari Neon                                                                                                                           |
+| `CRON_SECRET`           | Teks acak minimal 16 karakter, dibuat sekali                                                                                                        |
+| `BLOB_READ_WRITE_TOKEN` | Vercel → Storage → Blob, untuk bukti transfer, foto, nota, dan cadangan. Pilih "Add a read-write token env var" saat menyambungkannya               |
+| `RESEND_API_KEY`        | Resend → API Keys, dengan izin kirim saja. Boleh kosong, lalu email mati                                                                            |
+| `EMAIL_DARI`            | Pengirim email, misalnya `Tom Kos <kabar@domain-anda.id>`. Domainnya harus sudah diverifikasi di Resend                                             |
+| `KUNCI_PEMBAYARAN`      | Hasil `openssl rand -hex 32`, dibuat sekali dan jangan diganti. Mengunci server key Midtrans milik owner. Boleh kosong, lalu pembayaran online mati |
+| `ALAMAT_WEB`            | Alamat aplikasi untuk tautan di email dan untuk kembali dari Midtrans. Bawaannya `https://tom-kos.vercel.app`                                       |
 
 ## Memulihkan cadangan
 
@@ -152,6 +153,7 @@ pnpm beban
 | `crates/db`      | Query dan migrasi                                    |
 | `crates/api`     | API dan spesifikasi OpenAPI                          |
 | `crates/ai`      | Sambungan ke Gemini                                  |
+| `crates/bayar`   | Sambungan ke Midtrans                                |
 | `crates/kabar`   | Pengirim push dan email                              |
 | `crates/worker`  | Pekerjaan di belakang layar dan cadangan             |
 | `crates/berkas`  | Penyimpanan bukti transfer, foto, nota, dan cadangan |

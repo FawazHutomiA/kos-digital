@@ -31,13 +31,14 @@ Mengelola sewa, mengirim pengingat dan kabar, menjaga keamanan akun, serta menag
 
 ## Layanan yang kami pakai
 
-| Layanan                | Untuk apa                                         | Catatan                                                        |
-| ---------------------- | ------------------------------------------------- | -------------------------------------------------------------- |
-| Vercel                 | Menjalankan aplikasi, menyimpan foto dan cadangan | Aplikasi berjalan di Singapura. [Pastikan lokasi berkas.]      |
-| Neon                   | Database                                          | [Pastikan lokasi.]                                             |
-| Google Gemini          | Menjawab pertanyaan di Asisten                    | Hanya bila pemilik kos menyalakannya. Nama penghuni disamarkan |
-| Resend                 | Email                                             | Belum dipakai                                                  |
-| Google, Apple, Mozilla | Mengantar pemberitahuan ke perangkat              | Hanya bila pemberitahuan dinyalakan                            |
+| Layanan                | Untuk apa                                         | Catatan                                                                                                                                                        |
+| ---------------------- | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Vercel                 | Menjalankan aplikasi, menyimpan foto dan cadangan | Aplikasi berjalan di Singapura. [Pastikan lokasi berkas.]                                                                                                      |
+| Neon                   | Database                                          | [Pastikan lokasi.]                                                                                                                                             |
+| Google Gemini          | Menjawab pertanyaan di Asisten                    | Hanya bila pemilik kos menyalakannya. Nama penghuni disamarkan                                                                                                 |
+| Midtrans               | Pembayaran online                                 | Hanya bila pemilik kos menyalakannya. Kami mengirim jumlah dan nomor kamar, tanpa nama. Data yang diisi penghuni di halaman Midtrans diatur kebijakan Midtrans |
+| Resend                 | Email                                             | Belum dipakai                                                                                                                                                  |
+| Google, Apple, Mozilla | Mengantar pemberitahuan ke perangkat              | Hanya bila pemberitahuan dinyalakan                                                                                                                            |
 
 [Konsultan: transfer data ke luar negeri dan persetujuannya. Selama masa uji Gemini memakai versi gratis, yang isinya bisa dipakai dan dibaca Google. Versi berbayar wajib dipakai sebelum ada penghuni asli.]
 
