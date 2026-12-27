@@ -1,12 +1,14 @@
 'use client';
 
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { kodeGalat } from '@/lib/klien';
+import { siapkanPekerja } from '@/lib/push';
 import { KUNCI_SAYA } from '@/lib/saya';
 
 export function Penyedia({ children }: { children: React.ReactNode }) {
   const [klien] = useState(buatKlien);
+  useEffect(siapkanPekerja, []);
   return <QueryClientProvider client={klien}>{children}</QueryClientProvider>;
 }
 

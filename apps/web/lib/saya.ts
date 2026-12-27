@@ -21,7 +21,7 @@ export const useSaya = () =>
 
 /** Data akun sebelumnya di perangkat yang sama tidak boleh tertinggal. */
 const lupakanData = (klien: QueryClient) =>
-  klien.removeQueries({ predicate: ({ queryKey: [jenis] }) => jenis === 'kos' || jenis === 'sesi' });
+  klien.removeQueries({ predicate: ({ queryKey: [jenis] }) => ['kos', 'sesi', 'kabar'].includes(String(jenis)) });
 
 /** Dipanggil setelah API membuka sesi baru. */
 export function sudahMasuk(klien: QueryClient) {

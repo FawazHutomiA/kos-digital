@@ -1,17 +1,19 @@
 'use client';
 
 import { useMutation } from '@tanstack/react-query';
-import { Kolom, KolomTeks } from '@/komponen/kolom';
+import { Kolom, KolomTeks, Pilihan } from '@/komponen/kolom';
 import { PesanGalat } from '@/komponen/pesan';
 import { PilihZona } from '@/komponen/pilih-zona';
 import { Tombol } from '@/komponen/tombol';
 import {
   type AturanTagihan,
   aturHargaBarang,
+  aturPengingat,
   aturProperti,
   aturTagihan,
   type HargaBarang,
   type Jenis,
+  type Pengingat,
   type ZonaWaktu,
 } from '@/lib/api';
 import { bacaBulat, bacaRupiah, isianHarga, NAMA_BARANG, SEMUA_BARANG } from '@/lib/bangunan';
@@ -27,6 +29,7 @@ export default function PengaturanHalaman() {
     <div className="grid gap-10">
       <DataProperti />
       {p.aturan_tagihan && <Tagihan aturan={p.aturan_tagihan} />}
+      {p.pengingat && <JadwalPengingat pengingat={p.pengingat} />}
       {p.harga_barang && <HargaBaru harga={p.harga_barang} />}
     </div>
   );
@@ -151,6 +154,91 @@ function Tagihan({ aturan: a }: { aturan: AturanTagihan }) {
       <div className="flex flex-wrap items-center gap-4">
         <Tombol type="submit" ragam="utama" sibuk={kirim.isPending}>
           Simpan aturan tagihan
+        </Tombol>
+        <p role="status" className="font-semibold text-lunas">
+          {kirim.isSuccess && 'Tersimpan'}
+        </p>
+      </div>
+    </form>
+  );
+}
+
+const HARI: [number, string][] = [
+  [-14, '14 hari sebelum'],
+  [-7, '7 hari sebelum'],
+  [-3, '3 hari sebelum'],
+  [-1, '1 hari sebelum'],
+  [0, 'Hari jatuh tempo'],
+  [1, '1 hari sesudah'],
+  [3, '3 hari sesudah'],
+  [7, '7 hari sesudah'],
+  [14, '14 hari sesudah'],
+];
+
+const JAM = Array.from({ length: 15 }, (_, i) => i + 6);
+
+function JadwalPengingat({ pengingat }: { pengingat: Pengingat }) {
+  const { id: organisasi } = useKos();
+  const p = usePropertiIni();
+  const segarkan = useSegarkan(organisasi);
+  const kirim = useMutation({
+    mutationFn: (f: HTMLFormElement) => {
+      const body = { hari: new FormData(f).getAll('hari').map(Number), jam: Number(isian(f, 'jam').jam) };
+      return aturPengingat({ ...api, path: { organisasi, properti: p.id }, body });
+    },
+    onSuccess: segarkan,
+  });
+  const galat = galatUmum(kirim.error) ?? galatKolom(kirim.error, 'hari');
+  return (
+    <form
+      noValidate
+      aria-label="Pengingat tagihan"
+      className="max-w-lg"
+      onChange={kirim.isSuccess ? kirim.reset : undefined}
+      onSubmit={(e) => {
+        e.preventDefault();
+        kirim.mutate(e.currentTarget);
+      }}
+    >
+      <h3 className="mb-1 font-bold text-lg">Pengingat tagihan</h3>
+      <p className="mb-3 text-redam">
+        Dikirim ke penghuni yang tagihannya belum lunas dan sudah punya akun. Tidak dikirim selama bukti pembayarannya
+        menunggu pengesahan Anda.
+      </p>
+      {galat && <PesanGalat>{galat}</PesanGalat>}
+      <fieldset className="mb-4">
+        <legend className="font-semibold">Hari pengingat</legend>
+        <div className="grid gap-x-4 sm:grid-cols-2">
+          {HARI.map(([hari, teks]) => (
+            <label key={hari} className="flex min-h-11 items-center gap-3">
+              <input
+                type="checkbox"
+                name="hari"
+                value={hari}
+                defaultChecked={pengingat.hari.includes(hari)}
+                className="size-5"
+              />
+              {teks}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <Pilihan
+        label="Jam pengingat"
+        name="jam"
+        defaultValue={pengingat.jam}
+        bantuan="Waktu di lokasi kos. Bisa terlambat sampai 30 menit."
+        galat={galatKolom(kirim.error, 'jam')}
+      >
+        {JAM.map((j) => (
+          <option key={j} value={j}>
+            {String(j).padStart(2, '0')}.00
+          </option>
+        ))}
+      </Pilihan>
+      <div className="flex flex-wrap items-center gap-4">
+        <Tombol type="submit" ragam="utama" sibuk={kirim.isPending}>
+          Simpan pengingat
         </Tombol>
         <p role="status" className="font-semibold text-lunas">
           {kirim.isSuccess && 'Tersimpan'}

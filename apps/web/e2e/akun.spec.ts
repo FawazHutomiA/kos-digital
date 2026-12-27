@@ -66,7 +66,7 @@ test('keluar menutup halaman, dan masuk membukanya lagi', async ({ page }) => {
   const email = await daftar(page);
   const alamatKos = page.url();
   await page.getByRole('link', { name: 'Bu Rini' }).click();
-  await expect(page.getByText('Perangkat ini')).toBeVisible();
+  await expect(page.getByText('Perangkat ini', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Keluar' }).click();
   await expect(page.getByRole('heading', { name: 'Masuk' })).toBeVisible();
 

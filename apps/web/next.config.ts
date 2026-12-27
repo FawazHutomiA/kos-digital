@@ -6,6 +6,8 @@ const config: NextConfig = {
   reactCompiler: true,
   poweredByHeader: false,
   agentRules: false,
+  // Tombolnya menutupi navigasi bawah di layar HP. Galat tetap muncul.
+  devIndicators: false,
   experimental: {
     agentUpgrade: false,
     // Halaman kos menunggu data akun di browser, sehingga pemeriksaan ini selalu gagal di sana

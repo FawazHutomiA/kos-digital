@@ -12,6 +12,7 @@ if (!['127.0.0.1', 'localhost'].includes(server)) {
 
 export default defineConfig({
   testDir: './e2e',
+  globalSetup: './e2e/push-tiruan.ts',
   forbidOnly: Boolean(process.env.CI),
   workers: 2,
   // Mesin CI jauh lebih lambat dan menggambar 3D tanpa kartu grafis. Kelancaran 3D diukur di /uji-3d, bukan di sini.
@@ -36,7 +37,7 @@ export default defineConfig({
     url: 'http://localhost:3100/api/v1/status',
     // Server yang sudah menyala bisa saja tersambung ke production.
     // Bukti transfer dan cadangan disimpan di komputer yang sama selama uji.
-    env: { BERKAS_FOLDER: join(tmpdir(), 'tom-kos-uji') },
+    env: { BERKAS_FOLDER: join(tmpdir(), 'tom-kos-uji'), PUSH_UJI: 'http://127.0.0.1:3199' },
     reuseExistingServer: false,
     timeout: 600_000,
     gracefulShutdown: { signal: 'SIGTERM', timeout: 10_000 },

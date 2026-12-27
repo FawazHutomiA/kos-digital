@@ -9,6 +9,7 @@ import { akhiriSesi, daftarSesi, keluar } from '@/lib/api';
 import { waktuWib } from '@/lib/format';
 import { api, pesanGalat } from '@/lib/klien';
 import { sudahKeluar } from '@/lib/saya';
+import { Pemberitahuan } from './pemberitahuan';
 
 export function Akun() {
   const klien = useQueryClient();
@@ -30,6 +31,8 @@ export function Akun() {
             </Tombol>
           </div>
           {kirim.error && <PesanGalat>{pesanGalat(kirim.error)}</PesanGalat>}
+          <h2 className="mt-8 mb-3 font-bold text-lg">Pemberitahuan</h2>
+          <Pemberitahuan saya={saya} />
           <h2 className="mt-8 mb-3 font-bold text-lg">Perangkat yang sedang masuk</h2>
           <DaftarSesi />
         </>

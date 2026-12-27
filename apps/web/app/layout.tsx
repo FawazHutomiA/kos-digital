@@ -4,8 +4,14 @@ import './globals.css';
 import { MenuAkun } from './menu-akun';
 import { Penyedia } from './penyedia';
 
-export const metadata: Metadata = { title: { default: 'Tom Kos', template: '%s · Tom Kos' } };
-export const viewport: Viewport = { themeColor: '#ffffff' };
+export const metadata: Metadata = {
+  title: { default: 'Tom Kos', template: '%s · Tom Kos' },
+  applicationName: 'Tom Kos',
+  appleWebApp: { title: 'Tom Kos' },
+  // Nomor kamar dan tanggal bukan nomor telepon.
+  formatDetection: { telephone: false },
+};
+export const viewport: Viewport = { themeColor: '#ffffff', viewportFit: 'cover' };
 
 export default function Kerangka({ children }: LayoutProps<'/'>) {
   return (

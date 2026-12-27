@@ -8,7 +8,11 @@ import { type KondisiLayanan, type NamaLayanan, type Status, status } from '@/li
 import { waktuWib } from '@/lib/format';
 import { klienBrowser, pesanGalat } from '@/lib/klien';
 
-const NAMA: Record<NamaLayanan, string> = { jadwal_harian: 'Jadwal harian', cadangan_harian: 'Cadangan harian' };
+const NAMA: Record<NamaLayanan, string> = {
+  jadwal_harian: 'Jadwal harian',
+  cadangan_harian: 'Cadangan harian',
+  pengingat: 'Pengingat dan kabar',
+};
 
 const KONDISI: Record<KondisiLayanan, { teks: string; ragam: RagamLencana }> = {
   berjalan: { teks: 'Berjalan', ragam: 'lunas' },

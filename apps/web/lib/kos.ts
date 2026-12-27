@@ -9,9 +9,11 @@ import {
   daftarKontrak,
   daftarPembayaran,
   daftarPengeluaran,
+  daftarPengumuman,
   daftarProperti,
   daftarSaranGanti,
   daftarTagihan,
+  kotakMasuk,
 } from './api';
 import { api } from './klien';
 
@@ -89,6 +91,25 @@ export const usePengeluaran = (organisasi: string, bulan?: string) =>
     queryKey: ['kos', organisasi, 'pengeluaran', bulan ?? 'ini'],
     queryFn: async ({ signal }) =>
       (await daftarPengeluaran({ ...api, signal, path: { organisasi }, query: { bulan } })).data,
+  });
+
+/** Diperiksa lagi setiap menit, dan setiap kali aplikasi dibuka kembali. */
+export const useKotakMasuk = (organisasi: string) =>
+  useQuery({
+    queryKey: ['kos', organisasi, 'notifikasi'],
+    queryFn: async ({ signal }) => (await kotakMasuk({ ...api, signal, path: { organisasi } })).data,
+    refetchInterval: 60_000,
+  });
+
+export function useSegarkanKotak(organisasi: string) {
+  const klien = useQueryClient();
+  return () => klien.invalidateQueries({ queryKey: ['kos', organisasi, 'notifikasi'] });
+}
+
+export const useDaftarPengumuman = (organisasi: string) =>
+  useQuery({
+    queryKey: ['kos', organisasi, 'pengumuman'],
+    queryFn: async ({ signal }) => (await daftarPengumuman({ ...api, signal, path: { organisasi } })).data,
   });
 
 /** Setelah perubahan apa pun, semua data kos ini dimuat ulang, termasuk riwayatnya. */
