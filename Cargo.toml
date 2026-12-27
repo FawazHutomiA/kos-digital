@@ -9,6 +9,7 @@ rust-version = "1.101"
 publish = false
 
 [workspace.dependencies]
+kos-ai = { path = "crates/ai" }
 kos-berkas = { path = "crates/berkas" }
 kos-domain = { path = "crates/domain" }
 kos-db = { path = "crates/db" }
@@ -22,6 +23,7 @@ argon2 = "0.6.0"
 axum = "0.8.9"
 base64 = "0.23.1"
 calamine = { version = "0.41.0", default-features = false }
+futures-util = { version = "0.3", default-features = false }
 getrandom = "0.4.4"
 jiff = { version = "1.1.1", features = ["serde"] }
 jiff-sqlx = { version = "1.0.0", features = ["postgres"] }
@@ -35,7 +37,7 @@ sha2 = "0.11.3"
 sqlx = { version = "0.9.1", default-features = false, features = ["macros", "migrate", "postgres", "runtime-tokio", "tls-rustls-ring-webpki", "uuid"] }
 subtle = "2.6"
 thiserror = "2.0.24"
-tokio = { version = "1.55.0", features = ["fs", "macros", "process", "rt-multi-thread", "signal", "time"] }
+tokio = { version = "1.55.0", features = ["fs", "macros", "process", "rt-multi-thread", "signal", "sync", "time"] }
 tower = "0.5.3"
 tower-http = { version = "0.7.1", features = ["request-id", "set-header", "timeout", "trace"] }
 tracing = "0.1.45"

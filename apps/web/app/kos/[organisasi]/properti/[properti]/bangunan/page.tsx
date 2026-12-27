@@ -8,7 +8,8 @@ import { KePilihan } from '@/komponen/ke-pilihan';
 import { Lencana } from '@/komponen/lencana';
 import { Kosong } from '@/komponen/pesan';
 import { TampilanBangunan } from '@/komponen/tampilan-bangunan';
-import { alamatPilihan, bacaPilihan, type Pilihan, susunDenah } from '@/lib/denah';
+import { kelasTombol } from '@/komponen/tombol';
+import { alamatPilihan, bacaPilihan, bacaSorot, type Pilihan, susunDenah } from '@/lib/denah';
 import { type Mode, type NamaWarna, SEMUA_WARNA, WARNA } from '@/lib/hunian';
 import { useHitungBuka } from '@/lib/kos';
 import { isiSusunan, type Susunan, tata } from '@/lib/tata';
@@ -32,7 +33,9 @@ function Bangunan() {
   useHitungBuka(organisasi, 'bangunan_3d');
   const cari = useSearchParams();
   const [mode, setMode] = useState<Mode>(peran === 'penjaga' ? 'keluhan' : 'pembayaran');
-  const denah = useMemo(() => susunDenah(p, mode), [p, mode]);
+  const sorot = bacaSorot(cari, p.kamar);
+  const kunciSorot = sorot.join(',');
+  const denah = useMemo(() => susunDenah(p, mode, kunciSorot ? kunciSorot.split(',') : []), [p, mode, kunciSorot]);
   const pilihan = bacaPilihan(cari, denah);
   const [coba, setCoba] = useState<{ kamar: string; susunan: Susunan } | null>(null);
   const judul = useRef<HTMLHeadingElement>(null);
@@ -58,8 +61,9 @@ function Bangunan() {
   const pilih = (dari: 'daftar' | 'gambar') => (baru: Pilihan) => {
     if (alamatPilihan(baru) === alamatPilihan(pilihan)) return;
     if (baru.kamar !== pilihan.kamar || baru.lantai !== pilihan.lantai) fokus.current = dari;
-    const alamat = alamatPilihan(baru);
-    window.history.pushState(null, '', alamat === '?' ? window.location.pathname : alamat);
+    const isi = new URLSearchParams(alamatPilihan(baru));
+    if (kunciSorot) isi.set('sorot', kunciSorot);
+    window.history.pushState(null, '', isi.size > 0 ? `?${isi}` : window.location.pathname);
   };
 
   if (semua.length === 0) {
@@ -78,6 +82,20 @@ function Bangunan() {
     // Di ponsel gambarnya menempel di atas, supaya tetap terlihat saat mencoba susunan di bawahnya.
     <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-6">
       <div className="max-lg:contents lg:sticky lg:top-4 lg:min-w-0">
+        {sorot.length > 0 && (
+          <div role="status" className="mb-3 flex flex-wrap items-center gap-3 rounded-lg bg-aksen-muda px-4 py-2">
+            <p className="min-w-0 flex-1 basis-60 break-words">
+              Yang berwarna hanya kamar dari asisten:{' '}
+              {semua
+                .filter((k) => sorot.includes(k.id))
+                .map((k) => k.nomor)
+                .join(', ')}
+            </p>
+            <Link href={`/kos/${organisasi}/properti/${p.id}/bangunan`} className={kelasTombol()}>
+              Warnai semua kamar
+            </Link>
+          </div>
+        )}
         <nav aria-label="Lantai" className="mb-3 overflow-x-auto">
           <ul className="flex w-max gap-2 font-semibold">
             {[undefined, ...denah.lantai.map((l) => l.nomor)].map((l) => (

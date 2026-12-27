@@ -37,6 +37,7 @@ const MENU: { teks: string; path: string; peran: Peran[]; ikon?: NamaIkon }[] = 
 
 /** Halaman di luar menu. Aturan pertama yang cocok yang berlaku. */
 const HALAMAN: [RegExp, Peran[]][] = [
+  [/^\/asisten$/, ['owner', 'penjaga', 'penghuni']],
   [/^\/kotak-masuk$/, ['owner', 'penjaga', 'penghuni']],
   [/^\/properti\/baru$/, ['owner']],
   [/^\/properti\/[^/]+\/(tipe|pengaturan|impor)$/, ['owner']],
@@ -69,6 +70,9 @@ const MENU_BAWAH = {
     'text-redam hover:text-tinta max-sm:flex max-sm:min-h-14 max-sm:flex-col max-sm:items-center max-sm:justify-center max-sm:gap-1 max-sm:text-[12px] sm:block sm:border-transparent sm:border-b-3 sm:py-3 sm:aria-[current=page]:border-aksen aria-[current=page]:text-aksen',
 };
 
+const TOMBOL_KEPALA =
+  'inline-flex min-h-11 min-w-11 flex-none items-center justify-center gap-2 rounded-lg border border-garis bg-kertas px-3 font-semibold hover:border-redam aria-[current=page]:border-aksen';
+
 export function KerangkaKos({ children }: { children: React.ReactNode }) {
   const { organisasi } = useParams<{ organisasi: string }>();
   const path = usePathname();
@@ -88,9 +92,10 @@ export function KerangkaKos({ children }: { children: React.ReactNode }) {
           );
         }
         const menu = MENU.filter((m) => m.peran.includes(kos.peran));
-        // Halaman di bawah satu menu tetap menandai menunya. Kotak masuk punya tombolnya sendiri.
-        const bagian =
-          tujuan === '/kotak-masuk' ? null : (menu.find((m) => m.path && tujuan.startsWith(m.path))?.path ?? '');
+        // Halaman di bawah satu menu tetap menandai menunya. Asisten dan kotak masuk punya tombolnya sendiri.
+        const bagian = ['/asisten', '/kotak-masuk'].includes(tujuan)
+          ? null
+          : (menu.find((m) => m.path && tujuan.startsWith(m.path))?.path ?? '');
         const kelas = kos.peran === 'penghuni' ? MENU_BAWAH : MENU_ATAS;
         return (
           <Kos value={kos}>
@@ -99,7 +104,17 @@ export function KerangkaKos({ children }: { children: React.ReactNode }) {
                 <p className="text-redam">{NAMA_PERAN[kos.peran]}</p>
                 <h1 className="break-words font-bold text-2xl">{kos.nama}</h1>
               </div>
-              <TautanKotakMasuk organisasi={kos.id} tujuan={tujuan} />
+              <div className="flex flex-none gap-2">
+                <Link
+                  href={`/kos/${kos.id}/asisten`}
+                  aria-current={tujuan === '/asisten' ? 'page' : undefined}
+                  className={TOMBOL_KEPALA}
+                >
+                  <Ikon nama="tanya" />
+                  <span className="max-sm:sr-only">Asisten</span>
+                </Link>
+                <TautanKotakMasuk organisasi={kos.id} tujuan={tujuan} />
+              </div>
             </div>
             <nav aria-label="Kos" className={kelas.bingkai}>
               <ul className={kelas.daftar}>
@@ -146,7 +161,7 @@ function TautanKotakMasuk({ organisasi, tujuan }: { organisasi: string; tujuan: 
       href={`/kos/${organisasi}/kotak-masuk`}
       aria-label={baru > 0 ? `Kotak masuk, ${baru} kabar baru` : 'Kotak masuk'}
       aria-current={tujuan === '/kotak-masuk' ? 'page' : undefined}
-      className="inline-flex min-h-11 flex-none items-center gap-2 rounded-lg border border-garis bg-kertas px-3 font-semibold hover:border-redam aria-[current=page]:border-aksen"
+      className={TOMBOL_KEPALA}
     >
       <Ikon nama="lonceng" />
       <span className="max-sm:hidden">Kotak masuk</span>

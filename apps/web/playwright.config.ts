@@ -10,6 +10,9 @@ if (!['127.0.0.1', 'localhost'].includes(server)) {
   );
 }
 
+/** Kunci palsu ke server tiruan, supaya uji tidak pernah memakai AI yang berbayar. */
+const GEMINI_TIRUAN = { GEMINI_API_KEY: 'uji', GEMINI_MODEL: '', GEMINI_UJI: 'http://127.0.0.1:3199/gemini' };
+
 export default defineConfig({
   testDir: './e2e',
   globalSetup: './e2e/push-tiruan.ts',
@@ -37,7 +40,7 @@ export default defineConfig({
     url: 'http://localhost:3100/api/v1/status',
     // Server yang sudah menyala bisa saja tersambung ke production.
     // Bukti transfer dan cadangan disimpan di komputer yang sama selama uji.
-    env: { BERKAS_FOLDER: join(tmpdir(), 'tom-kos-uji'), PUSH_UJI: 'http://127.0.0.1:3199' },
+    env: { BERKAS_FOLDER: join(tmpdir(), 'tom-kos-uji'), PUSH_UJI: 'http://127.0.0.1:3199', ...GEMINI_TIRUAN },
     reuseExistingServer: false,
     timeout: 600_000,
     gracefulShutdown: { signal: 'SIGTERM', timeout: 10_000 },

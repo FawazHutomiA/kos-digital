@@ -108,12 +108,15 @@ impl FromRequestParts<Aplikasi> for Masuk {
 ///
 /// Bukan anggota dan organisasi yang tidak ada mendapat jawaban yang sama,
 /// supaya keberadaan pelanggan lain tidak bocor.
+#[derive(Clone)]
 pub struct Anggota {
     pub id: Uuid,
     pub organisasi: Uuid,
     pub peran: Peran,
     /// Boleh melihat harga sewa dan nominal tagihan.
     pub lihat_nominal: bool,
+    /// Semua transaksinya ditolak PostgreSQL bila mencoba mengubah data.
+    pub hanya_baca: bool,
     pub pengguna: Pengguna,
 }
 
@@ -137,6 +140,7 @@ impl FromRequestParts<Aplikasi> for Anggota {
             organisasi,
             peran: k.peran.0,
             lihat_nominal: k.peran.0 == Peran::Owner || k.lihat_nominal,
+            hanya_baca: false,
             pengguna,
         })
     }
@@ -152,7 +156,11 @@ impl Anggota {
     }
 
     pub async fn ruang(&self, app: &Aplikasi) -> Result<Ruang, Galat> {
-        Ok(Ruang::mulai(&app.pool, self.organisasi, self.pengguna.id).await?)
+        let mut ruang = Ruang::mulai(&app.pool, self.organisasi, self.pengguna.id).await?;
+        if self.hanya_baca {
+            ruang.kunci_baca().await?;
+        }
+        Ok(ruang)
     }
 
     /// Owner melihat semuanya. Peran lain hanya yang ditugaskan kepadanya.

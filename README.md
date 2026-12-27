@@ -129,6 +129,7 @@ Uji yang membutuhkan database, termasuk uji browser, hanya berjalan di CI pada d
 | `crates/domain`  | Aturan bisnis tanpa database                         |
 | `crates/db`      | Query dan migrasi                                    |
 | `crates/api`     | API dan spesifikasi OpenAPI                          |
+| `crates/ai`      | Sambungan ke Gemini                                  |
 | `crates/kabar`   | Pengirim push dan email                              |
 | `crates/worker`  | Pekerjaan di belakang layar dan cadangan             |
 | `crates/berkas`  | Penyimpanan bukti transfer, foto, nota, dan cadangan |

@@ -17,6 +17,7 @@ import {
   daftarTagihan,
   type Fitur,
   hitungPemakaian,
+  keadaanAi,
   kotakMasuk,
 } from './api';
 import { api } from './klien';
@@ -125,6 +126,14 @@ export function useSegarkanKotak(organisasi: string) {
   const klien = useQueryClient();
   return () => klien.invalidateQueries({ queryKey: ['kos', organisasi, 'notifikasi'] });
 }
+
+export const kunciAi = (organisasi: string) => ['kos', organisasi, 'ai'];
+
+export const useKeadaanAi = (organisasi: string) =>
+  useQuery({
+    queryKey: kunciAi(organisasi),
+    queryFn: async ({ signal }) => (await keadaanAi({ ...api, signal, path: { organisasi } })).data,
+  });
 
 export const useDaftarPengumuman = (organisasi: string) =>
   useQuery({

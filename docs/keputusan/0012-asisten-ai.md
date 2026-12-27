@@ -1,0 +1,56 @@
+# 0012: Asisten AI
+
+Tanggal: 27 Desember 2026 · Status: berlaku, model belum dipilih
+
+## Tidak bisa mengubah dan tidak melihat lebih
+
+- Setiap alat memanggil fungsi yang sama dengan layarnya, sebagai pengguna yang bertanya. Aturan peran dan pemisahan pelanggan tidak ditulis ulang untuk AI.
+- Transaksinya dikunci dengan `SET TRANSACTION READ ONLY`, jadi PostgreSQL sendiri yang menolak perubahan. Dibuktikan di `crates/api/tests/asisten.rs`.
+- Alat yang tidak tersedia untuk peran itu ditolak walaupun model tetap memanggilnya.
+- Total dan selisih dihitung kode. Nominal di jawaban yang tidak ada di data ditandai di layar.
+
+## Data yang dikirim
+
+- Pertanyaan, percakapan yang sedang terbuka, dan data yang dibuka alat.
+- Nama diganti sebutan seperti "penghuni kamar 102". Nomor HP dan email di teks bebas dihapus. Kartu di layar tetap memuat nama asli, karena tidak melewati AI.
+- **Batasnya:** nama yang tidak boleh dilihat penanya tidak bisa dikenali. Contohnya penghuni yang menulis nama tetangganya di laporannya sendiri. Menggantinya dengan nomor kamar justru membocorkan kamar orang itu. Batas ini disebut di teks persetujuan.
+- Isi percakapan tidak disimpan di server. `pemakaian_ai` hanya berisi jumlah token, biaya, model, dan peran.
+
+## Persetujuan
+
+AI mati sampai owner menyetujui teks di halaman Asisten. Bila data atau penerimanya berubah, naikkan `KETENTUAN` di `crates/api/src/ai/mod.rs`, dan owner harus menyetujuinya lagi. Pertanyaan cepat dijawab kode, jadi tetap ada walaupun AI mati.
+
+## Gemini
+
+- Memakai Interactions API lewat HTTP, karena belum ada pustaka Rust resmi. Semuanya ada di `crates/ai`.
+- `store: false`, jadi Google tidak diminta menyimpan percakapannya. Langkahnya dikirim ulang utuh di setiap putaran.
+- **Kuncinya harus dari proyek Google berbayar.** Pada layanan gratis, Google boleh memakai isinya untuk memperbaiki produk dan meminta orang membacanya.
+- Ketentuan Google menyebut pemakaian bisnis dan pengguna 18 tahun ke atas. Penghuni di bawah 18 tahun perlu dibahas dengan ahli hukum sebelum rilis berbayar.
+- Bentuk pesannya ditulis dari dokumentasi dan diuji dengan server tiruan. Belum pernah dicoba ke Gemini yang asli.
+
+## Kuota sementara
+
+100 pertanyaan per kos per bulan, 30 per orang per 24 jam, dan 6 per orang per menit. Yang gagal tanpa biaya tidak dihitung. Yang ditinggalkan di tengah jawaban tetap dihitung, karena biayanya sudah keluar. Kuota per paket menyusul di Sprint 10.
+
+## Perkiraan biaya
+
+Satu pertanyaan biasanya dua putaran. Permintaan contoh terukur 4.000 sampai 9.000 huruf per putaran, atau sekitar 5.500 token masuk per pertanyaan. Token keluar diperkirakan 1.000 termasuk berpikir. Kurs Rp18.440.
+
+| Model                               | Per pertanyaan | Per 100 pertanyaan |
+| ----------------------------------- | -------------- | ------------------ |
+| Gemini 3.8 Flash sampai 31 Des 2026 | ± Rp145        | ± Rp14.500         |
+| Gemini 3.8 Flash mulai 1 Jan 2027   | ± Rp291        | ± Rp29.100         |
+| Gemini 3.5 Flash-Lite               | ± Rp77         | ± Rp7.700          |
+| Gemini 4 Neon                       | ± Rp581        | ± Rp58.100         |
+
+## Penilaian model
+
+`crates/api/tests/soal/asisten.json` berisi 67 pertanyaan dari tiga peran, termasuk percobaan mengelabui AI. Kuncinya diambil dari data lewat alat yang sama, dan CI memeriksa bahwa setiap kunci memang ada.
+
+Menilai Gemini yang asli **memakai uang**, jadi tidak pernah berjalan otomatis:
+
+```bash
+pnpm asisten:nilai --model gemini-3.8-flash --batas 1
+```
+
+Perintah ini hanya mau memakai database sementara di komputer yang sama dan berhenti setelah biayanya mencapai batas dalam dolar. Paling banyak tiga pertanyaan yang sudah berjalan bisa melewatinya.

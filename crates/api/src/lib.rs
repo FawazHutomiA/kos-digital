@@ -1,5 +1,6 @@
 //! API HTTP. Semua rute berada di bawah `/api/v1`.
 
+mod ai;
 mod akun;
 mod berkas;
 mod galat;
@@ -24,9 +25,14 @@ use std::{sync::Arc, time::Duration};
 use axum::{
     Router,
     extract::DefaultBodyLimit,
-    http::{HeaderName, HeaderValue, Request, StatusCode, header::CACHE_CONTROL},
+    http::{
+        HeaderName, HeaderValue, Request, StatusCode,
+        header::{CACHE_CONTROL, CONTENT_TYPE},
+    },
+    response::Response,
     routing::get,
 };
+use kos_ai::Gemini;
 use kos_berkas::Gudang;
 use kos_kabar::Pengirim;
 use kos_worker::Lingkungan;
@@ -50,6 +56,8 @@ pub struct Aplikasi {
     pub pool: PgPool,
     pub gudang: Gudang,
     pub pengirim: Pengirim,
+    /// Kosong bila kuncinya belum diisi. Hanya jawaban AI yang mati.
+    pub ai: Option<Gemini>,
     /// Alamat database untuk pencadangan harian.
     pub database: Option<Arc<str>>,
     /// Kata kunci dari Vercel Schedules. Bila kosong, jadwal tidak bisa dipanggil.
@@ -157,6 +165,9 @@ fn rute() -> OpenApiRouter<Aplikasi> {
         .routes(routes!(laporan::buka))
         .routes(routes!(laporan::unduh))
         .routes(routes!(pemakaian::hitung))
+        .routes(routes!(ai::keadaan, ai::atur))
+        .routes(routes!(ai::cepat))
+        .routes(routes!(ai::tanya))
         // Hanya unggahan yang boleh besar. Batas umumnya ada di bawah.
         .merge(
             OpenApiRouter::new()
@@ -203,7 +214,18 @@ pub fn aplikasi(state: Aplikasi) -> Router {
         // Jawaban berisi data pribadi, jadi tidak boleh disimpan perantara mana pun.
         .layer(SetResponseHeaderLayer::overriding(
             CACHE_CONTROL,
-            HeaderValue::from_static("no-store"),
+            |r: &Response| {
+                // Kompresi menahan jawaban asisten sampai selesai, jadi alirannya tidak boleh diubah.
+                let mengalir = r
+                    .headers()
+                    .get(CONTENT_TYPE)
+                    .is_some_and(|t| t == "text/event-stream");
+                Some(HeaderValue::from_static(if mengalir {
+                    "no-store, no-transform"
+                } else {
+                    "no-store"
+                }))
+            },
         ))
         .layer(
             TraceLayer::new_for_http().make_span_with(|req: &Request<_>| {

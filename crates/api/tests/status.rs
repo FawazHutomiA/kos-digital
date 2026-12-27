@@ -30,6 +30,7 @@ async fn minta_dengan(
         .body(Body::empty())
         .expect("permintaan sah");
     let respons = aplikasi(Aplikasi {
+        ai: None,
         pool: pool.clone(),
         gudang: Gudang::Mati,
         pengirim: Pengirim::dari_lingkungan().expect("pengirim"),

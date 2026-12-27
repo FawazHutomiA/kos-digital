@@ -16,7 +16,7 @@ export const WARNA: Record<NamaWarna, { tepi: string; alas: string }> = {
   akan_kosong: { tepi: '#7f9ff0', alas: '#dde6fc' },
   rusak: { tepi: '#6a3fa0', alas: '#d5c3ec' },
   beres: { tepi: '#8d97a5', alas: '#e6e4de' },
-  /** Kamar yang bukan milik penghuni yang membukanya. */
+  /** Kamar milik orang lain, atau yang tidak sedang disorot. */
   lain: { tepi: '#b7bdc6', alas: '#d3d7dc' },
 };
 

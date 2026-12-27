@@ -202,25 +202,20 @@ AI hanya **menjawab dan menyarankan**. Batas ini dijaga oleh kode, bukan hanya i
 
 ### Model dan biaya
 
-> **Pembaruan 26 Desember 2026:** Gemini disiapkan untuk fitur AI, dan kuncinya sudah ada di Vercel sebagai `GEMINI_API_KEY`. Pilihan pustaka, biaya, dan ketentuan data di bagian ini masih dihitung untuk Claude, jadi harus dihitung ulang sebelum Sprint 9.
+Backend memakai Gemini lewat HTTP, dibungkus dalam satu modul supaya mudah diganti. Alatnya berjalan di backend kita sendiri. Rinciannya di [keputusan 0012](keputusan/0012-asisten-ai.md).
 
-Backend memakai SDK Rust resmi dari Anthropic. SDK ini masih beta (0.5.0), jadi dibungkus dalam satu modul supaya mudah diganti. Saya memilih Messages API, bukan layanan agen terkelola, karena alatnya berjalan di backend kita sendiri dan tidak membutuhkan kontainer.
+Perkiraan biaya per pertanyaan, dengan 5.500 token masuk, 1.000 token keluar, dan kurs Rp18.440:
 
-Titik awalnya Claude Opus 5.6. Perkiraan biaya per pertanyaan di bawah memakai asumsi 10.000 token dari cache, 3.000 token masukan baru, 1.000 token keluaran, dan kurs Rp18.440. Biaya menulis cache belum dihitung.
-
-| Model             | Per pertanyaan | Per 100 pertanyaan |
-| ----------------- | -------------- | ------------------ |
-| Claude Opus 5.6   | ± Rp627        | ± Rp62.700         |
-| Claude Sonnet 5.6 | ± Rp313        | ± Rp31.300         |
-| Claude Haiku 5.5  | ± Rp17         | ± Rp1.700          |
-
-Dengan harga pasar Rp5.000–10.000 per kamar, biaya ini berpengaruh besar. Karena itu:
+| Model                             | Per pertanyaan | Per 100 pertanyaan |
+| --------------------------------- | -------------- | ------------------ |
+| Gemini 3.8 Flash mulai 1 Jan 2027 | ± Rp291        | ± Rp29.100         |
+| Gemini 3.5 Flash-Lite             | ± Rp77         | ± Rp7.700          |
 
 - Setiap paket punya kuota pertanyaan, dan pemakaian dicatat per organisasi.
 - Pertanyaan umum disediakan sebagai tombol yang dijawab langsung oleh kode tanpa biaya AI.
-- Model dipilih dengan uji di Sprint 9 memakai kumpulan pertanyaan yang sama, lalu Anda memutuskan berdasarkan ketepatan dan biaya.
+- Model dipilih dengan kumpulan pertanyaan yang sama, lalu Anda memutuskan berdasarkan ketepatan dan biaya.
 
-Opus 5.6 mewajibkan penyimpanan data 30 hari di sisi Anthropic. Hal ini harus disebutkan di kebijakan privasi.
+Kunci Gemini harus dari proyek berbayar. Isi pertanyaan pada layanan gratis boleh dipakai dan dibaca Google.
 
 ## 7. Paket harga (usulan awal)
 
@@ -237,7 +232,7 @@ Angka ini hipotesis untuk diuji saat pilot, bukan hasil riset kesediaan membayar
 | Riwayat barang dan laporan lengkap | –            | Ringkas                     | Lengkap                      |
 | Pertanyaan AI                      | 10 per bulan | 1 per kamar per bulan       | 5 per kamar per bulan        |
 
-3D tersedia di semua paket karena itulah yang membuat orang mencoba. Pada paket Pro, kuota AI yang habis terpakai berbiaya sekitar Rp3.135 per kamar dengan Opus (31% dari harga) atau Rp1.567 dengan Sonnet (16%).
+3D tersedia di semua paket karena itulah yang membuat orang mencoba. Pada paket Pro, kuota AI yang habis terpakai berbiaya sekitar Rp1.455 per kamar dengan Gemini 3.8 Flash (15% dari harga) atau Rp385 dengan 3.5 Flash-Lite (4%).
 
 ## 8. Arsitektur
 
@@ -251,7 +246,7 @@ flowchart LR
   R --> S[(Penyimpanan file S3)]
   J[Vercel Schedules] -->|sekali sehari| R
   R --> E[Email dan push]
-  R --> A[Claude API]
+  R --> A[Gemini API]
 ```
 
 - **Satu backend, bukan microservice.** API dan pekerjaan terjadwal berasal dari satu program Rust. Ini lebih mudah dirawat oleh tim kecil dan modulnya tetap terpisah.
@@ -310,7 +305,7 @@ crates/db           query dan migrasi
 crates/api          Axum, login, hak akses
 crates/worker       tagihan otomatis, pengingat, notifikasi
 crates/kabar        pengirim push dan email
-crates/ai           alat baca dan sambungan ke Claude (mulai Sprint 9)
+crates/ai           alat baca dan sambungan ke Gemini
 alat/klien-api      pembuat klien API untuk frontend
 docs                konsep, sprint, catatan keputusan
 ```
@@ -454,5 +449,5 @@ WhatsApp, aplikasi Android dan iOS asli, pencarian kos untuk umum, scan KTP, AI 
 - Pesaing: [harga SuperKos](https://superkos.id/pricing/), [harga KostPro](https://kost-pro.com/harga), [perbandingan oleh Kos Manager](https://kosmanager.id/aplikasi-manajemen-kos-terbaik.html), [perbandingan oleh KelolaPro](https://kelolapro.com/aplikasi-manajemen-kost-terbaik)
 - Data pribadi: [Pasal 46 UU 27/2022](https://pasal.id/peraturan/uu/uu-no-27-tahun-2022/pasal-46), [PP 33/2026 menurut SIP Law Firm](https://siplawfirm.id/id/publikasi/pp-33-2026-pelindungan-data-pribadi-kewajiban-korporasi), [tanggal berlaku dan data anak menurut Katadata](https://katadata.co.id/amp/finansial/makro/6a9979b7c5745/pp-pelindungan-data-pribadi-berlaku-januari-2027-ini-aturan-baru-data-anak)
 - Teknologi: [Next.js 16.4 dan Cache Components](https://nextjs.org/blog/next-16-4)
-- AI: [harga dan ketentuan Claude Opus 5.6](https://platform.claude.com/docs/en/models/opus-5-6/overview), [penyimpanan data API](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention)
+- AI: [harga Gemini](https://ai.google.dev/gemini-api/docs/pricing), [ketentuan Gemini API](https://ai.google.dev/gemini-api/terms)
 - Kurs: [JISDOR Bank Indonesia](https://www.bi.go.id/id/statistik/informasi-kurs/jisdor/default.aspx), dibulatkan dari data 22–23 Desember 2026

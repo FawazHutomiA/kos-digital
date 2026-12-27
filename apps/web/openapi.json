@@ -427,6 +427,253 @@
         }
       }
     },
+    "/api/v1/organisasi/{organisasi}/ai": {
+      "get": {
+        "operationId": "keadaanAi",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeadaanAi"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Owner menyetujui pengiriman data ke layanan AI, atau mematikannya.",
+        "operationId": "aturAi",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IsianAi"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisasi/{organisasi}/ai/cepat/{kode}": {
+      "get": {
+        "summary": "Dijawab langsung dari data, tanpa AI dan tanpa kuota.",
+        "operationId": "tanyaCepat",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "kode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Kartu"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisasi/{organisasi}/ai/tanya": {
+      "post": {
+        "summary": "Jawabannya mengalir sebagai SSE. Setiap `data` berisi satu `Kiriman`.",
+        "operationId": "tanyaAi",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IsianTanya"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/Kiriman"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "AI belum dinyalakan, atau kuotanya habis",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/organisasi/{organisasi}/anggota": {
       "get": {
         "operationId": "daftarAnggota",
@@ -5771,6 +6018,38 @@
           }
         }
       },
+      "BarisKartu": {
+        "type": "object",
+        "required": [
+          "judul",
+          "keterangan",
+          "rupiah",
+          "tujuan"
+        ],
+        "properties": {
+          "judul": {
+            "type": "string"
+          },
+          "keterangan": {
+            "type": "string"
+          },
+          "rupiah": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Kosong bila barisnya tidak punya nominal, atau Anda tidak boleh melihatnya."
+          },
+          "tujuan": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Halaman di dalam kos ini, misalnya `/tagihan`."
+          }
+        }
+      },
       "BukuKontrak": {
         "type": "object",
         "required": [
@@ -6152,6 +6431,22 @@
           },
           "peran": {
             "$ref": "#/components/schemas/Peran"
+          }
+        }
+      },
+      "IsianAi": {
+        "type": "object",
+        "required": [
+          "aktif",
+          "setuju"
+        ],
+        "properties": {
+          "aktif": {
+            "type": "boolean"
+          },
+          "setuju": {
+            "type": "boolean",
+            "description": "Wajib dicentang untuk menyalakan."
           }
         }
       },
@@ -7034,6 +7329,25 @@
           }
         }
       },
+      "IsianTanya": {
+        "type": "object",
+        "required": [
+          "pertanyaan",
+          "riwayat"
+        ],
+        "properties": {
+          "pertanyaan": {
+            "type": "string"
+          },
+          "riwayat": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PesanLama"
+            },
+            "description": "Percakapan di layar, dari yang terlama. Server tidak menyimpannya."
+          }
+        }
+      },
       "IsianTerima": {
         "type": "object",
         "required": [
@@ -7259,6 +7573,44 @@
           }
         }
       },
+      "Kartu": {
+        "type": "object",
+        "description": "Data yang ditampilkan apa adanya, tanpa melewati AI.",
+        "required": [
+          "judul",
+          "kalimat",
+          "baris",
+          "lebih",
+          "tujuan"
+        ],
+        "properties": {
+          "baris": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BarisKartu"
+            }
+          },
+          "judul": {
+            "type": "string"
+          },
+          "kalimat": {
+            "type": "string",
+            "description": "Satu kalimat yang disusun kode."
+          },
+          "lebih": {
+            "type": "integer",
+            "description": "Baris yang tidak ditampilkan.",
+            "minimum": 0
+          },
+          "tujuan": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Halaman lengkapnya."
+          }
+        }
+      },
       "Kategori": {
         "type": "string",
         "enum": [
@@ -7272,6 +7624,57 @@
           "barang",
           "lain"
         ]
+      },
+      "KeadaanAi": {
+        "type": "object",
+        "required": [
+          "tersedia",
+          "aktif",
+          "kuota",
+          "terpakai",
+          "disetujui_oleh",
+          "disetujui_pada",
+          "cepat"
+        ],
+        "properties": {
+          "aktif": {
+            "type": "boolean",
+            "description": "Owner sudah menyetujui ketentuan terbaru dan menyalakannya."
+          },
+          "cepat": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PertanyaanCepat"
+            }
+          },
+          "disetujui_oleh": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Hanya untuk owner. Kosong bila belum pernah disetujui."
+          },
+          "disetujui_pada": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "kuota": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Pertanyaan per bulan untuk seluruh kos."
+          },
+          "terpakai": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tersedia": {
+            "type": "boolean",
+            "description": "Server sudah punya kunci layanan AI."
+          }
+        }
       },
       "KelompokUmur": {
         "type": "object",
@@ -7439,6 +7842,142 @@
             "description": "Yang berlaku sekarang, atau yang terakhir berlaku bila kontraknya selesai."
           }
         }
+      },
+      "Kiriman": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "AI sedang membuka data ini.",
+            "required": [
+              "nama",
+              "jenis"
+            ],
+            "properties": {
+              "jenis": {
+                "type": "string",
+                "enum": [
+                  "alat"
+                ]
+              },
+              "nama": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Potongan jawaban berikutnya.",
+            "required": [
+              "teks",
+              "jenis"
+            ],
+            "properties": {
+              "jenis": {
+                "type": "string",
+                "enum": [
+                  "teks"
+                ]
+              },
+              "teks": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Teks sebelumnya hanya pengantar, jadi dihapus dari layar.",
+            "required": [
+              "jenis"
+            ],
+            "properties": {
+              "jenis": {
+                "type": "string",
+                "enum": [
+                  "ulang"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "kartu",
+              "jenis"
+            ],
+            "properties": {
+              "jenis": {
+                "type": "string",
+                "enum": [
+                  "kartu"
+                ]
+              },
+              "kartu": {
+                "$ref": "#/components/schemas/Kartu"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "sorot",
+              "jenis"
+            ],
+            "properties": {
+              "jenis": {
+                "type": "string",
+                "enum": [
+                  "sorot"
+                ]
+              },
+              "sorot": {
+                "$ref": "#/components/schemas/Sorot"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "periksa_angka",
+              "terpotong",
+              "jenis"
+            ],
+            "properties": {
+              "jenis": {
+                "type": "string",
+                "enum": [
+                  "selesai"
+                ]
+              },
+              "periksa_angka": {
+                "type": "boolean",
+                "description": "Ada nominal di jawaban yang tidak ditemukan di datanya."
+              },
+              "terpotong": {
+                "type": "boolean",
+                "description": "Jawabannya terlalu panjang sehingga berhenti di tengah."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "pesan",
+              "jenis"
+            ],
+            "properties": {
+              "jenis": {
+                "type": "string",
+                "enum": [
+                  "gagal"
+                ]
+              },
+              "pesan": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "description": "Satu kiriman di aliran jawaban."
       },
       "KodeGalat": {
         "type": "string",
@@ -8082,6 +8621,36 @@
           }
         }
       },
+      "PertanyaanCepat": {
+        "type": "object",
+        "required": [
+          "kode",
+          "teks"
+        ],
+        "properties": {
+          "kode": {
+            "type": "string"
+          },
+          "teks": {
+            "type": "string"
+          }
+        }
+      },
+      "PesanLama": {
+        "type": "object",
+        "required": [
+          "dari_saya",
+          "teks"
+        ],
+        "properties": {
+          "dari_saya": {
+            "type": "boolean"
+          },
+          "teks": {
+            "type": "string"
+          }
+        }
+      },
       "Potongan": {
         "type": "object",
         "required": [
@@ -8577,6 +9146,38 @@
           "terakhir_dipakai": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "Sorot": {
+        "type": "object",
+        "description": "Kamar yang diminta menyala di bangunan 3D.",
+        "required": [
+          "properti",
+          "nama_properti",
+          "kamar",
+          "nomor"
+        ],
+        "properties": {
+          "kamar": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "nama_properti": {
+            "type": "string"
+          },
+          "nomor": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "properti": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },

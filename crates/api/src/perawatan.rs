@@ -643,6 +643,10 @@ pub struct Bulan {
 }
 
 impl Bulan {
+    pub fn baru(bulan: Option<String>) -> Self {
+        Self { bulan }
+    }
+
     /// Hari pertamanya. Kosong bila penulisannya salah.
     pub fn awal(self, hari_ini: Date) -> Option<Date> {
         match self.bulan {

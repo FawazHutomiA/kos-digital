@@ -1,4 +1,5 @@
 use anyhow::{Context, bail};
+use kos_ai::Gemini;
 use kos_api::{Aplikasi, aplikasi, openapi, rahasia};
 use kos_berkas::Gudang;
 use kos_domain::akun::Identitas;
@@ -122,12 +123,17 @@ async fn jalan() -> anyhow::Result<()> {
     if !pengirim.email_aktif() {
         tracing::warn!("email mati: isi RESEND_API_KEY dan EMAIL_DARI untuk menyalakannya");
     }
+    let ai = Gemini::dari_lingkungan()?;
+    if ai.is_none() {
+        tracing::warn!("asisten AI mati: isi GEMINI_API_KEY untuk menyalakannya");
+    }
     let pendengar = TcpListener::bind(env("ALAMAT_API")?).await?;
     tracing::info!(alamat = %pendengar.local_addr()?, "API siap");
     let aplikasi = aplikasi(Aplikasi {
         pool: pool.clone(),
         gudang,
         pengirim,
+        ai,
         database: Some(database.into()),
         rahasia_cron: env("CRON_SECRET")
             .ok()

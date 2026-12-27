@@ -29,10 +29,11 @@ export type LantaiDenah = { nomor: number; lebar: number; kamar: KamarDenah[] };
 
 export type Denah = { nama: string; lebar: number; panjang: number; lantai: LantaiDenah[] };
 
-/** Kamar berjajar dari kiri, sesuai urutan nomornya. Kamar di arsip tidak digambar. */
+/** Bila ada `sorot`, hanya kamar itu yang berwarna. Kamar berjajar dari kiri, sesuai urutan nomornya. Kamar di arsip tidak digambar. */
 export function susunDenah(
   p: Pick<Bangunan, 'nama' | 'jumlah_lantai' | 'tipe' | 'kamar'>,
   mode: Mode = 'hunian',
+  sorot: string[] = [],
 ): Denah {
   const isi = p.kamar.flatMap((k) => {
     const tipe = p.tipe.find((t) => t.id === k.tipe);
@@ -62,7 +63,7 @@ export function susunDenah(
           lebar: d.lebar,
           panjang: d.panjang,
           hunian: d.k.hunian,
-          warna: warnaKamar(d.k, mode),
+          warna: sorot.length > 0 && !sorot.includes(d.k.id) ? 'lain' : warnaKamar(d.k, mode),
           keluhan: d.k.keluhan,
           barang: d.tipe.barang,
           ...(tataan.get(d.tipe.id) ?? { letak: [], tidakMuat: [] }),
@@ -81,6 +82,12 @@ export function alamatPilihan({ lantai, kamar, barang }: Pilihan): string {
   if (kamar) return `?kamar=${kamar}${barang ? `&barang=${barang}` : ''}`;
   return lantai ? `?lantai=${lantai}` : '?';
 }
+
+/** Kamar yang disorot asisten. ID yang tidak ada di bangunan ini diabaikan. */
+export const bacaSorot = (cari: Pick<URLSearchParams, 'get'>, kamar: { id: string }[]): string[] => {
+  const diminta = cari.get('sorot')?.split(',') ?? [];
+  return kamar.map((k) => k.id).filter((id) => diminta.includes(id));
+};
 
 /** Alamat yang tidak cocok dengan bangunannya diabaikan, bukan dianggap kesalahan. */
 export function bacaPilihan(cari: Pick<URLSearchParams, 'get'>, denah: Denah): Pilihan {

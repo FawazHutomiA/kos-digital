@@ -1,5 +1,6 @@
 //! Satu-satunya tempat yang menulis SQL.
 
+pub mod ai;
 pub mod akun;
 pub mod antrean;
 pub mod berkas;

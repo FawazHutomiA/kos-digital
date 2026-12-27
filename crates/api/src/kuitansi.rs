@@ -38,7 +38,7 @@ pub fn nomor_kuitansi(n: i64) -> String {
     format!("KW-{n:05}")
 }
 
-fn tanggal(t: Date) -> String {
+pub fn tanggal(t: Date) -> String {
     let bulan = usize::try_from(t.month() - 1)
         .ok()
         .and_then(|i| BULAN.get(i))
@@ -46,9 +46,9 @@ fn tanggal(t: Date) -> String {
     format!("{} {bulan} {}", t.day(), t.year())
 }
 
-fn rupiah(n: i64) -> String {
-    let angka = n.to_string();
-    let mut hasil = String::from("Rp");
+pub fn rupiah(n: i64) -> String {
+    let angka = n.unsigned_abs().to_string();
+    let mut hasil = String::from(if n < 0 { "-Rp" } else { "Rp" });
     for (i, c) in angka.chars().enumerate() {
         if i > 0 && (angka.len() - i).is_multiple_of(3) {
             hasil.push('.');

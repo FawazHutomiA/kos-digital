@@ -11,6 +11,7 @@
     "akun:tautan-sandi": "node scripts/tautan-sandi.mjs",
     "pilot": "node scripts/pilot.mjs",
     "api:klien": "node scripts/klien-api.mjs",
+    "asisten:nilai": "node scripts/nilai-asisten.mjs",
     "periksa": "node scripts/periksa.mjs"
   },
   "devDependencies": {

@@ -1,5 +1,7 @@
 #![allow(dead_code)]
 
+pub mod contoh;
+
 use std::{
     path::PathBuf,
     sync::{Arc, Mutex},
@@ -11,6 +13,7 @@ use axum::{
     extract::State,
     http::{Request, StatusCode, Uri, header::SET_COOKIE},
 };
+use kos_ai::Gemini;
 use kos_api::{Aplikasi, aplikasi};
 use kos_berkas::Gudang;
 use kos_kabar::Pengirim;
@@ -90,27 +93,37 @@ impl Jawaban {
 
 impl Uji {
     pub fn baru(pool: PgPool) -> Self {
+        Self::dengan_ai(pool, None)
+    }
+
+    pub fn dengan_ai(pool: PgPool, ai: Option<Gemini>) -> Self {
         let folder = std::env::temp_dir().join(format!("kos-uji-{}", Uuid::new_v4()));
         let gudang = Gudang::Folder(folder.clone());
         let kiriman = Kiriman::default();
         let asal_push = server_kiriman(kiriman.clone());
         let pengirim = Pengirim::tiruan(&asal_push).expect("pengirim");
-        let app = aplikasi(Aplikasi {
-            pool: pool.clone(),
-            gudang: gudang.clone(),
-            pengirim: pengirim.clone(),
-            database: None,
-            rahasia_cron: None,
-        });
-        Self {
+        let mut uji = Self {
             kiriman,
             asal_push,
             pengirim,
             pool,
             gudang,
             folder,
-            app,
-        }
+            app: Router::new(),
+        };
+        uji.ganti_ai(ai);
+        uji
+    }
+
+    pub fn ganti_ai(&mut self, ai: Option<Gemini>) {
+        self.app = aplikasi(Aplikasi {
+            pool: self.pool.clone(),
+            gudang: self.gudang.clone(),
+            pengirim: self.pengirim.clone(),
+            ai,
+            database: None,
+            rahasia_cron: None,
+        });
     }
 
     /// Path dan isi pesan yang keluar sejak pemanggilan sebelumnya.
@@ -148,7 +161,8 @@ impl Uji {
             .oneshot(permintaan)
             .await
             .expect("router tidak pernah gagal");
-        assert_eq!(respons.headers()["cache-control"], "no-store");
+        let simpan = respons.headers()["cache-control"].to_str();
+        assert!(simpan.is_ok_and(|s| s.starts_with("no-store")));
         let cookie = respons.headers().get(SET_COOKIE).map(|c| {
             let c = c.to_str().expect("cookie berupa teks");
             for wajib in ["Path=/", "HttpOnly", "Secure", "SameSite=Lax"] {
@@ -324,4 +338,103 @@ pub fn kontrak(kamar: Uuid, mulai: &str) -> Value {
 #[track_caller]
 pub fn id(isi: &Value) -> Uuid {
     isi.as_str().and_then(|t| t.parse().ok()).expect("ID sah")
+}
+
+// ── Gemini tiruan ───────────────────────────────────────────────────────────
+
+/// Satu langkah model yang berisi teks.
+pub fn jawaban_ai(teks: &str) -> Value {
+    json!({"type": "model_output", "content": [{"type": "text", "text": teks}]})
+}
+
+pub fn panggil_alat(nama: &str, isian: Value) -> Value {
+    json!({"type": "function_call", "id": Uuid::new_v4(), "name": nama, "arguments": isian})
+}
+
+/// Server yang menjawab seperti Gemini dan mengingat semua yang diterimanya.
+pub struct GeminiTiruan {
+    alamat: String,
+    terima: Arc<Mutex<Vec<Value>>>,
+}
+
+impl GeminiTiruan {
+    /// `otak` menerima isi permintaan dan mengembalikan langkah berikutnya.
+    pub fn baru(otak: impl Fn(&Value) -> Vec<Value> + Send + Sync + 'static) -> Self {
+        let terima = Arc::new(Mutex::new(Vec::new()));
+        let catat = terima.clone();
+        let otak = Arc::new(otak);
+        let rute = Router::new().fallback(move |isi: Bytes| {
+            let (catat, otak) = (catat.clone(), otak.clone());
+            async move {
+                let isi: Value = serde_json::from_slice(&isi).expect("json");
+                let langkah = otak(&isi);
+                catat.lock().expect("kunci").push(isi);
+                let memanggil = langkah.iter().any(|l| l["type"] == "function_call");
+                let status = if memanggil { "requires_action" } else { "completed" };
+                let mut kirim = String::new();
+                for (i, l) in langkah.iter().enumerate() {
+                    let mulai = json!({"event_type": "step.start", "index": i, "step": l});
+                    kirim += &format!("event: step.start\ndata: {mulai}\n\n");
+                }
+                let akhir = json!({"event_type": "interaction.completed", "interaction": {
+                    "status": status,
+                    "usage": {"total_tokens": 1200, "total_input_tokens": 1000, "total_output_tokens": 200},
+                }});
+                kirim + &format!("event: interaction.completed\ndata: {akhir}\n\n")
+            }
+        });
+        let dengar = std::net::TcpListener::bind("127.0.0.1:0").expect("port");
+        dengar.set_nonblocking(true).expect("tanpa blokir");
+        let alamat = format!("http://{}/", dengar.local_addr().expect("alamat"));
+        let dengar = tokio::net::TcpListener::from_std(dengar).expect("pendengar");
+        tokio::spawn(async move { axum::serve(dengar, rute).await });
+        Self { alamat, terima }
+    }
+
+    pub fn klien(&self) -> Gemini {
+        Gemini::baru("kunci-uji", "gemini-3.8-flash", &self.alamat).expect("klien")
+    }
+
+    /// Permintaan sejak pemanggilan sebelumnya.
+    pub fn terima(&self) -> Vec<Value> {
+        std::mem::take(&mut self.terima.lock().expect("kunci"))
+    }
+}
+
+impl Uji {
+    pub async fn nyalakan_ai(&self, owner: &str, organisasi: Uuid) {
+        let path = format!("/organisasi/{organisasi}/ai");
+        let isi = json!({"aktif": true, "setuju": true});
+        self.kirim(owner, "PUT", &path, isi).await.harus(204);
+    }
+
+    /// Bertanya, lalu menutup halamannya sebelum ada jawaban.
+    pub async fn tanya_lalu_pergi(&self, sesi: &str, organisasi: Uuid) {
+        let isi = json!({"pertanyaan": "Halo", "riwayat": []});
+        let permintaan = Request::post(format!("/api/v1/organisasi/{organisasi}/ai/tanya"))
+            .header("content-type", "application/json")
+            .header("cookie", sesi)
+            .body(Body::from(isi.to_string()))
+            .expect("permintaan sah");
+        let respons = self.app.clone().oneshot(permintaan).await.expect("router");
+        assert_eq!(respons.status(), 200);
+    }
+
+    /// Semua kiriman di aliran jawabannya.
+    pub async fn tanya(&self, sesi: &str, organisasi: Uuid, isi: Value) -> Vec<Value> {
+        let permintaan = Request::post(format!("/api/v1/organisasi/{organisasi}/ai/tanya"))
+            .header("content-type", "application/json")
+            .header("cookie", sesi)
+            .body(Body::from(isi.to_string()))
+            .expect("permintaan sah");
+        let respons = self.app.clone().oneshot(permintaan).await.expect("router");
+        assert_eq!(respons.headers()["content-type"], "text/event-stream");
+        assert_eq!(respons.headers()["cache-control"], "no-store, no-transform");
+        let isi = to_bytes(respons.into_body(), 5_000_000).await.expect("isi");
+        let isi = String::from_utf8(isi.to_vec()).expect("UTF-8");
+        isi.lines()
+            .filter_map(|b| b.strip_prefix("data: "))
+            .map(|b| serde_json::from_str(b).expect("kiriman"))
+            .collect()
+    }
 }

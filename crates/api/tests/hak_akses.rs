@@ -7,7 +7,7 @@
 
 mod bantu;
 
-use bantu::{PNG, Uji};
+use bantu::{GeminiTiruan, PNG, Uji, jawaban_ai};
 use kos_db::{MIGRASI, berkas::letak_berkas};
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -186,6 +186,11 @@ const ORGANISASI: &[(&str, &[&str])] = &[
     ("GET /organisasi/{organisasi}/laporan/{jenis}", O),
     ("POST /organisasi/{organisasi}/properti/{properti}/impor", O),
     ("POST /organisasi/{organisasi}/pemakaian", SEMUA),
+    ("GET /organisasi/{organisasi}/ai", SEMUA),
+    ("PUT /organisasi/{organisasi}/ai", O),
+    // Pertanyaan khusus owner. Isi jawabannya per peran diuji di `asisten.rs`.
+    ("GET /organisasi/{organisasi}/ai/cepat/{kode}", O),
+    ("POST /organisasi/{organisasi}/ai/tanya", SEMUA),
 ];
 
 fn semua_rute() -> Vec<String> {
@@ -442,6 +447,7 @@ impl Sasaran {
             .replace("{pengeluaran}", &pengeluaran.to_string())
             .replace("{barang}", &barang.to_string())
             .replace("{jenis}", "transaksi")
+            .replace("{kode}", "uang")
             .replace("/impor", "/impor?simpan=true&setuju_data=true");
         (
             metode.to_owned(),
@@ -550,6 +556,10 @@ impl Sasaran {
             "jam": 8,
             "fitur": "daftar_kamar",
             "detik": null,
+            "aktif": true,
+            "setuju": true,
+            "pertanyaan": "Halo",
+            "riwayat": [],
         })
     }
 }
@@ -560,9 +570,13 @@ async fn pengguna(u: &Uji, sesi: &str) -> Uuid {
 
 #[sqlx::test(migrator = "MIGRASI")]
 async fn rute_menolak_yang_tidak_berhak(pool: PgPool) {
-    let u = Uji::baru(pool);
+    let ai = GeminiTiruan::baru(|_| vec![jawaban_ai("Baik.")]);
+    let u = Uji::dengan_ai(pool, Some(ai.klien()));
     let (owner, a) = u.owner("a@kos.id", "Kos A").await;
     let (owner_b, b) = u.owner("b@kos.id", "Kos B").await;
+    for (sesi, organisasi) in [(&owner, a), (&owner_b, b)] {
+        u.nyalakan_ai(sesi, organisasi).await;
+    }
     let properti = u.properti(&owner, a, "Melati").await;
     let mut sesi = vec![("owner", owner.clone())];
     let token = u.undang(&owner, a, "penjaga", &[properti]).await;
@@ -616,6 +630,7 @@ async fn rute_menolak_yang_tidak_berhak(pool: PgPool) {
             && !path.contains("/notifikasi")
             && !path.contains("/laporan")
             && !path.ends_with("/pemakaian")
+            && !path.contains("/ai")
             && *rute != "GET /organisasi/{organisasi}/pengumuman"
             && *rute != "GET /organisasi/{organisasi}/tagihan"
             && *rute != "GET /organisasi/{organisasi}/pembayaran"

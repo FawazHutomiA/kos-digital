@@ -130,6 +130,19 @@ export type BarisImpor = {
     penghuni: PenghuniImpor | null;
 };
 
+export type BarisKartu = {
+    judul: string;
+    keterangan: string;
+    /**
+     * Kosong bila barisnya tidak punya nominal, atau Anda tidak boleh melihatnya.
+     */
+    rupiah: number | null;
+    /**
+     * Halaman di dalam kos ini, misalnya `/tagihan`.
+     */
+    tujuan: string | null;
+};
+
 export type BukuKontrak = {
     /**
      * Pembayaran baru masih bisa dicatat.
@@ -292,6 +305,14 @@ export type IsiGalat = {
 export type IsiUndangan = {
     organisasi: string;
     peran: Peran;
+};
+
+export type IsianAi = {
+    aktif: boolean;
+    /**
+     * Wajib dicentang untuk menyalakan.
+     */
+    setuju: boolean;
 };
 
 export type IsianAkhiri = {
@@ -649,6 +670,14 @@ export type IsianSetuju = {
     jaminan: number;
 };
 
+export type IsianTanya = {
+    pertanyaan: string;
+    /**
+     * Percakapan di layar, dari yang terlama. Server tidak menyimpannya.
+     */
+    riwayat: Array<PesanLama>;
+};
+
 export type IsianTerima = {
     /**
      * Nomor HP atau email.
@@ -716,7 +745,49 @@ export type Kamar = {
     tipe: string;
 };
 
+/**
+ * Data yang ditampilkan apa adanya, tanpa melewati AI.
+ */
+export type Kartu = {
+    baris: Array<BarisKartu>;
+    judul: string;
+    /**
+     * Satu kalimat yang disusun kode.
+     */
+    kalimat: string;
+    /**
+     * Baris yang tidak ditampilkan.
+     */
+    lebih: number;
+    /**
+     * Halaman lengkapnya.
+     */
+    tujuan: string | null;
+};
+
 export type Kategori = 'servis' | 'listrik' | 'air' | 'internet' | 'kebersihan' | 'gaji' | 'pajak' | 'barang' | 'lain';
+
+export type KeadaanAi = {
+    /**
+     * Owner sudah menyetujui ketentuan terbaru dan menyalakannya.
+     */
+    aktif: boolean;
+    cepat: Array<PertanyaanCepat>;
+    /**
+     * Hanya untuk owner. Kosong bila belum pernah disetujui.
+     */
+    disetujui_oleh: string | null;
+    disetujui_pada: string | null;
+    /**
+     * Pertanyaan per bulan untuk seluruh kos.
+     */
+    kuota: number;
+    terpakai: number;
+    /**
+     * Server sudah punya kunci layanan AI.
+     */
+    tersedia: boolean;
+};
 
 export type KelompokUmur = {
     /**
@@ -773,6 +844,38 @@ export type Ketentuan = {
      * Yang berlaku sekarang, atau yang terakhir berlaku bila kontraknya selesai.
      */
     sekarang: boolean;
+};
+
+/**
+ * Satu kiriman di aliran jawaban.
+ */
+export type Kiriman = {
+    jenis: 'alat';
+    nama: string;
+} | {
+    jenis: 'teks';
+    teks: string;
+} | {
+    jenis: 'ulang';
+} | {
+    jenis: 'kartu';
+    kartu: Kartu;
+} | {
+    jenis: 'sorot';
+    sorot: Sorot;
+} | {
+    jenis: 'selesai';
+    /**
+     * Ada nominal di jawaban yang tidak ditemukan di datanya.
+     */
+    periksa_angka: boolean;
+    /**
+     * Jawabannya terlalu panjang sehingga berhenti di tengah.
+     */
+    terpotong: boolean;
+} | {
+    jenis: 'gagal';
+    pesan: string;
 };
 
 export type KodeGalat = 'tidak_ditemukan' | 'metode_salah' | 'layanan_terganggu' | 'isian_salah' | 'belum_masuk' | 'masuk_gagal' | 'tidak_diizinkan' | 'bentrok' | 'tautan_tidak_berlaku' | 'terlalu_sering';
@@ -1000,6 +1103,16 @@ export type Perawatan = {
     servis: Array<Pengeluaran>;
 };
 
+export type PertanyaanCepat = {
+    kode: string;
+    teks: string;
+};
+
+export type PesanLama = {
+    dari_saya: boolean;
+    teks: string;
+};
+
 export type Potongan = {
     jumlah: number;
     keterangan: string;
@@ -1167,6 +1280,16 @@ export type SesiAktif = {
     ini: boolean;
     perangkat: string;
     terakhir_dipakai: string;
+};
+
+/**
+ * Kamar yang diminta menyala di bangunan 3D.
+ */
+export type Sorot = {
+    kamar: Array<string>;
+    nama_properti: string;
+    nomor: Array<string>;
+    properti: string;
 };
 
 export type Status = {
@@ -1551,6 +1674,103 @@ export type BuatOrganisasiResponses = {
 };
 
 export type BuatOrganisasiResponse = BuatOrganisasiResponses[keyof BuatOrganisasiResponses];
+
+export type KeadaanAiData = {
+    body?: never;
+    path: {
+        organisasi: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/ai';
+};
+
+export type KeadaanAiErrors = {
+    401: IsiGalat;
+    404: IsiGalat;
+};
+
+export type KeadaanAiError = KeadaanAiErrors[keyof KeadaanAiErrors];
+
+export type KeadaanAiResponses = {
+    200: KeadaanAi;
+};
+
+export type KeadaanAiResponse = KeadaanAiResponses[keyof KeadaanAiResponses];
+
+export type AturAiData = {
+    body: IsianAi;
+    path: {
+        organisasi: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/ai';
+};
+
+export type AturAiErrors = {
+    401: IsiGalat;
+    403: IsiGalat;
+    404: IsiGalat;
+    422: IsiGalat;
+};
+
+export type AturAiError = AturAiErrors[keyof AturAiErrors];
+
+export type AturAiResponses = {
+    204: void;
+};
+
+export type AturAiResponse = AturAiResponses[keyof AturAiResponses];
+
+export type TanyaCepatData = {
+    body?: never;
+    path: {
+        organisasi: string;
+        kode: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/ai/cepat/{kode}';
+};
+
+export type TanyaCepatErrors = {
+    401: IsiGalat;
+    403: IsiGalat;
+    404: IsiGalat;
+};
+
+export type TanyaCepatError = TanyaCepatErrors[keyof TanyaCepatErrors];
+
+export type TanyaCepatResponses = {
+    200: Kartu;
+};
+
+export type TanyaCepatResponse = TanyaCepatResponses[keyof TanyaCepatResponses];
+
+export type TanyaAiData = {
+    body: IsianTanya;
+    path: {
+        organisasi: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/ai/tanya';
+};
+
+export type TanyaAiErrors = {
+    401: IsiGalat;
+    404: IsiGalat;
+    /**
+     * AI belum dinyalakan, atau kuotanya habis
+     */
+    409: IsiGalat;
+    422: IsiGalat;
+};
+
+export type TanyaAiError = TanyaAiErrors[keyof TanyaAiErrors];
+
+export type TanyaAiResponses = {
+    200: Kiriman;
+};
+
+export type TanyaAiResponse = TanyaAiResponses[keyof TanyaAiResponses];
 
 export type DaftarAnggotaData = {
     body?: never;

@@ -11,7 +11,7 @@ const LANGKAH = [
   ['Klien API cocok', 'node', ['scripts/klien-api.mjs', '--cek']],
   ['Tipe TypeScript', 'pnpm', [...WEB, 'tipe']],
   ['Uji web', 'pnpm', [...WEB, 'uji']],
-  ['Uji aturan bisnis', 'cargo', ['test', '-p', 'kos-domain', '--quiet']],
+  ['Uji aturan bisnis', 'cargo', ['test', '-p', 'kos-domain', '-p', 'kos-ai', '--quiet']],
   ['Build web', 'pnpm', [...WEB, 'build']],
 ];
 

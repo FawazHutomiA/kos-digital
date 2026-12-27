@@ -232,7 +232,11 @@ Pilot memakai data orang sungguhan, jadi dimulai hanya jika:
 
 Yang diukur: pemakaian 3D dibanding daftar, persentase pengingat yang dibuka, waktu mencatat pembayaran, dan penghuni yang aktif. Angkanya dibaca dengan `pnpm pilot`. Hasilnya dipakai untuk menata ulang sprint berikutnya.
 
+**Status:** ditunda. Sprint 9 dikerjakan lebih dulu, dan yang belum beres dicatat di [CATATAN.md](CATATAN.md).
+
 ## Sprint 9: Asisten AI
+
+**Status:** kode selesai di komputer lokal dan belum dirilis. Penilaian Gemini yang asli menunggu persetujuan anggaran.
 
 **Tujuan:** ketiga peran bisa bertanya tentang datanya dan mendapat jawaban yang benar.
 
