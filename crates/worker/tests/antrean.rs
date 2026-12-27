@@ -3,6 +3,7 @@ use std::time::Duration;
 use apalis::prelude::*;
 use kos_berkas::Gudang;
 use kos_db::{MIGRASI, layanan};
+use kos_kabar::Pengirim;
 use kos_worker::{Lingkungan, Pekerjaan, kerjakan, siapkan_antrean};
 use sqlx::PgPool;
 
@@ -41,6 +42,7 @@ async fn pekerjaan_ganda_hanya_masuk_sekali_dan_selesai(pool: PgPool) {
         .data(Lingkungan {
             pool,
             gudang: Gudang::Mati,
+            pengirim: Pengirim::dari_lingkungan().expect("pengirim"),
             database: None,
         })
         .build(kerjakan)

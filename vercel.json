@@ -25,6 +25,12 @@
       "timezone": "Asia/Jakarta",
       "path": "/api/v1/cron/harian",
       "requestMethod": "GET"
+    },
+    "pengingat": {
+      "schedule": "10 4-20 * * *",
+      "timezone": "Asia/Jakarta",
+      "path": "/api/v1/cron/pengingat",
+      "requestMethod": "GET"
     }
   }
 }

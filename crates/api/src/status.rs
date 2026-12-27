@@ -32,6 +32,8 @@ pub enum NamaLayanan {
     JadwalHarian,
     /// Salinan seluruh database di luar Neon.
     CadanganHarian,
+    /// Pengingat tagihan dan pengiriman kabar.
+    Pengingat,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -74,6 +76,7 @@ pub async fn status(State(app): State<Aplikasi>) -> Result<Json<Status>, Galat> 
     for (nama, detak) in [
         (NamaLayanan::JadwalHarian, layanan::JADWAL_HARIAN),
         (NamaLayanan::CadanganHarian, layanan::CADANGAN),
+        (NamaLayanan::Pengingat, layanan::PENGINGAT),
     ] {
         let terakhir = layanan::detak_terakhir(&app.pool, detak).await?;
         semua.push(StatusLayanan {

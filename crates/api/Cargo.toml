@@ -12,6 +12,7 @@ workspace = true
 kos-berkas.workspace = true
 kos-domain.workspace = true
 kos-db.workspace = true
+kos-kabar.workspace = true
 kos-worker.workspace = true
 anyhow.workspace = true
 argon2.workspace = true

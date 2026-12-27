@@ -9,6 +9,135 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/api/v1/akun/notifikasi": {
+      "get": {
+        "operationId": "pengaturanKabar",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PengaturanKabar"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "aturKabar",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IsianKabar"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/akun/push": {
+      "put": {
+        "summary": "Nyalakan push untuk perangkat ini. Berhenti sendiri saat perangkatnya keluar.",
+        "operationId": "nyalakanPush",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IsianPush"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "matikanPush",
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/akun/push/coba": {
+      "post": {
+        "summary": "Kirim pesan percobaan ke perangkat ini.",
+        "operationId": "cobaPush",
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/daftar": {
       "post": {
         "summary": "Owner membuat akun beserta organisasinya, lalu langsung masuk.",
@@ -2375,6 +2504,100 @@
         }
       }
     },
+    "/api/v1/organisasi/{organisasi}/notifikasi": {
+      "get": {
+        "summary": "Kabar untuk akun ini saja, apa pun perannya.",
+        "operationId": "kotakMasuk",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KotakMasuk"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisasi/{organisasi}/notifikasi/dibaca": {
+      "post": {
+        "summary": "Kabar dianggap dibaca saat halaman tujuannya dibuka, lewat jalan mana pun.",
+        "operationId": "tandaiDibaca",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IsianDibaca"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/organisasi/{organisasi}/pembayaran": {
       "get": {
         "summary": "Semua yang menunggu keputusan owner, lalu yang terakhir dicatat.",
@@ -3164,6 +3387,192 @@
         }
       }
     },
+    "/api/v1/organisasi/{organisasi}/pengumuman": {
+      "get": {
+        "operationId": "daftarPengumuman",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Pengumuman"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Umumkan ke semua penghuni satu properti.",
+        "operationId": "buatPengumuman",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IsianPengumuman"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Juga untuk kunci yang sudah pernah dipakai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dibuat"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisasi/{organisasi}/pengumuman/{pengumuman}/tarik": {
+      "post": {
+        "summary": "Pengumuman yang ditarik hilang dari halaman dan kotak masuk penghuni.",
+        "operationId": "tarikPengumuman",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "pengumuman",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/organisasi/{organisasi}/properti": {
       "get": {
         "summary": "Owner melihat semua properti, peran lain hanya yang ditugaskan kepadanya.",
@@ -3686,6 +4095,80 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/IsianKamarBaru"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisasi/{organisasi}/properti/{properti}/pengingat": {
+      "put": {
+        "operationId": "aturPengingat",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "properti",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Pengingat"
               }
             }
           },
@@ -4704,6 +5187,7 @@
           "zona_waktu",
           "jumlah_lantai",
           "aturan_tagihan",
+          "pengingat",
           "harga_barang",
           "tipe",
           "kamar"
@@ -4747,6 +5231,17 @@
           },
           "nama": {
             "type": "string"
+          },
+          "pengingat": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Pengingat",
+                "description": "Jadwal pengingat tagihan. Hanya untuk owner."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "tipe": {
             "type": "array",
@@ -5341,6 +5836,21 @@
           }
         }
       },
+      "IsianDibaca": {
+        "type": "object",
+        "required": [
+          "tujuan"
+        ],
+        "properties": {
+          "tujuan": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Halaman yang dibuka, sama seperti `tujuan` kabarnya. Kosong berarti semuanya."
+          }
+        }
+      },
       "IsianGanti": {
         "type": "object",
         "required": [
@@ -5362,6 +5872,18 @@
           "jaminan": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "IsianKabar": {
+        "type": "object",
+        "required": [
+          "kabar_email"
+        ],
+        "properties": {
+          "kabar_email": {
+            "type": "boolean",
+            "description": "Kirim email bila pemberitahuan tidak sampai ke perangkat."
           }
         }
       },
@@ -5741,6 +6263,32 @@
           }
         }
       },
+      "IsianPengumuman": {
+        "type": "object",
+        "required": [
+          "kunci",
+          "properti",
+          "judul",
+          "isi"
+        ],
+        "properties": {
+          "isi": {
+            "type": "string"
+          },
+          "judul": {
+            "type": "string"
+          },
+          "kunci": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Dibuat sekali per formulir. Kiriman ulang tidak diumumkan lagi."
+          },
+          "properti": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "IsianPerpanjang": {
         "type": "object",
         "required": [
@@ -5830,6 +6378,26 @@
           },
           "zona_waktu": {
             "$ref": "#/components/schemas/ZonaWaktu"
+          }
+        }
+      },
+      "IsianPush": {
+        "type": "object",
+        "description": "Isi `PushSubscription` dari browser.",
+        "required": [
+          "alamat",
+          "p256dh",
+          "auth"
+        ],
+        "properties": {
+          "alamat": {
+            "type": "string"
+          },
+          "auth": {
+            "type": "string"
+          },
+          "p256dh": {
+            "type": "string"
           }
         }
       },
@@ -6042,6 +6610,15 @@
           "meja",
           "kamar_mandi",
           "lampu"
+        ]
+      },
+      "JenisNotifikasi": {
+        "type": "string",
+        "enum": [
+          "tagihan",
+          "pembayaran",
+          "keluhan",
+          "pengumuman"
         ]
       },
       "Kamar": {
@@ -6309,6 +6886,26 @@
           "belum_pernah"
         ]
       },
+      "KotakMasuk": {
+        "type": "object",
+        "required": [
+          "belum_dibaca",
+          "notifikasi"
+        ],
+        "properties": {
+          "belum_dibaca": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "notifikasi": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notifikasi"
+            },
+            "description": "Paling banyak 100, yang terbaru lebih dulu."
+          }
+        }
+      },
       "Langkah": {
         "type": "string",
         "enum": [
@@ -6330,8 +6927,47 @@
         "type": "string",
         "enum": [
           "jadwal_harian",
-          "cadangan_harian"
+          "cadangan_harian",
+          "pengingat"
         ]
+      },
+      "Notifikasi": {
+        "type": "object",
+        "required": [
+          "id",
+          "jenis",
+          "judul",
+          "isi",
+          "tujuan",
+          "dibaca",
+          "dibuat_pada"
+        ],
+        "properties": {
+          "dibaca": {
+            "type": "boolean"
+          },
+          "dibuat_pada": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "isi": {
+            "type": "string"
+          },
+          "jenis": {
+            "$ref": "#/components/schemas/JenisNotifikasi"
+          },
+          "judul": {
+            "type": "string"
+          },
+          "tujuan": {
+            "type": "string",
+            "description": "Halaman di dalam kos ini, misalnya `/tagihan`."
+          }
+        }
       },
       "OrganisasiSaya": {
         "type": "object",
@@ -6442,6 +7078,35 @@
             "type": "string",
             "format": "date",
             "description": "Tanggal uangnya diterima."
+          }
+        }
+      },
+      "PengaturanKabar": {
+        "type": "object",
+        "required": [
+          "kunci_push",
+          "push",
+          "email_aktif",
+          "kabar_email"
+        ],
+        "properties": {
+          "email_aktif": {
+            "type": "boolean",
+            "description": "Email sudah disiapkan di server."
+          },
+          "kabar_email": {
+            "type": "boolean"
+          },
+          "kunci_push": {
+            "type": "string",
+            "description": "Kunci publik server untuk mendaftarkan browser."
+          },
+          "push": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Alamat push yang terdaftar untuk perangkat ini. Browser membandingkannya\ndengan langganannya sendiri."
           }
         }
       },
@@ -6579,6 +7244,87 @@
                 "type": "null"
               }
             ]
+          }
+        }
+      },
+      "Pengingat": {
+        "type": "object",
+        "required": [
+          "hari",
+          "jam"
+        ],
+        "properties": {
+          "hari": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "description": "Dihitung dari jatuh tempo, negatif berarti sebelumnya. Kosong berarti\ntanpa pengingat. Pilihannya -14, -7, -3, -1, 0, 1, 3, 7, dan 14."
+          },
+          "jam": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Jam di lokasi kos, 6 sampai 20."
+          }
+        }
+      },
+      "Pengumuman": {
+        "type": "object",
+        "required": [
+          "id",
+          "properti",
+          "nama_properti",
+          "judul",
+          "isi",
+          "pembuat",
+          "dibuat_pada",
+          "penerima",
+          "dibaca",
+          "bisa_ditarik"
+        ],
+        "properties": {
+          "bisa_ditarik": {
+            "type": "boolean"
+          },
+          "dibaca": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "dibuat_pada": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "isi": {
+            "type": "string"
+          },
+          "judul": {
+            "type": "string"
+          },
+          "nama_properti": {
+            "type": "string"
+          },
+          "pembuat": {
+            "type": "string"
+          },
+          "penerima": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Penghuni berakun yang dikirimi. Kosong untuk penghuni."
+          },
+          "properti": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },

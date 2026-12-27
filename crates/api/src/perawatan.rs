@@ -11,6 +11,7 @@ use axum::{
 use jiff::{Timestamp, ToSpan, civil::Date};
 use kos_db::{
     berkas::Pemilik,
+    notifikasi::{Jenis as JenisKabar, Kabar, Penerima},
     perawatan::{
         Diservis, IsiKeluhan, IsiPengeluaran, Keluhan as KeluhanDb, Pengeluaran as PengeluaranDb,
     },
@@ -36,6 +37,7 @@ use crate::{
     kontrak::{dalam_rentang, keterangan_sah, sebutan},
     kos::{Jenis, harga_sah, kunci_barang},
     masuk::{Anggota, Isi, Jalur},
+    notifikasi::kabar,
     organisasi::{OWNER, PENGELOLA},
 };
 
@@ -216,7 +218,7 @@ pub struct IsianKeluhan {
 }
 
 /// Teks bebas beberapa baris. Kosong bila isinya hanya spasi.
-fn cerita(kolom: &'static str, teks: &str, batas: usize) -> Result<Option<String>, Galat> {
+pub fn cerita(kolom: &'static str, teks: &str, batas: usize) -> Result<Option<String>, Galat> {
     let teks = teks.replace("\r\n", "\n").trim().to_owned();
     if teks.chars().count() > batas || teks.chars().any(|c| c.is_control() && c != '\n') {
         return Err(Galat::IsianRinci(
@@ -225,6 +227,16 @@ fn cerita(kolom: &'static str, teks: &str, batas: usize) -> Result<Option<String
         ));
     }
     Ok((!teks.is_empty()).then_some(teks))
+}
+
+/// Cukup untuk dikenali di layar pemberitahuan.
+fn potong(teks: &str) -> String {
+    let mut rapi: String = teks.split_whitespace().collect::<Vec<_>>().join(" ");
+    if let Some((akhir, _)) = rapi.char_indices().nth(140) {
+        rapi.truncate(akhir);
+        rapi.push('…');
+    }
+    rapi
 }
 
 /// Laporkan masalah di kamar atau area bersama.
@@ -293,6 +305,7 @@ pub async fn buat(
             "Masih ada 10 laporan Anda yang belum selesai. Hubungi penjaga kos.",
         ));
     }
+    let cuplikan = isi.clone();
     let id = ruang
         .buat_keluhan(&IsiKeluhan {
             properti: isian.properti,
@@ -303,8 +316,18 @@ pub async fn buat(
             foto,
         })
         .await?;
+    let kabar = kabar(
+        JenisKabar::Keluhan,
+        format!("Laporan baru: {tempat}"),
+        &potong(&cuplikan),
+        format!("/keluhan/{id}"),
+    );
+    ruang
+        .kabari(Penerima::Pengelola(isian.properti), &kabar)
+        .await?;
     ruang.catat("keluhan_dibuat", &tempat).await?;
     ruang.simpan().await?;
+    app.kabarkan(saya.organisasi).await;
     Ok((StatusCode::CREATED, Json(Dibuat { id })))
 }
 
@@ -435,10 +458,41 @@ pub async fn maju(
     let tempat = k
         .nomor
         .map_or("area bersama".into(), |n| format!("kamar {n}"));
+    // Pengelola mengabari pelapor, dan pelapor hanya mengabari bila belum beres.
+    let pelapor = k.pelapor_id == saya.pengguna.id;
+    let berita = match status {
+        StatusDomain::Dikerjakan => Some("Laporan Anda sedang dikerjakan"),
+        StatusDomain::MenungguKonfirmasi => Some("Sudah beres? Mohon dipastikan"),
+        StatusDomain::Selesai if !pelapor => Some("Laporan Anda sudah ditutup"),
+        StatusDomain::Selesai => None,
+        StatusDomain::Baru => Some("Laporan dibuka lagi"),
+    };
+    if let Some(berita) = berita {
+        let kabar = Kabar {
+            // Pelapor yang juga pengelola cukup menerima satu.
+            kunci: Some(Uuid::now_v7().to_string()),
+            ..kabar(
+                JenisKabar::Keluhan,
+                format!("{berita}: {tempat}"),
+                &potong(catatan.as_deref().unwrap_or(&k.isi)),
+                format!("/keluhan/{id}"),
+            )
+        };
+        if status == StatusDomain::Baru {
+            ruang
+                .kabari(Penerima::Pengelola(k.properti_id), &kabar)
+                .await?;
+        }
+        if !pelapor {
+            let untuk = Penerima::Orang(k.pelapor_id);
+            ruang.kabari(untuk, &kabar).await?;
+        }
+    }
     ruang
         .catat(aksi, &format!("{tempat} di {}", k.nama_properti))
         .await?;
     ruang.simpan().await?;
+    app.kabarkan(saya.organisasi).await;
     Ok(StatusCode::NO_CONTENT)
 }
 

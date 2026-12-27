@@ -11,6 +11,7 @@ use jiff::{Timestamp, ToSpan, civil::Date};
 use kos_db::{
     berkas::Pemilik,
     kontrak::{Kontrak as KontrakDb, Lingkup},
+    notifikasi::{Jenis, Kabar, Penerima},
     ruang::Ruang,
     tagihan::{
         IsiPembayaran, Metode as MetodeDb, Pembayaran as PembayaranDb,
@@ -38,6 +39,7 @@ use crate::{
     kos::harga_sah,
     kuitansi::{self, Kuitansi, nomor_kuitansi},
     masuk::{Anggota, Isi, Jalur},
+    notifikasi::kabar,
     organisasi::{OWNER, PENGELOLA},
 };
 
@@ -563,9 +565,54 @@ pub async fn catat(
     } else {
         "pembayaran_diajukan"
     };
-    ruang.catat(aksi, &sebutan(&k.nomor, &b)).await?;
+    let kamar = sebutan(&k.nomor, &b);
+    if sah {
+        kabari_bayar(
+            &mut ruang,
+            id,
+            None,
+            format!("Pembayaran diterima: {kamar}"),
+        )
+        .await?;
+    } else {
+        let judul = format!("Pembayaran menunggu pengesahan: {kamar}");
+        let isi = format!("Dicatat {}.", saya.pengguna.nama);
+        let kabar = kabar(Jenis::Pembayaran, judul, &isi, format!("/penghuni/{id}"));
+        ruang.kabari(Penerima::Owner, &kabar).await?;
+    }
+    ruang.catat(aksi, &kamar).await?;
     ruang.simpan().await?;
+    app.kabarkan(saya.organisasi).await;
     Ok((StatusCode::CREATED, Json(Dibuat { id: pembayaran })))
+}
+
+/// Kabari penghuninya, dan pencatatnya bila orang lain.
+async fn kabari_bayar(
+    ruang: &mut Ruang,
+    kontrak: Uuid,
+    pencatat: Option<Uuid>,
+    judul: String,
+) -> Result<(), Galat> {
+    let isi = "Buka untuk melihat rinciannya.";
+    let kunci = Uuid::now_v7().to_string();
+    let untuk = [
+        Some(Penerima::Kontrak(kontrak)),
+        pencatat.map(Penerima::Orang),
+    ];
+    for untuk in untuk.into_iter().flatten() {
+        // Kunci yang sama mencegah kabar ganda bila keduanya orang yang sama.
+        let kabar = Kabar {
+            kunci: Some(kunci.clone()),
+            ..kabar(
+                Jenis::Pembayaran,
+                judul.clone(),
+                isi,
+                format!("/penghuni/{kontrak}"),
+            )
+        };
+        ruang.kabari(untuk, &kabar).await?;
+    }
+    Ok(())
 }
 
 /// Pembayaran yang kontraknya sudah terkunci, beserta sebutan kamar dan hari ini.
@@ -615,8 +662,11 @@ pub async fn sahkan(
     }
     ruang.sahkan_pembayaran(id).await?;
     ruang.terbitkan(p.kontrak_id, hari_ini).await?;
+    let judul = format!("Pembayaran disahkan: {kamar}");
+    kabari_bayar(&mut ruang, p.kontrak_id, Some(p.dicatat_oleh), judul).await?;
     ruang.catat("pembayaran_disahkan", &kamar).await?;
     ruang.simpan().await?;
+    app.kabarkan(saya.organisasi).await;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -679,8 +729,19 @@ pub async fn batalkan(
             .susun_ulang(p.kontrak_id, hari_ini, |t| t.dari > hari_ini)
             .await?;
     }
+    // Ajuan yang ditarik sendiri tidak perlu dikabarkan.
+    let kata = match (p.status, status) {
+        (_, StatusPembayaranDb::Ditolak) => Some("ditolak"),
+        (StatusPembayaranDb::Sah, _) => Some("dibatalkan"),
+        _ => None,
+    };
+    if let Some(kata) = kata {
+        let judul = format!("Pembayaran {kata}: {kamar}");
+        kabari_bayar(&mut ruang, p.kontrak_id, Some(p.dicatat_oleh), judul).await?;
+    }
     ruang.catat(aksi, &kamar).await?;
     ruang.simpan().await?;
+    app.kabarkan(saya.organisasi).await;
     Ok(StatusCode::NO_CONTENT)
 }
 

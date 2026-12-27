@@ -32,6 +32,11 @@ const PRIBADI: &[&str] = &[
     "DELETE /auth/sesi/{sesi}",
     "POST /organisasi",
     "POST /undangan/gabung",
+    "GET /akun/notifikasi",
+    "PUT /akun/notifikasi",
+    "PUT /akun/push",
+    "DELETE /akun/push",
+    "POST /akun/push/coba",
 ];
 
 const O: &[&str] = &["owner"];
@@ -150,6 +155,20 @@ const ORGANISASI: &[(&str, &[&str])] = &[
     ("GET /organisasi/{organisasi}/saran-ganti", OP),
     (
         "PUT /organisasi/{organisasi}/properti/{properti}/harga-barang",
+        O,
+    ),
+    // Kotak masuk hanya berisi kabar milik akun yang masuk.
+    ("GET /organisasi/{organisasi}/notifikasi", SEMUA),
+    ("POST /organisasi/{organisasi}/notifikasi/dibaca", SEMUA),
+    ("GET /organisasi/{organisasi}/pengumuman", SEMUA),
+    ("POST /organisasi/{organisasi}/pengumuman", OP),
+    // Penjaga hanya menarik buatannya sendiri, diuji di `notifikasi.rs`.
+    (
+        "POST /organisasi/{organisasi}/pengumuman/{pengumuman}/tarik",
+        OP,
+    ),
+    (
+        "PUT /organisasi/{organisasi}/properti/{properti}/pengingat",
         O,
     ),
     ("GET /organisasi/{organisasi}/anggota", O),
@@ -370,6 +389,22 @@ impl Sasaran {
         } else {
             Uuid::nil()
         };
+        let (pengumuman, notifikasi): (Uuid, Uuid) = sqlx::query_as(
+            "WITH u AS (
+                 INSERT INTO pengumuman (organisasi_id, properti_id, kunci, judul, isi, dibuat_oleh)
+                 VALUES ($1, $2, gen_random_uuid(), 'Air mati', 'Sampai sore', $3) RETURNING id
+             ), n AS (
+                 INSERT INTO notifikasi (organisasi_id, pengguna_id, jenis, kunci, judul, isi, tujuan, pengumuman_id)
+                 SELECT $1, $3, 'pengumuman', id, 'Air mati', 'Sampai sore', '/pengumuman', id FROM u RETURNING id
+             )
+             SELECT u.id, n.id FROM u, n",
+        )
+        .bind(self.organisasi)
+        .bind(self.properti)
+        .bind(self.pembuat)
+        .fetch_one(pool)
+        .await
+        .expect("sasaran pengumuman");
         self.berkas = bebas;
         self.tipe = tipe;
         self.kosong = kosong;
@@ -399,6 +434,7 @@ impl Sasaran {
             .replace("{pembayaran}", &pembayaran.to_string())
             .replace("{keluhan}", &keluhan.to_string())
             .replace("{foto}", &foto.to_string())
+            .replace("{pengumuman}", &pengumuman.to_string())
             .replace("{pengeluaran}", &pengeluaran.to_string())
             .replace("{barang}", &barang.to_string());
         (
@@ -419,6 +455,8 @@ impl Sasaran {
                 keluhan,
                 pengeluaran,
                 foto,
+                pengumuman,
+                notifikasi,
             ],
         )
     }
@@ -436,7 +474,10 @@ impl Sasaran {
         if rute.ends_with("/pengeluaran") {
             isi["berkas"] = Value::Null;
         }
-        if rute.ends_with("/keluhan") || rute.ends_with("/pengeluaran") {
+        if ["/keluhan", "/pengeluaran", "/pengumuman"]
+            .iter()
+            .any(|r| rute.ends_with(r))
+        {
             isi["properti"] = json!(self.properti);
         }
         if rute.ends_with("/servis") {
@@ -497,6 +538,10 @@ impl Sasaran {
             "catatan": "Uji",
             "kategori": "listrik",
             "keluhan": null,
+            "judul": "Air mati",
+            "tujuan": "/pengumuman",
+            "hari": [-7, 0],
+            "jam": 8,
         })
     }
 }
@@ -560,6 +605,8 @@ async fn rute_menolak_yang_tidak_berhak(pool: PgPool) {
             && *rute != "GET /organisasi/{organisasi}/keluhan"
             && *rute != "GET /organisasi/{organisasi}/pengeluaran"
             && !path.ends_with("/saran-ganti")
+            && !path.contains("/notifikasi")
+            && *rute != "GET /organisasi/{organisasi}/pengumuman"
             && *rute != "GET /organisasi/{organisasi}/tagihan"
             && *rute != "GET /organisasi/{organisasi}/pembayaran"
             && *rute != "GET /organisasi/{organisasi}/kontrak"

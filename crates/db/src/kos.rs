@@ -69,10 +69,14 @@ pub struct Bangunan {
     pub denda_maks: i64,
     /// Petunjuk pembayaran untuk penghuni, misalnya nomor rekening.
     pub cara_bayar: String,
+    /// Hari pengingat tagihan, dihitung dari jatuh tempo.
+    pub ingatkan_hari: Vec<i16>,
+    /// Jam pengingat di lokasi kos.
+    pub ingatkan_jam: i16,
 }
 
 const BANGUNAN: &str = "SELECT id, nama, zona_waktu::text AS zona_waktu, jumlah_lantai,
-        tenggang_hari, denda_per_hari, denda_maks, cara_bayar
+        tenggang_hari, denda_per_hari, denda_maks, cara_bayar, ingatkan_hari, ingatkan_jam
     FROM properti p";
 
 #[derive(Debug, FromRow)]

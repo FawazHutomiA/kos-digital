@@ -2,6 +2,7 @@ use anyhow::{Context, bail};
 use kos_api::{Aplikasi, aplikasi, openapi, rahasia};
 use kos_berkas::Gudang;
 use kos_domain::akun::Identitas;
+use kos_kabar::Pengirim;
 use sqlx::PgPool;
 use tokio::net::TcpListener;
 use tracing_subscriber::EnvFilter;
@@ -85,11 +86,16 @@ async fn jalan() -> anyhow::Result<()> {
     if !gudang.aktif() {
         tracing::warn!("penyimpanan berkas mati: bukti transfer dan cadangan tidak tersedia");
     }
+    let pengirim = Pengirim::dari_lingkungan()?;
+    if !pengirim.email_aktif() {
+        tracing::warn!("email mati: isi RESEND_API_KEY dan EMAIL_DARI untuk menyalakannya");
+    }
     let pendengar = TcpListener::bind(env("ALAMAT_API")?).await?;
     tracing::info!(alamat = %pendengar.local_addr()?, "API siap");
     let aplikasi = aplikasi(Aplikasi {
         pool: pool.clone(),
         gudang,
+        pengirim,
         database: Some(database.into()),
         rahasia_cron: env("CRON_SECRET")
             .ok()

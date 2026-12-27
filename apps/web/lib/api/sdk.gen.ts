@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AkhiriKontrakData, AkhiriKontrakErrors, AkhiriKontrakResponses, AkhiriSesiData, AkhiriSesiErrors, AkhiriSesiResponses, ArsipkanKamarData, ArsipkanKamarErrors, ArsipkanKamarResponses, AturAnggotaData, AturAnggotaErrors, AturAnggotaResponses, AturBarangData, AturBarangErrors, AturBarangResponses, AturHargaBarangData, AturHargaBarangErrors, AturHargaBarangResponses, AturJaminanData, AturJaminanErrors, AturJaminanResponses, AturKamarData, AturKamarErrors, AturKamarResponses, AturPenghuniData, AturPenghuniErrors, AturPenghuniResponses, AturPropertiData, AturPropertiErrors, AturPropertiResponses, AturTagihanData, AturTagihanErrors, AturTagihanResponses, AturTipeData, AturTipeErrors, AturTipeResponses, BatalkanKontrakData, BatalkanKontrakErrors, BatalkanKontrakResponses, BatalkanPembayaranData, BatalkanPembayaranErrors, BatalkanPembayaranResponses, BatalkanPengeluaranData, BatalkanPengeluaranErrors, BatalkanPengeluaranResponses, BatalkanTagihanData, BatalkanTagihanErrors, BatalkanTagihanResponses, BatalkanUndanganData, BatalkanUndanganErrors, BatalkanUndanganResponses, BuatKeluhanData, BuatKeluhanErrors, BuatKeluhanResponses, BuatKontrakData, BuatKontrakErrors, BuatKontrakResponses, BuatOrganisasiData, BuatOrganisasiErrors, BuatOrganisasiResponses, BuatPropertiData, BuatPropertiErrors, BuatPropertiResponses, BuatTautanSandiData, BuatTautanSandiErrors, BuatTautanSandiResponses, BuatTipeData, BuatTipeErrors, BuatTipeResponses, BuatUndanganData, BuatUndanganErrors, BuatUndanganResponses, BukaBuktiData, BukaBuktiErrors, BukaBuktiResponses, BukaFotoKeluhanData, BukaFotoKeluhanErrors, BukaFotoKeluhanResponses, BukaKamarData, BukaKamarErrors, BukaKamarResponses, BukaKeluhanData, BukaKeluhanErrors, BukaKeluhanResponses, BukaKontrakData, BukaKontrakErrors, BukaKontrakResponses, BukaKuitansiData, BukaKuitansiErrors, BukaKuitansiResponses, BukaNotaData, BukaNotaErrors, BukaNotaResponses, BukaPropertiData, BukaPropertiErrors, BukaPropertiResponses, BukaTagihanData, BukaTagihanErrors, BukaTagihanResponses, CabutAnggotaData, CabutAnggotaErrors, CabutAnggotaResponses, CatatPembayaranData, CatatPembayaranErrors, CatatPembayaranResponses, CatatPengeluaranData, CatatPengeluaranErrors, CatatPengeluaranResponses, CatatServisData, CatatServisErrors, CatatServisResponses, DaftarAnggotaData, DaftarAnggotaErrors, DaftarAnggotaResponses, DaftarData, DaftarErrors, DaftarKeluhanData, DaftarKeluhanErrors, DaftarKeluhanResponses, DaftarKontrakData, DaftarKontrakErrors, DaftarKontrakResponses, DaftarPembayaranData, DaftarPembayaranErrors, DaftarPembayaranResponses, DaftarPengeluaranData, DaftarPengeluaranErrors, DaftarPengeluaranResponses, DaftarPropertiData, DaftarPropertiErrors, DaftarPropertiResponses, DaftarResponses, DaftarSaranGantiData, DaftarSaranGantiErrors, DaftarSaranGantiResponses, DaftarSesiData, DaftarSesiErrors, DaftarSesiResponses, DaftarTagihanData, DaftarTagihanErrors, DaftarTagihanResponses, DaftarUndanganData, DaftarUndanganErrors, DaftarUndanganResponses, GabungData, GabungErrors, GabungResponses, GantiBarangData, GantiBarangErrors, GantiBarangResponses, HapusDendaData, HapusDendaErrors, HapusDendaResponses, HapusTipeData, HapusTipeErrors, HapusTipeResponses, HidupData, HidupResponses, KeluarData, KeluarErrors, KeluarResponses, LangkahKeluhanData, LangkahKeluhanErrors, LangkahKeluhanResponses, MasukData, MasukErrors, MasukResponses, PeriksaUndanganData, PeriksaUndanganErrors, PeriksaUndanganResponses, PerpanjangKontrakData, PerpanjangKontrakErrors, PerpanjangKontrakResponses, PindahKamarData, PindahKamarErrors, PindahKamarResponses, RencanaKeluarData, RencanaKeluarErrors, RencanaKeluarResponses, RiwayatData, RiwayatErrors, RiwayatResponses, SahkanPembayaranData, SahkanPembayaranErrors, SahkanPembayaranResponses, SandiBaruData, SandiBaruErrors, SandiBaruResponses, SayaData, SayaErrors, SayaResponses, SetujuiKontrakData, SetujuiKontrakErrors, SetujuiKontrakResponses, StatusData, StatusErrors, StatusResponses, TambahKamarData, TambahKamarErrors, TambahKamarResponses, TerimaUndanganData, TerimaUndanganErrors, TerimaUndanganResponses, UndangPenghuniData, UndangPenghuniErrors, UndangPenghuniResponses, UnggahBerkasData, UnggahBerkasErrors, UnggahBerkasResponses, UnggahBuktiData, UnggahBuktiErrors, UnggahBuktiResponses } from './types.gen';
+import type { AkhiriKontrakData, AkhiriKontrakErrors, AkhiriKontrakResponses, AkhiriSesiData, AkhiriSesiErrors, AkhiriSesiResponses, ArsipkanKamarData, ArsipkanKamarErrors, ArsipkanKamarResponses, AturAnggotaData, AturAnggotaErrors, AturAnggotaResponses, AturBarangData, AturBarangErrors, AturBarangResponses, AturHargaBarangData, AturHargaBarangErrors, AturHargaBarangResponses, AturJaminanData, AturJaminanErrors, AturJaminanResponses, AturKabarData, AturKabarErrors, AturKabarResponses, AturKamarData, AturKamarErrors, AturKamarResponses, AturPenghuniData, AturPenghuniErrors, AturPenghuniResponses, AturPengingatData, AturPengingatErrors, AturPengingatResponses, AturPropertiData, AturPropertiErrors, AturPropertiResponses, AturTagihanData, AturTagihanErrors, AturTagihanResponses, AturTipeData, AturTipeErrors, AturTipeResponses, BatalkanKontrakData, BatalkanKontrakErrors, BatalkanKontrakResponses, BatalkanPembayaranData, BatalkanPembayaranErrors, BatalkanPembayaranResponses, BatalkanPengeluaranData, BatalkanPengeluaranErrors, BatalkanPengeluaranResponses, BatalkanTagihanData, BatalkanTagihanErrors, BatalkanTagihanResponses, BatalkanUndanganData, BatalkanUndanganErrors, BatalkanUndanganResponses, BuatKeluhanData, BuatKeluhanErrors, BuatKeluhanResponses, BuatKontrakData, BuatKontrakErrors, BuatKontrakResponses, BuatOrganisasiData, BuatOrganisasiErrors, BuatOrganisasiResponses, BuatPengumumanData, BuatPengumumanErrors, BuatPengumumanResponses, BuatPropertiData, BuatPropertiErrors, BuatPropertiResponses, BuatTautanSandiData, BuatTautanSandiErrors, BuatTautanSandiResponses, BuatTipeData, BuatTipeErrors, BuatTipeResponses, BuatUndanganData, BuatUndanganErrors, BuatUndanganResponses, BukaBuktiData, BukaBuktiErrors, BukaBuktiResponses, BukaFotoKeluhanData, BukaFotoKeluhanErrors, BukaFotoKeluhanResponses, BukaKamarData, BukaKamarErrors, BukaKamarResponses, BukaKeluhanData, BukaKeluhanErrors, BukaKeluhanResponses, BukaKontrakData, BukaKontrakErrors, BukaKontrakResponses, BukaKuitansiData, BukaKuitansiErrors, BukaKuitansiResponses, BukaNotaData, BukaNotaErrors, BukaNotaResponses, BukaPropertiData, BukaPropertiErrors, BukaPropertiResponses, BukaTagihanData, BukaTagihanErrors, BukaTagihanResponses, CabutAnggotaData, CabutAnggotaErrors, CabutAnggotaResponses, CatatPembayaranData, CatatPembayaranErrors, CatatPembayaranResponses, CatatPengeluaranData, CatatPengeluaranErrors, CatatPengeluaranResponses, CatatServisData, CatatServisErrors, CatatServisResponses, CobaPushData, CobaPushErrors, CobaPushResponses, DaftarAnggotaData, DaftarAnggotaErrors, DaftarAnggotaResponses, DaftarData, DaftarErrors, DaftarKeluhanData, DaftarKeluhanErrors, DaftarKeluhanResponses, DaftarKontrakData, DaftarKontrakErrors, DaftarKontrakResponses, DaftarPembayaranData, DaftarPembayaranErrors, DaftarPembayaranResponses, DaftarPengeluaranData, DaftarPengeluaranErrors, DaftarPengeluaranResponses, DaftarPengumumanData, DaftarPengumumanErrors, DaftarPengumumanResponses, DaftarPropertiData, DaftarPropertiErrors, DaftarPropertiResponses, DaftarResponses, DaftarSaranGantiData, DaftarSaranGantiErrors, DaftarSaranGantiResponses, DaftarSesiData, DaftarSesiErrors, DaftarSesiResponses, DaftarTagihanData, DaftarTagihanErrors, DaftarTagihanResponses, DaftarUndanganData, DaftarUndanganErrors, DaftarUndanganResponses, GabungData, GabungErrors, GabungResponses, GantiBarangData, GantiBarangErrors, GantiBarangResponses, HapusDendaData, HapusDendaErrors, HapusDendaResponses, HapusTipeData, HapusTipeErrors, HapusTipeResponses, HidupData, HidupResponses, KeluarData, KeluarErrors, KeluarResponses, KotakMasukData, KotakMasukErrors, KotakMasukResponses, LangkahKeluhanData, LangkahKeluhanErrors, LangkahKeluhanResponses, MasukData, MasukErrors, MasukResponses, MatikanPushData, MatikanPushErrors, MatikanPushResponses, NyalakanPushData, NyalakanPushErrors, NyalakanPushResponses, PengaturanKabarData, PengaturanKabarErrors, PengaturanKabarResponses, PeriksaUndanganData, PeriksaUndanganErrors, PeriksaUndanganResponses, PerpanjangKontrakData, PerpanjangKontrakErrors, PerpanjangKontrakResponses, PindahKamarData, PindahKamarErrors, PindahKamarResponses, RencanaKeluarData, RencanaKeluarErrors, RencanaKeluarResponses, RiwayatData, RiwayatErrors, RiwayatResponses, SahkanPembayaranData, SahkanPembayaranErrors, SahkanPembayaranResponses, SandiBaruData, SandiBaruErrors, SandiBaruResponses, SayaData, SayaErrors, SayaResponses, SetujuiKontrakData, SetujuiKontrakErrors, SetujuiKontrakResponses, StatusData, StatusErrors, StatusResponses, TambahKamarData, TambahKamarErrors, TambahKamarResponses, TandaiDibacaData, TandaiDibacaErrors, TandaiDibacaResponses, TarikPengumumanData, TarikPengumumanErrors, TarikPengumumanResponses, TerimaUndanganData, TerimaUndanganErrors, TerimaUndanganResponses, UndangPenghuniData, UndangPenghuniErrors, UndangPenghuniResponses, UnggahBerkasData, UnggahBerkasErrors, UnggahBerkasResponses, UnggahBuktiData, UnggahBuktiErrors, UnggahBuktiResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -17,6 +17,36 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
      */
     meta?: keyof ClientMeta extends never ? Record<string, unknown> : ClientMeta;
 };
+
+export const pengaturanKabar = <ThrowOnError extends boolean = false>(options?: Options<PengaturanKabarData, ThrowOnError>): RequestResult<PengaturanKabarResponses, PengaturanKabarErrors, ThrowOnError> => (options?.client ?? client).get<PengaturanKabarResponses, PengaturanKabarErrors, ThrowOnError>({ url: '/api/v1/akun/notifikasi', ...options });
+
+export const aturKabar = <ThrowOnError extends boolean = false>(options: Options<AturKabarData, ThrowOnError>): RequestResult<AturKabarResponses, AturKabarErrors, ThrowOnError> => (options.client ?? client).put<AturKabarResponses, AturKabarErrors, ThrowOnError>({
+    url: '/api/v1/akun/notifikasi',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const matikanPush = <ThrowOnError extends boolean = false>(options?: Options<MatikanPushData, ThrowOnError>): RequestResult<MatikanPushResponses, MatikanPushErrors, ThrowOnError> => (options?.client ?? client).delete<MatikanPushResponses, MatikanPushErrors, ThrowOnError>({ url: '/api/v1/akun/push', ...options });
+
+/**
+ * Nyalakan push untuk perangkat ini. Berhenti sendiri saat perangkatnya keluar.
+ */
+export const nyalakanPush = <ThrowOnError extends boolean = false>(options: Options<NyalakanPushData, ThrowOnError>): RequestResult<NyalakanPushResponses, NyalakanPushErrors, ThrowOnError> => (options.client ?? client).put<NyalakanPushResponses, NyalakanPushErrors, ThrowOnError>({
+    url: '/api/v1/akun/push',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Kirim pesan percobaan ke perangkat ini.
+ */
+export const cobaPush = <ThrowOnError extends boolean = false>(options?: Options<CobaPushData, ThrowOnError>): RequestResult<CobaPushResponses, CobaPushErrors, ThrowOnError> => (options?.client ?? client).post<CobaPushResponses, CobaPushErrors, ThrowOnError>({ url: '/api/v1/akun/push/coba', ...options });
 
 /**
  * Owner membuat akun beserta organisasinya, lalu langsung masuk.
@@ -327,6 +357,23 @@ export const setujuiKontrak = <ThrowOnError extends boolean = false>(options: Op
 export const bukaTagihan = <ThrowOnError extends boolean = false>(options: Options<BukaTagihanData, ThrowOnError>): RequestResult<BukaTagihanResponses, BukaTagihanErrors, ThrowOnError> => (options.client ?? client).get<BukaTagihanResponses, BukaTagihanErrors, ThrowOnError>({ url: '/api/v1/organisasi/{organisasi}/kontrak/{kontrak}/tagihan', ...options });
 
 /**
+ * Kabar untuk akun ini saja, apa pun perannya.
+ */
+export const kotakMasuk = <ThrowOnError extends boolean = false>(options: Options<KotakMasukData, ThrowOnError>): RequestResult<KotakMasukResponses, KotakMasukErrors, ThrowOnError> => (options.client ?? client).get<KotakMasukResponses, KotakMasukErrors, ThrowOnError>({ url: '/api/v1/organisasi/{organisasi}/notifikasi', ...options });
+
+/**
+ * Kabar dianggap dibaca saat halaman tujuannya dibuka, lewat jalan mana pun.
+ */
+export const tandaiDibaca = <ThrowOnError extends boolean = false>(options: Options<TandaiDibacaData, ThrowOnError>): RequestResult<TandaiDibacaResponses, TandaiDibacaErrors, ThrowOnError> => (options.client ?? client).post<TandaiDibacaResponses, TandaiDibacaErrors, ThrowOnError>({
+    url: '/api/v1/organisasi/{organisasi}/notifikasi/dibaca',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
  * Semua yang menunggu keputusan owner, lalu yang terakhir dicatat.
  */
 export const daftarPembayaran = <ThrowOnError extends boolean = false>(options: Options<DaftarPembayaranData, ThrowOnError>): RequestResult<DaftarPembayaranResponses, DaftarPembayaranErrors, ThrowOnError> => (options.client ?? client).get<DaftarPembayaranResponses, DaftarPembayaranErrors, ThrowOnError>({ url: '/api/v1/organisasi/{organisasi}/pembayaran', ...options });
@@ -398,6 +445,25 @@ export const aturPenghuni = <ThrowOnError extends boolean = false>(options: Opti
  */
 export const undangPenghuni = <ThrowOnError extends boolean = false>(options: Options<UndangPenghuniData, ThrowOnError>): RequestResult<UndangPenghuniResponses, UndangPenghuniErrors, ThrowOnError> => (options.client ?? client).post<UndangPenghuniResponses, UndangPenghuniErrors, ThrowOnError>({ url: '/api/v1/organisasi/{organisasi}/penghuni/{penghuni}/undangan', ...options });
 
+export const daftarPengumuman = <ThrowOnError extends boolean = false>(options: Options<DaftarPengumumanData, ThrowOnError>): RequestResult<DaftarPengumumanResponses, DaftarPengumumanErrors, ThrowOnError> => (options.client ?? client).get<DaftarPengumumanResponses, DaftarPengumumanErrors, ThrowOnError>({ url: '/api/v1/organisasi/{organisasi}/pengumuman', ...options });
+
+/**
+ * Umumkan ke semua penghuni satu properti.
+ */
+export const buatPengumuman = <ThrowOnError extends boolean = false>(options: Options<BuatPengumumanData, ThrowOnError>): RequestResult<BuatPengumumanResponses, BuatPengumumanErrors, ThrowOnError> => (options.client ?? client).post<BuatPengumumanResponses, BuatPengumumanErrors, ThrowOnError>({
+    url: '/api/v1/organisasi/{organisasi}/pengumuman',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Pengumuman yang ditarik hilang dari halaman dan kotak masuk penghuni.
+ */
+export const tarikPengumuman = <ThrowOnError extends boolean = false>(options: Options<TarikPengumumanData, ThrowOnError>): RequestResult<TarikPengumumanResponses, TarikPengumumanErrors, ThrowOnError> => (options.client ?? client).post<TarikPengumumanResponses, TarikPengumumanErrors, ThrowOnError>({ url: '/api/v1/organisasi/{organisasi}/pengumuman/{pengumuman}/tarik', ...options });
+
 /**
  * Owner melihat semua properti, peran lain hanya yang ditugaskan kepadanya.
  */
@@ -468,6 +534,15 @@ export const aturHargaBarang = <ThrowOnError extends boolean = false>(options: O
 
 export const tambahKamar = <ThrowOnError extends boolean = false>(options: Options<TambahKamarData, ThrowOnError>): RequestResult<TambahKamarResponses, TambahKamarErrors, ThrowOnError> => (options.client ?? client).post<TambahKamarResponses, TambahKamarErrors, ThrowOnError>({
     url: '/api/v1/organisasi/{organisasi}/properti/{properti}/kamar',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const aturPengingat = <ThrowOnError extends boolean = false>(options: Options<AturPengingatData, ThrowOnError>): RequestResult<AturPengingatResponses, AturPengingatErrors, ThrowOnError> => (options.client ?? client).put<AturPengingatResponses, AturPengingatErrors, ThrowOnError>({
+    url: '/api/v1/organisasi/{organisasi}/properti/{properti}/pengingat',
     ...options,
     headers: {
         'Content-Type': 'application/json',

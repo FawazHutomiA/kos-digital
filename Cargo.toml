@@ -12,6 +12,7 @@ publish = false
 kos-berkas = { path = "crates/berkas" }
 kos-domain = { path = "crates/domain" }
 kos-db = { path = "crates/db" }
+kos-kabar = { path = "crates/kabar" }
 kos-worker = { path = "crates/worker" }
 
 anyhow = "1.0.105"
@@ -25,6 +26,7 @@ jiff = { version = "1.1.1", features = ["serde"] }
 jiff-sqlx = { version = "1.0.0", features = ["postgres"] }
 pdf-writer = "0.16.0"
 reqwest = { version = "0.13.5", default-features = false, features = ["rustls-no-provider"] }
+ring = "0.17.14"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1"

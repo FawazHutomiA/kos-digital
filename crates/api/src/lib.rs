@@ -8,6 +8,7 @@ mod kontrak;
 mod kos;
 mod kuitansi;
 mod masuk;
+mod notifikasi;
 mod organisasi;
 mod perawatan;
 pub mod rahasia;
@@ -23,6 +24,7 @@ use axum::{
     routing::get,
 };
 use kos_berkas::Gudang;
+use kos_kabar::Pengirim;
 use kos_worker::Lingkungan;
 use sqlx::PgPool;
 use tower_http::{
@@ -33,6 +35,7 @@ use tower_http::{
 };
 use utoipa::OpenApi;
 use utoipa_axum::{router::OpenApiRouter, routes};
+use uuid::Uuid;
 
 pub use galat::{Galat, KodeGalat};
 
@@ -42,6 +45,7 @@ const ID_PERMINTAAN: HeaderName = HeaderName::from_static("x-request-id");
 pub struct Aplikasi {
     pub pool: PgPool,
     pub gudang: Gudang,
+    pub pengirim: Pengirim,
     /// Alamat database untuk pencadangan harian.
     pub database: Option<Arc<str>>,
     /// Kata kunci dari Vercel Schedules. Bila kosong, jadwal tidak bisa dipanggil.
@@ -53,8 +57,25 @@ impl Aplikasi {
         Lingkungan {
             pool: self.pool.clone(),
             gudang: self.gudang.clone(),
+            pengirim: self.pengirim.clone(),
             database: self.database.clone(),
         }
+    }
+
+    /// Kirim salinan kabar yang baru saja tersimpan. Kegagalannya tidak pernah
+    /// membatalkan permintaan, dan sisanya diurus jadwal setiap jam.
+    async fn kabarkan(&self, organisasi: Uuid) {
+        let (pool, pengirim) = (self.pool.clone(), self.pengirim.clone());
+        let tugas = tokio::spawn(async move {
+            let batas = Duration::from_secs(10);
+            if let Err(e) = kos_worker::kirim(&pool, &pengirim, Some(organisasi), batas).await {
+                tracing::warn!(sebab = format!("{e:#}"), "kabar belum terkirim");
+            }
+        });
+        // Ditunggu sebentar, karena Vercel boleh membekukan server setelah menjawab.
+        tokio::time::timeout(Duration::from_secs(3), tugas)
+            .await
+            .ok();
     }
 }
 
@@ -108,6 +129,14 @@ fn rute() -> OpenApiRouter<Aplikasi> {
         .routes(routes!(tagihan::batalkan_tagihan))
         .routes(routes!(tagihan::hapus_denda))
         .routes(routes!(tagihan::atur))
+        .routes(routes!(notifikasi::kotak_masuk))
+        .routes(routes!(notifikasi::baca))
+        .routes(routes!(notifikasi::daftar_pengumuman, notifikasi::umumkan))
+        .routes(routes!(notifikasi::tarik))
+        .routes(routes!(notifikasi::atur_pengingat))
+        .routes(routes!(notifikasi::pengaturan, notifikasi::atur))
+        .routes(routes!(notifikasi::nyalakan, notifikasi::matikan))
+        .routes(routes!(notifikasi::coba))
         .routes(routes!(perawatan::daftar, perawatan::buat))
         .routes(routes!(perawatan::buka))
         .routes(routes!(perawatan::maju))
@@ -156,6 +185,7 @@ pub fn aplikasi(state: Aplikasi) -> Router {
         ))
         // Di luar batas 15 detik, karena pekerjaan harian boleh lebih lama.
         .route("/api/v1/cron/harian", get(jadwal::harian))
+        .route("/api/v1/cron/pengingat", get(jadwal::pengingat))
         .with_state(state)
         .layer(DefaultBodyLimit::max(64 * 1024))
         // Jawaban berisi data pribadi, jadi tidak boleh disimpan perantara mana pun.

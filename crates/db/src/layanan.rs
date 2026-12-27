@@ -5,6 +5,7 @@ use sqlx::PgPool;
 pub const JADWAL_HARIAN: &str = "jadwal_harian";
 pub const ANTREAN: &str = "antrean";
 pub const CADANGAN: &str = "cadangan";
+pub const PENGINGAT: &str = "pengingat";
 
 pub struct Database {
     pub versi: String,

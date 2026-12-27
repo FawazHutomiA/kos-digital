@@ -5,6 +5,7 @@
 //! tiba, lalu antrean dikerjakan sampai habis.
 
 mod cadangan;
+mod kabar;
 
 use std::{sync::Arc, time::Duration};
 
@@ -13,12 +14,14 @@ use apalis::prelude::*;
 use apalis_postgres::PostgresStorage;
 use jiff::Timestamp;
 use kos_berkas::Gudang;
-use kos_db::{akun, antrean, berkas, layanan, tagihan};
+use kos_db::{akun, antrean, berkas, layanan, notifikasi, tagihan};
+use kos_kabar::Pengirim;
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use uuid::Uuid;
 
 pub use cadangan::{cadangkan, letak_cadangan, pulihkan};
+pub use kabar::{coba_push, kirim, kunci_push};
 
 /// Di bawah batas waktu fungsi Vercel. Sisa pekerjaan tetap aman di antrean.
 const BATAS_KERJA: Duration = Duration::from_secs(50);
@@ -28,6 +31,7 @@ const BATAS_KERJA: Duration = Duration::from_secs(50);
 pub struct Lingkungan {
     pub pool: PgPool,
     pub gudang: Gudang,
+    pub pengirim: Pengirim,
     /// Alamat database untuk pencadangan. Kosong berarti tidak dicadangkan.
     pub database: Option<Arc<str>>,
 }
@@ -80,6 +84,7 @@ pub async fn siapkan_antrean(pool: &PgPool) -> anyhow::Result<PostgresStorage<Pe
 pub async fn harian(l: &Lingkungan) -> anyhow::Result<()> {
     let pool = &l.pool;
     akun::bersihkan(pool).await?;
+    notifikasi::bersihkan(pool).await?;
     let mut penyimpanan = PostgresStorage::new(pool);
     penyimpanan.push(Pekerjaan::PeriksaAntrean).await?;
     for (organisasi, properti) in tagihan::properti_ditagih(pool).await? {
@@ -109,6 +114,30 @@ pub async fn harian(l: &Lingkungan) -> anyhow::Result<()> {
         bail!("{tersisa} pekerjaan belum selesai");
     }
     layanan::catat_detak(pool, layanan::JADWAL_HARIAN, Timestamp::now()).await?;
+    Ok(())
+}
+
+/// Dipanggil setiap jam di siang hari: taruh pengingat yang sudah waktunya, lalu
+/// kirim semua kabar yang tertunda. Aman dipanggil dua kali.
+pub async fn ingatkan(l: &Lingkungan, kini: Timestamp) -> anyhow::Result<()> {
+    let pool = &l.pool;
+    let mut gagal = 0;
+    for (organisasi, properti) in notifikasi::properti_diingatkan(pool).await? {
+        // Kegagalan di satu pelanggan tidak menghentikan yang lain.
+        match notifikasi::ingatkan_properti(pool, organisasi, properti, kini).await {
+            Ok(masuk) if masuk > 0 => tracing::info!(%properti, masuk, "pengingat dibuat"),
+            Ok(_) => {}
+            Err(sebab) => {
+                gagal += 1;
+                tracing::error!(%properti, %sebab, "pengingat gagal dibuat");
+            }
+        }
+    }
+    kirim(pool, &l.pengirim, None, BATAS_KERJA).await?;
+    if gagal > 0 {
+        bail!("pengingat gagal di {gagal} properti");
+    }
+    layanan::catat_detak(pool, layanan::PENGINGAT, kini).await?;
     Ok(())
 }
 

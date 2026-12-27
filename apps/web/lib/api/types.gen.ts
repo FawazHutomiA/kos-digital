@@ -53,6 +53,7 @@ export type Bangunan = {
      */
     kamar: Array<Kamar>;
     nama: string;
+    pengingat: Pengingat | null;
     tipe: Array<TipeKamar>;
     zona_waktu: ZonaWaktu;
 };
@@ -291,12 +292,26 @@ export type IsianDaftar = {
     organisasi: string;
 };
 
+export type IsianDibaca = {
+    /**
+     * Halaman yang dibuka, sama seperti `tujuan` kabarnya. Kosong berarti semuanya.
+     */
+    tujuan: string | null;
+};
+
 export type IsianGanti = {
     tanggal: string;
 };
 
 export type IsianJaminan = {
     jaminan: number;
+};
+
+export type IsianKabar = {
+    /**
+     * Kirim email bila pemberitahuan tidak sampai ke perangkat.
+     */
+    kabar_email: boolean;
 };
 
 export type IsianKamar = {
@@ -450,6 +465,16 @@ export type IsianPenghuni = {
     wali: IsianWali | null;
 };
 
+export type IsianPengumuman = {
+    isi: string;
+    judul: string;
+    /**
+     * Dibuat sekali per formulir. Kiriman ulang tidak diumumkan lagi.
+     */
+    kunci: string;
+    properti: string;
+};
+
 export type IsianPerpanjang = {
     /**
      * Harga dan periode baru berlaku mulai tanggal ini.
@@ -484,6 +509,15 @@ export type IsianProperti = {
     jumlah_lantai: number;
     nama: string;
     zona_waktu: ZonaWaktu;
+};
+
+/**
+ * Isi `PushSubscription` dari browser.
+ */
+export type IsianPush = {
+    alamat: string;
+    auth: string;
+    p256dh: string;
 };
 
 export type IsianRencana = {
@@ -567,6 +601,8 @@ export type IsianWali = {
 
 export type Jenis = 'ac' | 'kipas' | 'kasur' | 'lemari' | 'meja' | 'kamar_mandi' | 'lampu';
 
+export type JenisNotifikasi = 'tagihan' | 'pembayaran' | 'keluhan' | 'pengumuman';
+
 export type Kamar = {
     diarsipkan: boolean;
     /**
@@ -642,11 +678,32 @@ export type Kondisi = 'baik' | 'rusak' | 'hilang';
 
 export type KondisiLayanan = 'berjalan' | 'berhenti' | 'belum_pernah';
 
+export type KotakMasuk = {
+    belum_dibaca: number;
+    /**
+     * Paling banyak 100, yang terbaru lebih dulu.
+     */
+    notifikasi: Array<Notifikasi>;
+};
+
 export type Langkah = 'kerjakan' | 'selesaikan' | 'tutup' | 'buka_lagi';
 
 export type Metode = 'tunai' | 'transfer' | 'jaminan';
 
-export type NamaLayanan = 'jadwal_harian' | 'cadangan_harian';
+export type NamaLayanan = 'jadwal_harian' | 'cadangan_harian' | 'pengingat';
+
+export type Notifikasi = {
+    dibaca: boolean;
+    dibuat_pada: string;
+    id: string;
+    isi: string;
+    jenis: JenisNotifikasi;
+    judul: string;
+    /**
+     * Halaman di dalam kos ini, misalnya `/tagihan`.
+     */
+    tujuan: string;
+};
 
 export type OrganisasiSaya = {
     id: string;
@@ -680,6 +737,23 @@ export type Pembayaran = {
      * Tanggal uangnya diterima.
      */
     tanggal: string;
+};
+
+export type PengaturanKabar = {
+    /**
+     * Email sudah disiapkan di server.
+     */
+    email_aktif: boolean;
+    kabar_email: boolean;
+    /**
+     * Kunci publik server untuk mendaftarkan browser.
+     */
+    kunci_push: string;
+    /**
+     * Alamat push yang terdaftar untuk perangkat ini. Browser membandingkannya
+     * dengan langganannya sendiri.
+     */
+    push: string | null;
 };
 
 export type Pengeluaran = {
@@ -716,6 +790,34 @@ export type Penghuni = {
     persetujuan_pada: string;
     punya_akun: boolean;
     wali: Wali | null;
+};
+
+export type Pengingat = {
+    /**
+     * Dihitung dari jatuh tempo, negatif berarti sebelumnya. Kosong berarti
+     * tanpa pengingat. Pilihannya -14, -7, -3, -1, 0, 1, 3, 7, dan 14.
+     */
+    hari: Array<number>;
+    /**
+     * Jam di lokasi kos, 6 sampai 20.
+     */
+    jam: number;
+};
+
+export type Pengumuman = {
+    bisa_ditarik: boolean;
+    dibaca: number | null;
+    dibuat_pada: string;
+    id: string;
+    isi: string;
+    judul: string;
+    nama_properti: string;
+    pembuat: string;
+    /**
+     * Penghuni berakun yang dikirimi. Kosong untuk penghuni.
+     */
+    penerima: number | null;
+    properti: string;
 };
 
 export type Peran = 'owner' | 'penjaga' | 'penghuni';
@@ -1013,6 +1115,103 @@ export type Wali = {
 };
 
 export type ZonaWaktu = 'wib' | 'wita' | 'wit';
+
+export type PengaturanKabarData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/akun/notifikasi';
+};
+
+export type PengaturanKabarErrors = {
+    401: IsiGalat;
+};
+
+export type PengaturanKabarError = PengaturanKabarErrors[keyof PengaturanKabarErrors];
+
+export type PengaturanKabarResponses = {
+    200: PengaturanKabar;
+};
+
+export type PengaturanKabarResponse = PengaturanKabarResponses[keyof PengaturanKabarResponses];
+
+export type AturKabarData = {
+    body: IsianKabar;
+    path?: never;
+    query?: never;
+    url: '/api/v1/akun/notifikasi';
+};
+
+export type AturKabarErrors = {
+    401: IsiGalat;
+};
+
+export type AturKabarError = AturKabarErrors[keyof AturKabarErrors];
+
+export type AturKabarResponses = {
+    204: void;
+};
+
+export type AturKabarResponse = AturKabarResponses[keyof AturKabarResponses];
+
+export type MatikanPushData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/akun/push';
+};
+
+export type MatikanPushErrors = {
+    401: IsiGalat;
+};
+
+export type MatikanPushError = MatikanPushErrors[keyof MatikanPushErrors];
+
+export type MatikanPushResponses = {
+    204: void;
+};
+
+export type MatikanPushResponse = MatikanPushResponses[keyof MatikanPushResponses];
+
+export type NyalakanPushData = {
+    body: IsianPush;
+    path?: never;
+    query?: never;
+    url: '/api/v1/akun/push';
+};
+
+export type NyalakanPushErrors = {
+    401: IsiGalat;
+    422: IsiGalat;
+};
+
+export type NyalakanPushError = NyalakanPushErrors[keyof NyalakanPushErrors];
+
+export type NyalakanPushResponses = {
+    204: void;
+};
+
+export type NyalakanPushResponse = NyalakanPushResponses[keyof NyalakanPushResponses];
+
+export type CobaPushData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/akun/push/coba';
+};
+
+export type CobaPushErrors = {
+    401: IsiGalat;
+    409: IsiGalat;
+};
+
+export type CobaPushError = CobaPushErrors[keyof CobaPushErrors];
+
+export type CobaPushResponses = {
+    204: void;
+};
+
+export type CobaPushResponse = CobaPushResponses[keyof CobaPushResponses];
 
 export type DaftarData = {
     body: IsianDaftar;
@@ -1899,6 +2098,50 @@ export type BukaTagihanResponses = {
 
 export type BukaTagihanResponse = BukaTagihanResponses[keyof BukaTagihanResponses];
 
+export type KotakMasukData = {
+    body?: never;
+    path: {
+        organisasi: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/notifikasi';
+};
+
+export type KotakMasukErrors = {
+    401: IsiGalat;
+    404: IsiGalat;
+};
+
+export type KotakMasukError = KotakMasukErrors[keyof KotakMasukErrors];
+
+export type KotakMasukResponses = {
+    200: KotakMasuk;
+};
+
+export type KotakMasukResponse = KotakMasukResponses[keyof KotakMasukResponses];
+
+export type TandaiDibacaData = {
+    body: IsianDibaca;
+    path: {
+        organisasi: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/notifikasi/dibaca';
+};
+
+export type TandaiDibacaErrors = {
+    401: IsiGalat;
+    404: IsiGalat;
+};
+
+export type TandaiDibacaError = TandaiDibacaErrors[keyof TandaiDibacaErrors];
+
+export type TandaiDibacaResponses = {
+    204: void;
+};
+
+export type TandaiDibacaResponse = TandaiDibacaResponses[keyof TandaiDibacaResponses];
+
 export type DaftarPembayaranData = {
     body?: never;
     path: {
@@ -2185,6 +2428,80 @@ export type UndangPenghuniResponses = {
 
 export type UndangPenghuniResponse = UndangPenghuniResponses[keyof UndangPenghuniResponses];
 
+export type DaftarPengumumanData = {
+    body?: never;
+    path: {
+        organisasi: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/pengumuman';
+};
+
+export type DaftarPengumumanErrors = {
+    401: IsiGalat;
+    404: IsiGalat;
+};
+
+export type DaftarPengumumanError = DaftarPengumumanErrors[keyof DaftarPengumumanErrors];
+
+export type DaftarPengumumanResponses = {
+    200: Array<Pengumuman>;
+};
+
+export type DaftarPengumumanResponse = DaftarPengumumanResponses[keyof DaftarPengumumanResponses];
+
+export type BuatPengumumanData = {
+    body: IsianPengumuman;
+    path: {
+        organisasi: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/pengumuman';
+};
+
+export type BuatPengumumanErrors = {
+    401: IsiGalat;
+    403: IsiGalat;
+    404: IsiGalat;
+    409: IsiGalat;
+    422: IsiGalat;
+};
+
+export type BuatPengumumanError = BuatPengumumanErrors[keyof BuatPengumumanErrors];
+
+export type BuatPengumumanResponses = {
+    /**
+     * Juga untuk kunci yang sudah pernah dipakai
+     */
+    201: Dibuat;
+};
+
+export type BuatPengumumanResponse = BuatPengumumanResponses[keyof BuatPengumumanResponses];
+
+export type TarikPengumumanData = {
+    body?: never;
+    path: {
+        organisasi: string;
+        pengumuman: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/pengumuman/{pengumuman}/tarik';
+};
+
+export type TarikPengumumanErrors = {
+    401: IsiGalat;
+    403: IsiGalat;
+    404: IsiGalat;
+};
+
+export type TarikPengumumanError = TarikPengumumanErrors[keyof TarikPengumumanErrors];
+
+export type TarikPengumumanResponses = {
+    204: void;
+};
+
+export type TarikPengumumanResponse = TarikPengumumanResponses[keyof TarikPengumumanResponses];
+
 export type DaftarPropertiData = {
     body?: never;
     path: {
@@ -2382,6 +2699,31 @@ export type TambahKamarResponses = {
 };
 
 export type TambahKamarResponse = TambahKamarResponses[keyof TambahKamarResponses];
+
+export type AturPengingatData = {
+    body: Pengingat;
+    path: {
+        organisasi: string;
+        properti: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/properti/{properti}/pengingat';
+};
+
+export type AturPengingatErrors = {
+    401: IsiGalat;
+    403: IsiGalat;
+    404: IsiGalat;
+    422: IsiGalat;
+};
+
+export type AturPengingatError = AturPengingatErrors[keyof AturPengingatErrors];
+
+export type AturPengingatResponses = {
+    204: void;
+};
+
+export type AturPengingatResponse = AturPengingatResponses[keyof AturPengingatResponses];
 
 export type BuatTipeData = {
     body: IsianTipe;

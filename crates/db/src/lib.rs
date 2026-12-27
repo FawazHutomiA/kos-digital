@@ -6,6 +6,7 @@ pub mod berkas;
 pub mod kontrak;
 pub mod kos;
 pub mod layanan;
+pub mod notifikasi;
 pub mod perawatan;
 pub mod percobaan;
 pub mod ruang;

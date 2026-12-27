@@ -1,14 +1,19 @@
 #![allow(dead_code)]
 
-use std::path::PathBuf;
+use std::{
+    path::PathBuf,
+    sync::{Arc, Mutex},
+};
 
 use axum::{
     Router,
-    body::{Body, to_bytes},
-    http::{Request, StatusCode, header::SET_COOKIE},
+    body::{Body, Bytes, to_bytes},
+    extract::State,
+    http::{Request, StatusCode, Uri, header::SET_COOKIE},
 };
 use kos_api::{Aplikasi, aplikasi};
 use kos_berkas::Gudang;
+use kos_kabar::Pengirim;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use tower::ServiceExt;
@@ -16,7 +21,35 @@ use uuid::Uuid;
 
 pub const SANDI: &str = "rahasia-untuk-uji";
 
+/// Path dan isi semua pesan yang keluar dari server selama uji.
+type Kiriman = Arc<Mutex<Vec<(String, Bytes)>>>;
+
+/// Server tiruan untuk push dan email. Path `/hilang` dan `/penuh` menolak.
+fn server_kiriman(kiriman: Kiriman) -> String {
+    let terima = |State(k): State<Kiriman>, uri: Uri, isi: Bytes| async move {
+        k.lock()
+            .expect("kiriman")
+            .push((uri.path().to_owned(), isi));
+        match uri.path() {
+            "/hilang" => StatusCode::GONE,
+            "/penuh" => StatusCode::TOO_MANY_REQUESTS,
+            _ => StatusCode::CREATED,
+        }
+    };
+    let pendengar = std::net::TcpListener::bind("127.0.0.1:0").expect("port");
+    pendengar.set_nonblocking(true).expect("tanpa menunggu");
+    let asal = format!("http://{}", pendengar.local_addr().expect("alamat"));
+    let pendengar = tokio::net::TcpListener::from_std(pendengar).expect("pendengar");
+    let app = Router::new().fallback(terima).with_state(kiriman);
+    tokio::spawn(async move { axum::serve(pendengar, app).await });
+    asal
+}
+
 pub struct Uji {
+    kiriman: Kiriman,
+    /// Alamat server tiruan penerima push.
+    pub asal_push: String,
+    pub pengirim: Pengirim,
     pub pool: PgPool,
     /// Tempat bukti transfer selama uji. Folder sementara yang dihapus di akhir.
     pub gudang: Gudang,
@@ -59,18 +92,30 @@ impl Uji {
     pub fn baru(pool: PgPool) -> Self {
         let folder = std::env::temp_dir().join(format!("kos-uji-{}", Uuid::new_v4()));
         let gudang = Gudang::Folder(folder.clone());
+        let kiriman = Kiriman::default();
+        let asal_push = server_kiriman(kiriman.clone());
+        let pengirim = Pengirim::tiruan(&asal_push).expect("pengirim");
         let app = aplikasi(Aplikasi {
             pool: pool.clone(),
             gudang: gudang.clone(),
+            pengirim: pengirim.clone(),
             database: None,
             rahasia_cron: None,
         });
         Self {
+            kiriman,
+            asal_push,
+            pengirim,
             pool,
             gudang,
             folder,
             app,
         }
+    }
+
+    /// Path dan isi pesan yang keluar sejak pemanggilan sebelumnya.
+    pub fn kiriman(&self) -> Vec<(String, Bytes)> {
+        std::mem::take(&mut self.kiriman.lock().expect("kiriman"))
     }
 
     /// `sesi` berisi pasangan nama dan isi cookie, atau kosong bila belum masuk.

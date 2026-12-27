@@ -6,6 +6,7 @@ use jiff::Timestamp;
 use kos_api::{Aplikasi, aplikasi};
 use kos_berkas::Gudang;
 use kos_db::{MIGRASI, layanan};
+use kos_kabar::Pengirim;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use tower::ServiceExt;
@@ -31,6 +32,7 @@ async fn minta_dengan(
     let respons = aplikasi(Aplikasi {
         pool: pool.clone(),
         gudang: Gudang::Mati,
+        pengirim: Pengirim::dari_lingkungan().expect("pengirim"),
         database: None,
         rahasia_cron: Some(RAHASIA.into()),
     })

@@ -25,6 +25,7 @@ use crate::{
     akun::{Dibuat, nama_sah},
     galat::IsiGalat,
     masuk::{Anggota, Isi, Jalur},
+    notifikasi::Pengingat,
     organisasi::OWNER,
     perawatan::{HargaBarang, Perawatan, perawatan},
     tagihan::{AturanTagihan, StatusBayar, posisi},
@@ -361,6 +362,9 @@ pub struct Bangunan {
     /// Hanya untuk owner.
     #[schema(required = true)]
     pub aturan_tagihan: Option<AturanTagihan>,
+    /// Jadwal pengingat tagihan. Hanya untuk owner.
+    #[schema(required = true)]
+    pub pengingat: Option<Pengingat>,
     /// Harga barang baru untuk saran ganti. Hanya untuk owner.
     #[schema(required = true)]
     pub harga_barang: Option<Vec<HargaBarang>>,
@@ -459,6 +463,10 @@ pub async fn buka_properti(
             denda_maks: b.denda_maks,
             cara_bayar: b.cara_bayar,
         }),
+        pengingat: (saya.peran == Peran::Owner).then_some(Pengingat {
+            hari: b.ingatkan_hari,
+            jam: b.ingatkan_jam,
+        }),
         kamar: kamar
             .into_iter()
             .map(|k| {
@@ -554,6 +562,7 @@ fn samarkan(
         zona_waktu: b.zona_waktu.0.into(),
         jumlah_lantai: b.jumlah_lantai,
         aturan_tagihan: None,
+        pengingat: None,
         harga_barang: None,
         tipe: tipe_dikirim,
         kamar,

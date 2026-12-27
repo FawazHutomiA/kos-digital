@@ -2,7 +2,11 @@
 
 use std::ops::RangeInclusive;
 
-use jiff::{Timestamp, civil::Date, tz::Offset};
+use jiff::{
+    Timestamp,
+    civil::{Date, DateTime},
+    tz::Offset,
+};
 
 pub const LANTAI: RangeInclusive<i16> = 1..=6;
 pub const KAMAR_PER_LANTAI: RangeInclusive<i16> = 1..=30;
@@ -35,12 +39,21 @@ impl Zona {
 
     /// Tanggal di lokasi kos. Indonesia tidak mengenal jam musim panas.
     pub fn tanggal(self, waktu: Timestamp) -> Date {
+        self.setempat(waktu).date()
+    }
+
+    /// Jam di lokasi kos, 0 sampai 23.
+    pub fn jam(self, waktu: Timestamp) -> i16 {
+        self.setempat(waktu).hour().into()
+    }
+
+    fn setempat(self, waktu: Timestamp) -> DateTime {
         let jam = match self {
             Self::Wib => 7,
             Self::Wita => 8,
             Self::Wit => 9,
         };
-        Offset::constant(jam).to_datetime(waktu).date()
+        Offset::constant(jam).to_datetime(waktu)
     }
 }
 
