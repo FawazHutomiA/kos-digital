@@ -1,6 +1,6 @@
 # 0014: Keamanan dan data pribadi
 
-Tanggal: 27 Desember 2026 · Status: berlaku setelah dirilis
+Tanggal: 27 Desember 2026 · Status: berlaku
 
 ## Hasil peninjauan keamanan
 

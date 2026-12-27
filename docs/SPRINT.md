@@ -281,7 +281,7 @@ Pembayaran langganan bisa dimulai dengan transfer manual jika akun penyedia pemb
 
 ## Sprint 11: Keamanan dan kesiapan rilis
 
-**Status:** kodenya selesai, menunggu persetujuan rilis. Dokumen hukum masih draf dan belum diperiksa konsultan. Lihat [keputusan 0014](keputusan/0014-keamanan-dan-data-pribadi.md) dan [panduan insiden](PANDUAN-INSIDEN.md).
+**Status:** dirilis 27 Desember 2026. Yang belum: kehilangan data paling lama 15 menit (menunggu Neon berbayar), latihan pemulihan di Neon, dan pemeriksaan dokumen hukum oleh konsultan. Lihat [keputusan 0014](keputusan/0014-keamanan-dan-data-pribadi.md) dan [panduan insiden](PANDUAN-INSIDEN.md).
 
 **Tujuan:** layak dipakai pelanggan berbayar.
 
