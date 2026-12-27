@@ -220,7 +220,7 @@ Prototipe bisa dipensiunkan setelah sprint ini.
 - Jumlah di laporan sama dengan jumlah transaksinya
 - File impor yang sebagian salah menunjukkan barisnya dan tidak menyimpan data setengah jadi
 
-**Status:** selesai di komputer pengembang 27 Desember 2026, belum dirilis. Keputusannya ada di [catatan 0011](keputusan/0011-laporan-dan-impor.md).
+**Status:** dirilis 27 Desember 2026. Keputusannya ada di [catatan 0011](keputusan/0011-laporan-dan-impor.md).
 
 ## Gerbang A: pilot terbatas
 
