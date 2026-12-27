@@ -285,13 +285,17 @@ pub struct Wali {
 pub struct Penghuni {
     pub id: Uuid,
     pub nama: String,
-    pub nomor_hp: String,
+    /// Kosong bila data pribadinya sudah dihapus.
+    #[schema(required = true)]
+    pub nomor_hp: Option<String>,
     /// Terisi untuk penghuni di bawah 18 tahun.
     #[schema(required = true)]
     pub wali: Option<Wali>,
     #[schema(value_type = String, format = DateTime)]
     pub persetujuan_pada: Timestamp,
     pub punya_akun: bool,
+    /// Ia menghapus akunnya dan meminta datanya di kos ini ikut dihapus.
+    pub minta_hapus: bool,
 }
 
 /// Berlaku sampai ketentuan berikutnya.
@@ -430,6 +434,7 @@ pub async fn buka(
                 .map(|(nama, nomor_hp)| Wali { nama, nomor_hp }),
             persetujuan_pada: p.persetujuan_pada,
             punya_akun: p.punya_akun,
+            minta_hapus: p.minta_hapus,
         },
         nama_properti: b.nama,
         tanggal_tagih: k.tanggal_tagih,
@@ -584,6 +589,7 @@ pub async fn buat(
         ruang
             .satu_penghuni(id, saya.lingkup())
             .await?
+            .filter(|p| p.nomor_hp.is_some())
             .ok_or(Galat::TidakDitemukan)?;
     }
     if kamar.diarsipkan {
@@ -1170,6 +1176,8 @@ pub async fn atur_penghuni(
     ruang
         .satu_penghuni(id, Lingkup::Semua)
         .await?
+        // Yang datanya sudah dihapus tidak bisa diisi lagi.
+        .filter(|p| p.nomor_hp.is_some())
         .ok_or(Galat::TidakDitemukan)?;
     let isi = isian.periksa()?;
     ruang.atur_penghuni(id, &isi).await?;
@@ -1199,6 +1207,7 @@ pub async fn undang(
     let p = ruang
         .satu_penghuni(id, saya.lingkup())
         .await?
+        .filter(|p| p.nomor_hp.is_some())
         .ok_or(Galat::TidakDitemukan)?;
     if p.punya_akun {
         return Err(Galat::Bentrok("Penghuni ini sudah punya akun."));

@@ -52,13 +52,13 @@ export function Bagikan({
   );
 }
 
-function KodeQr({ isi }: { isi: string }) {
+export function KodeQr({ isi, label = 'Kode QR berisi tautan yang sama' }: { isi: string; label?: string }) {
   const { data, size } = encode(isi, { ecc: 'M', border: 2 });
   const titik = data.flatMap((baris, y) => baris.flatMap((hitam, x) => (hitam ? [`M${x} ${y}h1v1h-1z`] : [])));
   return (
     <svg
       role="img"
-      aria-label="Kode QR berisi tautan yang sama"
+      aria-label={label}
       viewBox={`0 0 ${size} ${size}`}
       shapeRendering="crispEdges"
       className="size-52 flex-none bg-white"

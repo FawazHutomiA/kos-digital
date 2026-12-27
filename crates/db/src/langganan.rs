@@ -14,7 +14,7 @@ use uuid::Uuid;
 
 use crate::{
     kos::{Tanggal, tidak_dikenal},
-    notifikasi::{Jenis, Kabar, Penerima},
+    notifikasi::{Jenis, Kabar, kabari_owner},
     ruang::Ruang,
 };
 
@@ -540,7 +540,7 @@ pub async fn pelanggan(pool: &PgPool) -> Result<Vec<Pelanggan>, sqlx::Error> {
                 EXISTS (SELECT FROM izin_bantuan z WHERE z.organisasi_id = o.id
                           AND z.dicabut_pada IS NULL AND z.sampai > now()) AS bantuan
          FROM organisasi o JOIN langganan l ON l.organisasi_id = o.id
-         ORDER BY o.id DESC",
+         WHERE o.dihapus_pada IS NULL ORDER BY o.id DESC",
     )
     .fetch_all(pool)
     .await
@@ -812,7 +812,7 @@ pub async fn harian(pool: &PgPool, hari_ini: Date) -> Result<(), sqlx::Error> {
     Ok(())
 }
 
-/// Kabar untuk semua owner. Tidak ada pelaku, karena datangnya dari Tom Kos.
+/// Kabar langganan untuk semua owner.
 pub async fn kabari(
     pool: &PgPool,
     organisasi: Uuid,
@@ -820,7 +820,6 @@ pub async fn kabari(
     judul: String,
     isi: String,
 ) -> Result<(), sqlx::Error> {
-    let mut ruang = Ruang::mulai(pool, organisasi, Uuid::nil()).await?;
     let kabar = Kabar {
         jenis: Jenis::Langganan,
         judul,
@@ -829,8 +828,7 @@ pub async fn kabari(
         kunci,
         pengumuman: None,
     };
-    ruang.kabari(Penerima::Owner, &kabar).await?;
-    ruang.simpan().await
+    kabari_owner(pool, organisasi, &kabar).await
 }
 
 /// Saringan SQL untuk kos yang belum terkunci. Kos hanya-baca tidak menerbitkan

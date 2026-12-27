@@ -19,6 +19,8 @@ pub enum Jenis {
     Keluhan,
     Pengumuman,
     Langganan,
+    /// Permintaan penghapusan data dan penutupan kos.
+    DataPribadi,
 }
 
 impl Jenis {
@@ -29,6 +31,7 @@ impl Jenis {
             Self::Keluhan => "keluhan",
             Self::Pengumuman => "pengumuman",
             Self::Langganan => "langganan",
+            Self::DataPribadi => "data_pribadi",
         }
     }
 }
@@ -43,6 +46,7 @@ impl TryFrom<String> for Jenis {
             Self::Keluhan,
             Self::Pengumuman,
             Self::Langganan,
+            Self::DataPribadi,
         ]
         .into_iter()
         .find(|j| j.teks() == teks)
@@ -521,6 +525,18 @@ pub async fn atur_kabar_email(
 }
 
 /// Dijalankan setiap hari.
+/// Kabar untuk semua owner sebuah kos. Tidak ada pelaku, karena datangnya dari
+/// Tom Kos.
+pub async fn kabari_owner(
+    pool: &PgPool,
+    organisasi: Uuid,
+    kabar: &Kabar,
+) -> Result<(), sqlx::Error> {
+    let mut ruang = Ruang::mulai(pool, organisasi, Uuid::nil()).await?;
+    ruang.kabari(Penerima::Owner, kabar).await?;
+    ruang.simpan().await
+}
+
 pub async fn bersihkan(pool: &PgPool) -> Result<(), sqlx::Error> {
     sqlx::query("DELETE FROM notifikasi WHERE dibuat_pada < now() - interval '180 days'")
         .execute(pool)

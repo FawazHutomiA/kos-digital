@@ -60,6 +60,10 @@ pub async fn hidup() -> axum::http::StatusCode {
     axum::http::StatusCode::NO_CONTENT
 }
 
+fn utama(versi: &str) -> &str {
+    versi.split(['.', ' ']).next().unwrap_or_default()
+}
+
 /// Kondisi seluruh sistem, dibaca langsung dari database.
 #[utoipa::path(
     get,
@@ -87,7 +91,8 @@ pub async fn status(State(app): State<Aplikasi>) -> Result<Json<Status>, Galat> 
     }
     Ok(Json(Status {
         versi_api: env!("CARGO_PKG_VERSION"),
-        versi_database: db.versi,
+        // Hanya versi utamanya. Selebihnya memudahkan orang mencari celah.
+        versi_database: utama(&db.versi).to_owned(),
         waktu: db.sekarang,
         layanan: semua,
     }))

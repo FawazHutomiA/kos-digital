@@ -3,12 +3,17 @@ import { join } from 'node:path';
 import { expect, type Page, test } from '@playwright/test';
 import type { KeadaanPaket } from '../lib/api';
 import { rupiah } from '../lib/bangunan';
-import { daftar, menu, orangLain, tambahProperti, tidakMelebar } from './bantu';
+import { daftar, menu, nyalakanDuaLangkah, orangLain, tambahProperti, tidakMelebar } from './bantu';
 
 /** Konfigurasi uji sudah memastikan databasenya sementara dan ada di komputer ini. */
 async function jadiAdmin(page: Page) {
   const email = await daftar(page);
   execFileSync(join(import.meta.dirname, '../../../target/debug/kos-api'), ['admin', email]);
+  // Kata sandi saja tidak cukup untuk seorang admin.
+  await page.goto('/admin');
+  await page.getByRole('link', { name: 'Buka halaman Akun' }).click();
+  await nyalakanDuaLangkah(page);
+  await expect(page.getByText('Wajib untuk admin platform')).toBeVisible();
   await page.goto('/admin');
   await page.getByLabel('Petunjuk transfer').fill('Transfer ke Bank Uji 000-111.');
   await page.getByRole('button', { name: 'Simpan' }).click();

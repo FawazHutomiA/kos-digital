@@ -13,8 +13,9 @@ use axum::{
     extract::State,
     http::{Request, StatusCode, Uri, header::SET_COOKIE},
 };
+use jiff::Timestamp;
 use kos_ai::Gemini;
-use kos_api::{Aplikasi, aplikasi};
+use kos_api::{Aplikasi, aplikasi, totp};
 use kos_berkas::Gudang;
 use kos_kabar::Pengirim;
 use serde_json::{Value, json};
@@ -235,6 +236,37 @@ impl Uji {
     pub async fn masuk(&self, identitas: &str, sandi: &str) -> Jawaban {
         let isi = json!({"identitas": identitas, "kata_sandi": sandi});
         self.kirim("", "POST", "/auth/masuk", isi).await
+    }
+
+    /// Kode autentikator yang berlaku sekarang untuk akun di sesi ini. Kode yang
+    /// sudah dipakai dianggap belum, supaya uji tidak menunggu 30 detik.
+    pub async fn kode(&self, akun: Uuid) -> String {
+        let rahasia: Vec<u8> = sqlx::query_scalar(
+            "UPDATE dua_langkah SET langkah_terakhir = 0 WHERE pengguna_id = $1 RETURNING rahasia",
+        )
+        .bind(akun)
+        .fetch_one(&self.pool)
+        .await
+        .expect("rahasia");
+        totp::kode(&rahasia, totp::langkah(Timestamp::now().as_second()))
+    }
+
+    /// Nyalakan verifikasi dua langkah. Hasilnya kode cadangannya.
+    pub async fn dua_langkah(&self, sesi: &str) -> Vec<String> {
+        let akun = self.get(sesi, "/auth/saya").await.harus(200);
+        let isi = json!({"kata_sandi": SANDI});
+        self.kirim(sesi, "POST", "/akun/dua-langkah", isi)
+            .await
+            .harus(200);
+        let isi = json!({"kode": self.kode(id(&akun.isi["id"])).await});
+        let jawaban = self
+            .kirim(sesi, "POST", "/akun/dua-langkah/aktifkan", isi)
+            .await
+            .harus(200);
+        let kode = jawaban.isi["kode"].as_array().expect("kode cadangan");
+        kode.iter()
+            .map(|k| k.as_str().expect("teks").to_owned())
+            .collect()
     }
 
     /// Properti dengan satu lantai dan satu kamar bernomor 101.

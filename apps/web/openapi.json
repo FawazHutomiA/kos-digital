@@ -240,6 +240,364 @@
         }
       }
     },
+    "/api/v1/akun": {
+      "put": {
+        "operationId": "aturAkun",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IsianProfil"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/akun/dua-langkah": {
+      "get": {
+        "operationId": "bukaDuaLangkah",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuaLangkah"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Mulai menyalakan. Belum berlaku sampai kode pertamanya dibuktikan.",
+        "operationId": "siapkanDuaLangkah",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IsianSandi"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RahasiaDuaLangkah"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/akun/dua-langkah/aktifkan": {
+      "post": {
+        "summary": "Buktikan kode pertama. Setelah ini perangkat lain dikeluarkan.",
+        "operationId": "aktifkanDuaLangkah",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IsianKode"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KodeCadangan"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/akun/dua-langkah/matikan": {
+      "post": {
+        "operationId": "matikanDuaLangkah",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IsianBukti"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/akun/hapus": {
+      "post": {
+        "summary": "Hapus akun ini untuk selamanya.",
+        "operationId": "hapusAkun",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IsianBukti"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/akun/kata-sandi": {
+      "put": {
+        "summary": "Perangkat lain dikeluarkan. Perangkat ini tetap masuk.",
+        "operationId": "gantiKataSandi",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IsianGantiSandi"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/akun/notifikasi": {
       "get": {
         "operationId": "pengaturanKabar",
@@ -369,6 +727,29 @@
         }
       }
     },
+    "/api/v1/akun/salinan": {
+      "get": {
+        "summary": "Semua data tentang akun ini, dalam satu file JSON.",
+        "operationId": "salinanAkun",
+        "responses": {
+          "200": {
+            "description": "File JSON",
+            "content": {
+              "application/json": {}
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/daftar": {
       "post": {
         "summary": "Owner membuat akun beserta organisasinya, lalu langsung masuk.",
@@ -448,6 +829,15 @@
         "responses": {
           "204": {},
           "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "422": {
             "content": {
               "application/json": {
                 "schema": {
@@ -4481,6 +4871,69 @@
             }
           }
         }
+      },
+      "delete": {
+        "summary": "Kosongkan data pribadi penghuni yang sudah keluar.",
+        "operationId": "hapusPenghuni",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "penghuni",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/organisasi/{organisasi}/penghuni/{penghuni}/undangan": {
@@ -4702,6 +5155,142 @@
           },
           {
             "name": "pengumuman",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisasi/{organisasi}/penutupan": {
+      "post": {
+        "summary": "Jadwalkan penghapusan semua data kos ini.",
+        "operationId": "tutupKos",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IsianSandi"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Penutupan"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "batalTutupKos",
+        "parameters": [
+          {
+            "name": "organisasi",
             "in": "path",
             "required": true,
             "schema": {
@@ -7029,6 +7618,28 @@
           }
         }
       },
+      "DuaLangkah": {
+        "type": "object",
+        "required": [
+          "aktif",
+          "kode_cadangan",
+          "wajib"
+        ],
+        "properties": {
+          "aktif": {
+            "type": "boolean"
+          },
+          "kode_cadangan": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Kode cadangan yang belum dipakai."
+          },
+          "wajib": {
+            "type": "boolean",
+            "description": "Akun admin platform tidak bisa mematikannya."
+          }
+        }
+      },
       "Fitur": {
         "type": "string",
         "enum": [
@@ -7424,6 +8035,25 @@
           }
         }
       },
+      "IsianBukti": {
+        "type": "object",
+        "required": [
+          "kata_sandi",
+          "kode"
+        ],
+        "properties": {
+          "kata_sandi": {
+            "type": "string"
+          },
+          "kode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Wajib bila verifikasi dua langkah menyala."
+          }
+        }
+      },
       "IsianDaftar": {
         "type": "object",
         "required": [
@@ -7471,6 +8101,21 @@
           "tanggal": {
             "type": "string",
             "format": "date"
+          }
+        }
+      },
+      "IsianGantiSandi": {
+        "type": "object",
+        "required": [
+          "kata_sandi_lama",
+          "kata_sandi"
+        ],
+        "properties": {
+          "kata_sandi": {
+            "type": "string"
+          },
+          "kata_sandi_lama": {
+            "type": "string"
           }
         }
       },
@@ -7599,6 +8244,17 @@
           "properti": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "IsianKode": {
+        "type": "object",
+        "required": [
+          "kode"
+        ],
+        "properties": {
+          "kode": {
+            "type": "string"
           }
         }
       },
@@ -7744,6 +8400,13 @@
           },
           "kata_sandi": {
             "type": "string"
+          },
+          "kode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Kode autentikator atau kode cadangan, setelah API menjawab `kode_diperlukan`."
           }
         }
       },
@@ -8021,6 +8684,36 @@
           }
         }
       },
+      "IsianProfil": {
+        "type": "object",
+        "required": [
+          "nama",
+          "email",
+          "nomor_hp",
+          "kata_sandi"
+        ],
+        "properties": {
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Salah satu dari email atau nomor HP harus terisi."
+          },
+          "kata_sandi": {
+            "type": "string"
+          },
+          "nama": {
+            "type": "string"
+          },
+          "nomor_hp": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "IsianProperti": {
         "type": "object",
         "required": [
@@ -8074,6 +8767,17 @@
             ],
             "format": "date",
             "description": "Kosong berarti tidak jadi keluar."
+          }
+        }
+      },
+      "IsianSandi": {
+        "type": "object",
+        "required": [
+          "kata_sandi"
+        ],
+        "properties": {
+          "kata_sandi": {
+            "type": "string"
           }
         }
       },
@@ -8325,7 +9029,8 @@
           "pembayaran",
           "keluhan",
           "pengumuman",
-          "langganan"
+          "langganan",
+          "data_pribadi"
         ]
       },
       "JumlahKategori": {
@@ -8922,6 +9627,21 @@
         ],
         "description": "Satu kiriman di aliran jawaban."
       },
+      "KodeCadangan": {
+        "type": "object",
+        "required": [
+          "kode"
+        ],
+        "properties": {
+          "kode": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Hanya ditampilkan sekali. Yang disimpan di database adalah hash-nya."
+          }
+        }
+      },
       "KodeGalat": {
         "type": "string",
         "enum": [
@@ -8935,6 +9655,8 @@
           "bentrok",
           "tautan_tidak_berlaku",
           "terlalu_sering",
+          "kode_diperlukan",
+          "perlu_dua_langkah",
           "langganan_berakhir",
           "batas_paket"
         ]
@@ -9163,12 +9885,21 @@
           "nama",
           "peran",
           "terkunci",
-          "bantuan"
+          "bantuan",
+          "hapus_pada"
         ],
         "properties": {
           "bantuan": {
             "type": "boolean",
             "description": "Dibuka sebagai admin platform dengan izin owner. Hanya untuk melihat."
+          },
+          "hapus_pada": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Hari semua datanya dihapus, bila owner sudah menutup kos ini."
           },
           "id": {
             "type": "string",
@@ -9493,18 +10224,27 @@
           "nomor_hp",
           "wali",
           "persetujuan_pada",
-          "punya_akun"
+          "punya_akun",
+          "minta_hapus"
         ],
         "properties": {
           "id": {
             "type": "string",
             "format": "uuid"
           },
+          "minta_hapus": {
+            "type": "boolean",
+            "description": "Ia menghapus akunnya dan meminta datanya di kos ini ikut dihapus."
+          },
           "nama": {
             "type": "string"
           },
           "nomor_hp": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Kosong bila data pribadinya sudah dihapus."
           },
           "persetujuan_pada": {
             "type": "string",
@@ -9646,6 +10386,18 @@
           "properti": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "Penutupan": {
+        "type": "object",
+        "required": [
+          "hapus_pada"
+        ],
+        "properties": {
+          "hapus_pada": {
+            "type": "string",
+            "format": "date"
           }
         }
       },
@@ -9800,6 +10552,23 @@
           },
           "nama": {
             "type": "string"
+          }
+        }
+      },
+      "RahasiaDuaLangkah": {
+        "type": "object",
+        "required": [
+          "rahasia",
+          "alamat"
+        ],
+        "properties": {
+          "alamat": {
+            "type": "string",
+            "description": "Isi kode QR."
+          },
+          "rahasia": {
+            "type": "string",
+            "description": "Untuk diketik bila kode QR-nya tidak bisa dipindai."
           }
         }
       },

@@ -3,6 +3,7 @@
 mod ai;
 mod akun;
 mod berkas;
+mod dua_langkah;
 mod galat;
 mod impor;
 mod jadwal;
@@ -17,10 +18,12 @@ mod organisasi;
 mod pemakaian;
 mod perawatan;
 mod platform;
+mod pribadi;
 pub mod rahasia;
 mod status;
 mod tabel;
 mod tagihan;
+pub mod totp;
 
 use std::{sync::Arc, time::Duration};
 
@@ -29,7 +32,7 @@ use axum::{
     extract::DefaultBodyLimit,
     http::{
         HeaderName, HeaderValue, Request, StatusCode,
-        header::{CACHE_CONTROL, CONTENT_TYPE},
+        header::{CACHE_CONTROL, CONTENT_TYPE, X_CONTENT_TYPE_OPTIONS},
     },
     response::Response,
     routing::get,
@@ -111,7 +114,15 @@ fn rute() -> OpenApiRouter<Aplikasi> {
         .routes(routes!(akun::periksa_undangan))
         .routes(routes!(akun::gabung))
         .routes(routes!(akun::terima_undangan))
+        .routes(routes!(pribadi::atur_akun))
+        .routes(routes!(pribadi::ganti_kata_sandi))
+        .routes(routes!(pribadi::salinan))
+        .routes(routes!(pribadi::hapus_akun))
+        .routes(routes!(dua_langkah::buka, dua_langkah::siapkan))
+        .routes(routes!(dua_langkah::aktifkan))
+        .routes(routes!(dua_langkah::matikan))
         .routes(routes!(organisasi::buat))
+        .routes(routes!(pribadi::tutup, pribadi::batal_tutup))
         .routes(routes!(kos::daftar_properti, kos::buat_properti))
         .routes(routes!(kos::buka_properti, kos::atur_properti))
         .routes(routes!(kos::buat_tipe))
@@ -130,7 +141,7 @@ fn rute() -> OpenApiRouter<Aplikasi> {
         .routes(routes!(kontrak::atur_jaminan))
         .routes(routes!(kontrak::rencana_keluar))
         .routes(routes!(kontrak::akhiri))
-        .routes(routes!(kontrak::atur_penghuni))
+        .routes(routes!(kontrak::atur_penghuni, pribadi::hapus_penghuni))
         .routes(routes!(kontrak::undang))
         .routes(routes!(tagihan::daftar))
         .routes(routes!(tagihan::buka))
@@ -242,6 +253,10 @@ pub fn aplikasi(state: Aplikasi) -> Router {
                     "no-store"
                 }))
             },
+        ))
+        .layer(SetResponseHeaderLayer::overriding(
+            X_CONTENT_TYPE_OPTIONS,
+            HeaderValue::from_static("nosniff"),
         ))
         .layer(
             TraceLayer::new_for_http().make_span_with(|req: &Request<_>| {

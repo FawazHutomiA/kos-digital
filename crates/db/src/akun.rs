@@ -1,7 +1,7 @@
 //! Akun dan sesi. Berjalan sebagai pemilik tabel karena organisasinya belum
 //! diketahui. Data milik pelanggan ada di [`crate::ruang`].
 
-use jiff::Timestamp;
+use jiff::{Timestamp, civil::Date};
 use kos_domain::{
     akun::{Identitas, Peran},
     kos::Zona,
@@ -10,7 +10,10 @@ use kos_domain::{
 use sqlx::{FromRow, PgConnection, PgPool};
 use uuid::Uuid;
 
-use crate::langganan::{self, LanggananDb};
+use crate::{
+    kos::Tanggal,
+    langganan::{self, LanggananDb},
+};
 
 pub const UMUR_SESI_HARI: i32 = 30;
 
@@ -30,6 +33,9 @@ pub struct Organisasi {
     pub peran: PeranDb,
     #[sqlx(flatten)]
     pub langganan: LanggananDb,
+    /// Hari semua data kos ini dihapus, bila owner sudah menutupnya.
+    #[sqlx(try_from = "Tanggal")]
+    pub hapus_pada: Option<Date>,
 }
 
 /// Jembatan antara enum PostgreSQL dan aturan di `kos-domain`.
@@ -170,7 +176,8 @@ pub async fn kata_sandi(
 /// Organisasi yang masih diikuti pengguna.
 pub async fn organisasi(pool: &PgPool, pengguna: Uuid) -> Result<Vec<Organisasi>, sqlx::Error> {
     sqlx::query_as(
-        "SELECT o.id, o.nama, k.peran::text AS peran, l.paket::text AS paket, l.coba, l.sampai
+        "SELECT o.id, o.nama, k.peran::text AS peran, l.paket::text AS paket, l.coba, l.sampai,
+                o.hapus_pada
          FROM keanggotaan k JOIN organisasi o ON o.id = k.organisasi_id
          JOIN langganan l ON l.organisasi_id = k.organisasi_id
          WHERE k.pengguna_id = $1 AND k.dicabut_pada IS NULL
@@ -215,34 +222,41 @@ pub async fn buat_sesi(
     pengguna: Uuid,
     token_hash: &[u8],
     perangkat: &str,
+    dua_langkah: bool,
 ) -> Result<(), sqlx::Error> {
     sqlx::query(
-        "INSERT INTO sesi (pengguna_id, token_hash, perangkat, kedaluwarsa)
-         VALUES ($1, $2, $3, now() + make_interval(days => $4))",
+        "INSERT INTO sesi (pengguna_id, token_hash, perangkat, kedaluwarsa, dua_langkah)
+         VALUES ($1, $2, $3, now() + make_interval(days => $4), $5)",
     )
     .bind(pengguna)
     .bind(token_hash)
     .bind(perangkat)
     .bind(UMUR_SESI_HARI)
+    .bind(dua_langkah)
     .execute(pool)
     .await?;
     Ok(())
 }
 
+pub struct SesiMasuk {
+    pub id: Uuid,
+    /// Dibuka dengan kode dari aplikasi autentikator, bukan hanya kata sandi.
+    pub dua_langkah: bool,
+    pub pengguna: Pengguna,
+}
+
 /// Sesi yang masih berlaku beserta pemiliknya.
-pub async fn sesi(
-    pool: &PgPool,
-    token_hash: &[u8],
-) -> Result<Option<(Uuid, Pengguna)>, sqlx::Error> {
+pub async fn sesi(pool: &PgPool, token_hash: &[u8]) -> Result<Option<SesiMasuk>, sqlx::Error> {
     #[derive(FromRow)]
     struct Baris {
         sesi_id: Uuid,
+        dua_langkah: bool,
         basi: bool,
         #[sqlx(flatten)]
         pengguna: Pengguna,
     }
     let baris: Option<Baris> = sqlx::query_as(
-        "SELECT s.id AS sesi_id, s.terakhir_dipakai < now() - interval '1 hour' AS basi,
+        "SELECT s.id AS sesi_id, s.dua_langkah, s.terakhir_dipakai < now() - interval '1 hour' AS basi,
                 p.id, p.nama, p.email, p.nomor_hp
          FROM sesi s JOIN pengguna p ON p.id = s.pengguna_id
          WHERE s.token_hash = $1 AND s.kedaluwarsa > now()",
@@ -258,7 +272,11 @@ pub async fn sesi(
             .execute(pool)
             .await?;
     }
-    Ok(Some((baris.sesi_id, baris.pengguna)))
+    Ok(Some(SesiMasuk {
+        id: baris.sesi_id,
+        dua_langkah: baris.dua_langkah,
+        pengguna: baris.pengguna,
+    }))
 }
 
 #[derive(Debug, FromRow)]
@@ -493,6 +511,61 @@ pub async fn sandi_baru(
     }
     tx.commit().await?;
     Ok(true)
+}
+
+pub async fn hash_kata_sandi(pool: &PgPool, pengguna: Uuid) -> Result<String, sqlx::Error> {
+    sqlx::query_scalar("SELECT kata_sandi FROM pengguna WHERE id = $1")
+        .bind(pengguna)
+        .fetch_one(pool)
+        .await
+}
+
+/// Pemiliknya sendiri mengganti kata sandi. Perangkat lain dikeluarkan.
+pub async fn ganti_kata_sandi(
+    pool: &PgPool,
+    pengguna: Uuid,
+    sesi: Uuid,
+    kata_sandi: &str,
+) -> Result<(), sqlx::Error> {
+    let mut tx = pool.begin().await?;
+    sqlx::query("UPDATE pengguna SET kata_sandi = $2 WHERE id = $1")
+        .bind(pengguna)
+        .bind(kata_sandi)
+        .execute(&mut *tx)
+        .await?;
+    sqlx::query("DELETE FROM sesi WHERE pengguna_id = $1 AND id <> $2")
+        .bind(pengguna)
+        .bind(sesi)
+        .execute(&mut *tx)
+        .await?;
+    sqlx::query("DELETE FROM tautan_sandi WHERE pengguna_id = $1")
+        .bind(pengguna)
+        .execute(&mut *tx)
+        .await?;
+    tx.commit().await
+}
+
+/// Salah bila email atau nomornya dipakai akun lain.
+pub async fn atur_profil(
+    pool: &PgPool,
+    pengguna: Uuid,
+    nama: &str,
+    email: Option<&str>,
+    nomor_hp: Option<&str>,
+) -> Result<bool, sqlx::Error> {
+    let hasil =
+        sqlx::query("UPDATE pengguna SET nama = $2, email = $3, nomor_hp = $4 WHERE id = $1")
+            .bind(pengguna)
+            .bind(nama)
+            .bind(email)
+            .bind(nomor_hp)
+            .execute(pool)
+            .await;
+    match hasil {
+        Ok(_) => Ok(true),
+        Err(sqlx::Error::Database(e)) if e.is_unique_violation() => Ok(false),
+        Err(e) => Err(e),
+    }
 }
 
 /// Dijalankan setiap hari. Yang kedaluwarsa sudah ditolak sebelum dihapus.

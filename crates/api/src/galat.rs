@@ -26,6 +26,10 @@ pub enum KodeGalat {
     Bentrok,
     TautanTidakBerlaku,
     TerlaluSering,
+    /// Kata sandinya benar, dan akun ini memakai verifikasi dua langkah.
+    KodeDiperlukan,
+    /// Admin platform belum membuka sesinya dengan verifikasi dua langkah.
+    PerluDuaLangkah,
     /// Kosnya hanya-baca karena langganannya berakhir.
     LanggananBerakhir,
     /// Paketnya tidak mencakup ini.
@@ -60,6 +64,10 @@ pub enum Galat {
     BelumMasuk,
     #[error("masuk gagal")]
     MasukGagal,
+    #[error("perlu kode")]
+    PerluKode,
+    #[error("perlu dua langkah")]
+    PerluDuaLangkah,
     #[error("tidak diizinkan")]
     TidakDiizinkan,
     #[error("bentrok: {0}")]
@@ -118,6 +126,16 @@ impl IntoResponse for Galat {
                 S::UNAUTHORIZED,
                 K::MasukGagal,
                 "Email, nomor HP, atau kata sandi salah.",
+            ),
+            Self::PerluKode => (
+                S::UNAUTHORIZED,
+                K::KodeDiperlukan,
+                "Isi kode dari aplikasi autentikator Anda.",
+            ),
+            Self::PerluDuaLangkah => (
+                S::FORBIDDEN,
+                K::PerluDuaLangkah,
+                "Admin platform wajib memakai verifikasi dua langkah. Nyalakan dulu di halaman Akun.",
             ),
             Self::TidakDiizinkan => (
                 S::FORBIDDEN,

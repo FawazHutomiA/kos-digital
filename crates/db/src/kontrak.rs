@@ -88,13 +88,16 @@ pub struct Kontrak {
 pub struct Penghuni {
     pub id: Uuid,
     pub nama: String,
-    pub nomor_hp: String,
+    /// Kosong bila datanya sudah dihapus.
+    pub nomor_hp: Option<String>,
     pub wali_nama: Option<String>,
     pub wali_nomor_hp: Option<String>,
     #[sqlx(try_from = "jiff_sqlx::Timestamp")]
     pub persetujuan_pada: Timestamp,
     /// Akunnya masih bisa membuka kos ini.
     pub punya_akun: bool,
+    /// Ia sudah menghapus akunnya dan meminta datanya di sini ikut dihapus.
+    pub minta_hapus: bool,
 }
 
 /// Isian penghuni yang sudah diperiksa. Wali berisi nama dan nomor HP.
@@ -225,6 +228,7 @@ impl Ruang {
     ) -> Result<Option<Penghuni>, sqlx::Error> {
         sqlx::query_as(
             "SELECT p.id, p.nama, p.nomor_hp, p.wali_nama, p.wali_nomor_hp, p.persetujuan_pada,
+                    p.minta_hapus_pada IS NOT NULL AS minta_hapus,
                     EXISTS (SELECT FROM keanggotaan a
                             WHERE a.id = p.keanggotaan_id AND a.dicabut_pada IS NULL) AS punya_akun
              FROM penghuni p

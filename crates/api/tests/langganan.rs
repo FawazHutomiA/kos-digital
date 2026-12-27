@@ -36,6 +36,10 @@ async fn admin(u: &Uji) -> String {
     let akun = Identitas::Email("admin@kos.id".into());
     let ada = langganan::atur_admin(&u.pool, &akun, true).await;
     assert!(ada.expect("admin"));
+    // Kata sandi saja tidak cukup untuk seorang admin.
+    let tolak = u.get(&sesi, "/admin").await.harus(403);
+    assert_eq!(tolak.isi["kode"], "perlu_dua_langkah");
+    u.dua_langkah(&sesi).await;
     let isi = json!({"cara_bayar": "Transfer ke rekening uji"});
     u.kirim(&sesi, "PUT", "/admin/pengaturan", isi)
         .await

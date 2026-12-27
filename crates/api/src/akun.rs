@@ -6,7 +6,7 @@ use axum::{
     http::{HeaderMap, StatusCode, header::SET_COOKIE},
     response::{AppendHeaders, IntoResponse},
 };
-use jiff::Timestamp;
+use jiff::{Timestamp, civil::Date};
 use kos_db::{
     akun::{self, HasilTerima, Penerima, PeranDb},
     langganan, percobaan,
@@ -21,6 +21,7 @@ use uuid::Uuid;
 
 use crate::{
     Aplikasi, Galat,
+    dua_langkah::periksa_kode,
     galat::IsiGalat,
     langganan::hari_ini,
     masuk::{self, Isi, Jalur, Masuk},
@@ -78,6 +79,9 @@ pub struct OrganisasiSaya {
     pub terkunci: bool,
     /// Dibuka sebagai admin platform dengan izin owner. Hanya untuk melihat.
     pub bantuan: bool,
+    /// Hari semua datanya dihapus, bila owner sudah menutup kos ini.
+    #[schema(required = true, value_type = Option<String>, format = Date)]
+    pub hapus_pada: Option<Date>,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -91,7 +95,7 @@ pub fn nama_sah(kolom: &'static str, teks: &str) -> Result<String, Galat> {
     baca_nama(teks).ok_or(Galat::Isian(kolom, "Isi nama, paling panjang 100 huruf."))
 }
 
-async fn hash_sah(kata_sandi: String) -> Result<String, Galat> {
+pub async fn hash_sah(kata_sandi: String) -> Result<String, Galat> {
     if !kata_sandi_sah(&kata_sandi) {
         return Err(Galat::Isian(
             "kata_sandi",
@@ -116,9 +120,11 @@ async fn buka_sesi(
     app: &Aplikasi,
     header: &HeaderMap,
     pengguna: Uuid,
+    dua_langkah: bool,
 ) -> Result<impl IntoResponse + use<>, Galat> {
     let (token, hash) = rahasia::token().map_err(Galat::KataSandi)?;
-    akun::buat_sesi(&app.pool, pengguna, &hash, &masuk::perangkat(header)).await?;
+    let perangkat = masuk::perangkat(header);
+    akun::buat_sesi(&app.pool, pengguna, &hash, &perangkat, dua_langkah).await?;
     Ok((
         StatusCode::NO_CONTENT,
         AppendHeaders([(SET_COOKIE, masuk::cookie_baru(&token))]),
@@ -158,7 +164,7 @@ pub async fn daftar(
     let pengguna = akun::daftar(&app.pool, &nama, &identitas, &hash, &organisasi)
         .await?
         .ok_or(Galat::Bentrok("Email ini sudah terdaftar. Silakan masuk."))?;
-    buka_sesi(&app, &header, pengguna).await
+    buka_sesi(&app, &header, pengguna, false).await
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -166,11 +172,14 @@ pub struct IsianMasuk {
     /// Email atau nomor HP.
     identitas: String,
     kata_sandi: String,
+    /// Kode autentikator atau kode cadangan, setelah API menjawab `kode_diperlukan`.
+    kode: Option<String>,
 }
 
 #[utoipa::path(post, path = "/auth/masuk", operation_id = "masuk", request_body = IsianMasuk, responses(
     (status = 204),
     (status = 401, body = IsiGalat),
+    (status = 422, body = IsiGalat),
     (status = 429, body = IsiGalat),
 ))]
 pub async fn masuk(
@@ -203,7 +212,8 @@ pub async fn masuk(
         return Err(Galat::MasukGagal);
     };
     percobaan::hapus(&app.pool, &tercatat).await?;
-    buka_sesi(&app, &header, pengguna).await
+    let dua_langkah = periksa_kode(&app, pengguna, isian.kode.as_deref()).await?;
+    buka_sesi(&app, &header, pengguna, dua_langkah).await
 }
 
 #[utoipa::path(post, path = "/auth/keluar", operation_id = "keluar", responses(
@@ -232,10 +242,12 @@ pub async fn saya(State(app): State<Aplikasi>, saya: Masuk) -> Result<Json<Saya>
             peran: o.peran.into(),
             terkunci: Langganan::from(o.langganan).keadaan(hari_ini()) == Keadaan::Berakhir,
             bantuan: false,
+            hapus_pada: o.hapus_pada,
         })
         .collect();
     let admin = langganan::admin(&app.pool, saya.pengguna.id).await?;
-    if admin {
+    // Tanpa verifikasi dua langkah, kosnya juga tidak bisa dibuka.
+    if admin && saya.dua_langkah {
         for (id, nama) in langganan::kos_dibantu(&app.pool).await? {
             if organisasi.iter().all(|o| o.id != id) {
                 organisasi.push(OrganisasiSaya {
@@ -244,6 +256,7 @@ pub async fn saya(State(app): State<Aplikasi>, saya: Masuk) -> Result<Json<Saya>
                     peran: PeranApi::Owner,
                     terkunci: false,
                     bantuan: true,
+                    hapus_pada: None,
                 });
             }
         }
@@ -436,5 +449,5 @@ pub async fn terima_undangan(
         kata_sandi: &hash,
     };
     let hasil = akun::terima_undangan(&app.pool, &rahasia::sidik(&isian.token), penerima).await?;
-    buka_sesi(&app, &header, hasil_terima(hasil)?).await
+    buka_sesi(&app, &header, hasil_terima(hasil)?, false).await
 }

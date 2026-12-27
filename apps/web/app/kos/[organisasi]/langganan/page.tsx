@@ -28,6 +28,7 @@ import { PAKET } from '@/lib/paket';
 import { KUNCI_SAYA } from '@/lib/saya';
 import { useKos } from '../kerangka';
 import { Bantuan } from './bantuan';
+import { Penutupan } from './penutupan';
 
 export default function LanggananHalaman() {
   const { id: organisasi } = useKos();
@@ -79,6 +80,7 @@ export default function LanggananHalaman() {
         </a>
       </section>
       <Bantuan />
+      <Penutupan />
     </div>
   );
 }

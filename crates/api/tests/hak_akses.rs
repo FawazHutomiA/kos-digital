@@ -7,7 +7,7 @@
 
 mod bantu;
 
-use bantu::{GeminiTiruan, PNG, Uji, jawaban_ai};
+use bantu::{GeminiTiruan, PNG, SANDI, Uji, jawaban_ai};
 use kos_db::{MIGRASI, berkas::letak_berkas};
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -32,6 +32,14 @@ const PRIBADI: &[&str] = &[
     "DELETE /auth/sesi/{sesi}",
     "POST /organisasi",
     "POST /undangan/gabung",
+    "PUT /akun",
+    "PUT /akun/kata-sandi",
+    "GET /akun/salinan",
+    "POST /akun/hapus",
+    "GET /akun/dua-langkah",
+    "POST /akun/dua-langkah",
+    "POST /akun/dua-langkah/aktifkan",
+    "POST /akun/dua-langkah/matikan",
     "GET /akun/notifikasi",
     "PUT /akun/notifikasi",
     "PUT /akun/push",
@@ -55,6 +63,9 @@ const SEMUA: &[&str] = &["owner", "penjaga", "penghuni"];
 
 const ORGANISASI: &[(&str, &[&str])] = &[
     ("GET /organisasi/{organisasi}/properti", SEMUA),
+    ("DELETE /organisasi/{organisasi}/penghuni/{penghuni}", O),
+    ("POST /organisasi/{organisasi}/penutupan", O),
+    ("DELETE /organisasi/{organisasi}/penutupan", O),
     ("POST /organisasi/{organisasi}/properti", O),
     ("GET /organisasi/{organisasi}/properti/{properti}", SEMUA),
     ("PUT /organisasi/{organisasi}/properti/{properti}", O),
@@ -310,6 +321,12 @@ impl Sasaran {
             "usulan"
         } else {
             "aktif"
+        };
+        // Data pribadi hanya bisa dihapus setelah orangnya tidak tinggal lagi.
+        let (akun, status) = if rute == "DELETE /organisasi/{organisasi}/penghuni/{penghuni}" {
+            (None, "batal")
+        } else {
+            (akun, status)
         };
         let (kontrak, penghuni): (Uuid, Uuid) = sqlx::query_as(
             "WITH p AS (
@@ -602,6 +619,7 @@ impl Sasaran {
             "paket": "pro",
             "bulan": 1,
             "pengirim": "Budi",
+            "kata_sandi": SANDI,
         })
     }
 }
@@ -691,6 +709,7 @@ async fn rute_menolak_yang_tidak_berhak(pool: PgPool) {
             && !path.ends_with("/pemakaian")
             && !path.ends_with("/langganan")
             && !path.ends_with("/bantuan")
+            && !path.ends_with("/penutupan")
             && !path.ends_with("/ekspor")
             && !path.contains("/ai")
             && *rute != "GET /organisasi/{organisasi}/pengumuman"
@@ -749,6 +768,9 @@ const TETAP_BOLEH: &[&str] = &[
     "DELETE /organisasi/{organisasi}/anggota/{anggota}",
     "POST /organisasi/{organisasi}/anggota/{anggota}/tautan-sandi",
     "DELETE /organisasi/{organisasi}/undangan/{undangan}",
+    "DELETE /organisasi/{organisasi}/penghuni/{penghuni}",
+    "POST /organisasi/{organisasi}/penutupan",
+    "DELETE /organisasi/{organisasi}/penutupan",
     "POST /organisasi/{organisasi}/notifikasi/dibaca",
     "POST /organisasi/{organisasi}/pemakaian",
 ];
@@ -770,6 +792,7 @@ async fn kos_terkunci_dan_akses_bantuan_hanya_melihat(pool: PgPool) {
         .execute(&u.pool)
         .await
         .expect("admin");
+    u.dua_langkah(&admin).await;
     buka_langganan(&u).await;
     let sampai = |hari: i32| {
         sqlx::query("UPDATE langganan SET sampai = (now() AT TIME ZONE 'Asia/Jakarta')::date + $2 WHERE organisasi_id = $1")

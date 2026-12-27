@@ -92,17 +92,30 @@ impl Ruang {
     }
 }
 
-/// Hapus catatan berkas yang diunggah lebih dari sehari lalu tetapi tidak pernah
-/// dipakai. Hasilnya letak isinya, untuk dihapus dari penyimpanan.
-pub async fn buang_berkas_lepas(pool: &PgPool) -> Result<Vec<String>, sqlx::Error> {
+/// Berkas yang tidak dipakai lagi: yang diunggah lebih dari sehari lalu tetapi
+/// tidak pernah dilampirkan, dan bukti milik penghuni yang datanya dihapus.
+/// Hasilnya ID dan letak isinya.
+pub async fn berkas_lepas(pool: &PgPool) -> Result<Vec<(Uuid, String)>, sqlx::Error> {
     let berkas: Vec<(Uuid, Uuid)> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "DELETE FROM berkas b WHERE b.dibuat_pada < now() - interval '1 day' AND {BEBAS}
-         RETURNING b.organisasi_id, b.id"
+        "SELECT b.organisasi_id, b.id FROM berkas b
+         WHERE b.dibuat_pada < now() - interval '1 day' AND {BEBAS}"
     )))
     .fetch_all(pool)
     .await?;
     Ok(berkas
         .into_iter()
-        .map(|(organisasi, id)| letak_berkas(organisasi, id))
+        .map(|(organisasi, id)| (id, letak_berkas(organisasi, id)))
         .collect())
+}
+
+/// Dipanggil setelah isinya terhapus dari penyimpanan, supaya kegagalan di sana
+/// tidak meninggalkan isi tanpa catatan.
+pub async fn hapus_catatan_berkas(pool: &PgPool, id: &[Uuid]) -> Result<(), sqlx::Error> {
+    sqlx::query(sqlx::AssertSqlSafe(format!(
+        "DELETE FROM berkas b WHERE b.id = ANY($1) AND {BEBAS}"
+    )))
+    .bind(id)
+    .execute(pool)
+    .await?;
+    Ok(())
 }

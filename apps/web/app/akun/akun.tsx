@@ -9,6 +9,8 @@ import { akhiriSesi, daftarSesi, keluar } from '@/lib/api';
 import { waktuWib } from '@/lib/format';
 import { api, pesanGalat } from '@/lib/klien';
 import { sudahKeluar } from '@/lib/saya';
+import { DataPribadi } from './data-pribadi';
+import { Keamanan } from './keamanan';
 import { Pemberitahuan } from './pemberitahuan';
 
 export function Akun() {
@@ -31,10 +33,14 @@ export function Akun() {
             </Tombol>
           </div>
           {kirim.error && <PesanGalat>{pesanGalat(kirim.error)}</PesanGalat>}
+          <h2 className="mt-8 mb-3 font-bold text-lg">Akun dan keamanan</h2>
+          <Keamanan saya={saya} />
           <h2 className="mt-8 mb-3 font-bold text-lg">Pemberitahuan</h2>
           <Pemberitahuan saya={saya} />
           <h2 className="mt-8 mb-3 font-bold text-lg">Perangkat yang sedang masuk</h2>
           <DaftarSesi />
+          <h2 className="mt-8 mb-3 font-bold text-lg">Data pribadi</h2>
+          <DataPribadi />
         </>
       )}
     </Terlindung>

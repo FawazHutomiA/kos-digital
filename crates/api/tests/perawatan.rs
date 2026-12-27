@@ -4,7 +4,7 @@ mod bantu;
 
 use bantu::{PNG, Uji, id};
 use jiff::{Timestamp, ToSpan, tz::Offset};
-use kos_db::{MIGRASI, berkas::buang_berkas_lepas};
+use kos_db::{MIGRASI, berkas::berkas_lepas};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -302,9 +302,10 @@ async fn foto_hanya_gambar_atau_pdf_dan_perlu_hak_akses(pool: PgPool) {
         .execute(&k.u.pool)
         .await
         .expect("mundurkan");
-    let dibuang = buang_berkas_lepas(&k.u.pool).await.expect("bersihkan");
+    let dibuang = berkas_lepas(&k.u.pool).await.expect("cari");
     assert_eq!(dibuang.len(), 1);
-    assert!(dibuang[0].ends_with(&lepas.to_string()));
+    assert_eq!(dibuang[0].0, lepas);
+    assert!(dibuang[0].1.ends_with(&lepas.to_string()));
 }
 
 #[sqlx::test(migrator = "MIGRASI")]

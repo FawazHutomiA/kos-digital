@@ -7,6 +7,7 @@ import { Ikon, type NamaIkon } from '@/komponen/ikon';
 import { Kosong } from '@/komponen/pesan';
 import { Terlindung } from '@/komponen/terlindung';
 import { type OrganisasiSaya, type Peran, tandaiDibaca } from '@/lib/api';
+import { tanggal } from '@/lib/bangunan';
 import { api } from '@/lib/klien';
 import { useKotakMasuk, useSegarkanKotak } from '@/lib/kos';
 import { NAMA_PERAN } from '@/lib/saya';
@@ -121,6 +122,7 @@ export function KerangkaKos({ children }: { children: React.ReactNode }) {
               )}
             </div>
             <Batasan kos={kos} />
+            {kos.hapus_pada && <Ditutup kos={kos} pada={kos.hapus_pada} />}
             <nav aria-label="Kos" className={kelas.bingkai}>
               <ul className={kelas.daftar}>
                 {menu.map((m) => (
@@ -167,6 +169,22 @@ function Batasan({ kos }: { kos: OrganisasiSaya }) {
         </>
       ) : (
         'Kos ini sedang hanya bisa dibaca. Hubungi owner kos Anda bila perlu mengubah sesuatu.'
+      )}
+    </p>
+  );
+}
+
+/** Semua anggota diberi tahu, supaya penghuni sempat menyimpan catatannya. */
+function Ditutup({ kos, pada }: { kos: OrganisasiSaya; pada: string }) {
+  return (
+    <p className="mt-4 rounded-lg bg-segera-muda px-4 py-3 font-medium text-segera">
+      Kos ini ditutup, dan semua datanya dihapus pada {tanggal(pada)}.{' '}
+      {kos.peran === 'owner' && !kos.bantuan ? (
+        <Link href={`/kos/${kos.id}/langganan`} className="underline">
+          Batalkan penutupan
+        </Link>
+      ) : (
+        'Simpan catatan yang masih Anda perlukan.'
       )}
     </p>
   );

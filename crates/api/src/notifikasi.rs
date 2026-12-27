@@ -49,6 +49,7 @@ pub enum JenisNotifikasi {
     Keluhan,
     Pengumuman,
     Langganan,
+    DataPribadi,
 }
 
 impl From<Jenis> for JenisNotifikasi {
@@ -59,6 +60,7 @@ impl From<Jenis> for JenisNotifikasi {
             Jenis::Keluhan => Self::Keluhan,
             Jenis::Pengumuman => Self::Pengumuman,
             Jenis::Langganan => Self::Langganan,
+            Jenis::DataPribadi => Self::DataPribadi,
         }
     }
 }

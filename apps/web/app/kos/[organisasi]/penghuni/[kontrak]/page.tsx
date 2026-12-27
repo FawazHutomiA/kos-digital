@@ -13,6 +13,7 @@ import { masaSewa, NAMA_PERIODE } from '@/lib/kontrak';
 import { useKontrak } from '@/lib/kos';
 import { useKos } from '../../kerangka';
 import { BukuTagihan } from '../../tagihan/buku';
+import { HapusData } from './hapus-data';
 import { Tindakan } from './tindakan';
 
 export default function KontrakHalaman() {
@@ -122,7 +123,7 @@ function Rincian({ kontrak: k }: { kontrak: RincianKontrak }) {
       <section aria-label="Data penghuni">
         <h3 className="mb-3 font-bold text-lg">Data penghuni</h3>
         <dl className={DAFTAR}>
-          <Baris judul="Nomor HP">{orang.nomor_hp}</Baris>
+          <Baris judul="Nomor HP">{orang.nomor_hp ?? 'Sudah dihapus'}</Baris>
           {orang.wali && (
             <Baris judul="Orang tua atau wali">
               {orang.wali.nama}, {orang.wali.nomor_hp}
@@ -133,6 +134,7 @@ function Rincian({ kontrak: k }: { kontrak: RincianKontrak }) {
             <Baris judul="Akun aplikasi">{orang.punya_akun ? 'Sudah tersambung' : 'Belum ada'}</Baris>
           )}
         </dl>
+        {orang.nomor_hp && <HapusData kontrak={k} />}
       </section>
     </div>
   );

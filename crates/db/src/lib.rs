@@ -4,6 +4,7 @@ pub mod ai;
 pub mod akun;
 pub mod antrean;
 pub mod berkas;
+pub mod dua_langkah;
 pub mod ekspor;
 pub mod kontrak;
 pub mod kos;
@@ -12,8 +13,10 @@ pub mod laporan;
 pub mod layanan;
 pub mod notifikasi;
 pub mod pemakaian;
+pub mod penutupan;
 pub mod perawatan;
 pub mod percobaan;
+pub mod pribadi;
 pub mod ruang;
 pub mod tagihan;
 

@@ -18,10 +18,11 @@ use crate::{
     Aplikasi, Galat,
     galat::IsiGalat,
     langganan::{KeadaanLangganan, PaketApi, TagihanLangganan, hari_ini, keadaan},
-    masuk::{Isi, Jalur, Masuk},
+    masuk::{Isi, Jalur, Masuk, tolak_admin},
 };
 
-/// Pengguna yang terdaftar sebagai admin platform. Selain itu alamatnya seperti
+/// Pengguna yang terdaftar sebagai admin platform dan membuka sesinya dengan
+/// verifikasi dua langkah. Selain itu alamatnya seperti
 /// tidak ada.
 pub struct Admin {
     pub id: Uuid,
@@ -31,7 +32,14 @@ impl FromRequestParts<Aplikasi> for Admin {
     type Rejection = Galat;
 
     async fn from_request_parts(bagian: &mut Parts, app: &Aplikasi) -> Result<Self, Galat> {
-        let Masuk { pengguna, .. } = Masuk::from_request_parts(bagian, app).await?;
+        let Masuk {
+            pengguna,
+            dua_langkah,
+            ..
+        } = Masuk::from_request_parts(bagian, app).await?;
+        if !dua_langkah {
+            return Err(tolak_admin(app, pengguna.id).await?);
+        }
         if langganan::admin(&app.pool, pengguna.id).await? {
             Ok(Self { id: pengguna.id })
         } else {

@@ -14,7 +14,7 @@ use apalis::prelude::*;
 use apalis_postgres::PostgresStorage;
 use jiff::Timestamp;
 use kos_berkas::Gudang;
-use kos_db::{akun, antrean, berkas, langganan, layanan, notifikasi, tagihan};
+use kos_db::{akun, antrean, berkas, langganan, layanan, notifikasi, penutupan, tagihan};
 use kos_domain::kos::Zona;
 use kos_kabar::Pengirim;
 use serde::{Deserialize, Serialize};
@@ -48,6 +48,10 @@ pub enum Pekerjaan {
         properti: Uuid,
     },
     BersihkanBerkas,
+    /// Kos yang sudah ditutup owner-nya.
+    HapusKos {
+        organisasi: Uuid,
+    },
     Cadangkan,
 }
 
@@ -66,8 +70,18 @@ pub async fn kerjakan(tugas: Pekerjaan, l: Data<Lingkungan>) -> Result<(), BoxDy
             tracing::info!(%properti, terbit, "tagihan diterbitkan");
         }
         Pekerjaan::BersihkanBerkas => {
-            let letak = berkas::buang_berkas_lepas(&l.pool).await?;
+            let (id, letak): (Vec<_>, Vec<_>) =
+                berkas::berkas_lepas(&l.pool).await?.into_iter().unzip();
             l.gudang.hapus(&letak).await?;
+            berkas::hapus_catatan_berkas(&l.pool, &id).await?;
+        }
+        Pekerjaan::HapusKos { organisasi } => {
+            let hari_ini = Zona::Wib.tanggal(kini);
+            if let Some(p) = penutupan::hapus(&l.pool, organisasi, hari_ini).await? {
+                l.gudang.hapus(&p.berkas).await?;
+                p.selesai().await?;
+                tracing::info!(%organisasi, "kos yang ditutup sudah dihapus");
+            }
         }
         Pekerjaan::Cadangkan => cadangkan(&l, kini).await?,
     }
@@ -86,9 +100,14 @@ pub async fn harian(l: &Lingkungan) -> anyhow::Result<()> {
     let pool = &l.pool;
     akun::bersihkan(pool).await?;
     notifikasi::bersihkan(pool).await?;
-    langganan::harian(pool, Zona::Wib.tanggal(Timestamp::now())).await?;
+    let hari_ini = Zona::Wib.tanggal(Timestamp::now());
+    langganan::harian(pool, hari_ini).await?;
+    penutupan::ingatkan(pool, hari_ini).await?;
     let mut penyimpanan = PostgresStorage::new(pool);
     penyimpanan.push(Pekerjaan::PeriksaAntrean).await?;
+    for organisasi in penutupan::jatuh_tempo(pool, hari_ini).await? {
+        penyimpanan.push(Pekerjaan::HapusKos { organisasi }).await?;
+    }
     for (organisasi, properti) in tagihan::properti_ditagih(pool).await? {
         let tugas = Pekerjaan::TerbitkanTagihan {
             organisasi,

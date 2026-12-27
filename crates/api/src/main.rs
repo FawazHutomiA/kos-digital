@@ -23,12 +23,13 @@ async fn main() -> anyhow::Result<()> {
         Some("tautan-sandi") => tautan_sandi().await,
         Some("pemakaian") => pemakaian().await,
         Some("admin") => admin().await,
+        Some("lepas-dua-langkah") => lepas_dua_langkah().await,
         Some("openapi") => {
             println!("{}", openapi().to_pretty_json()?);
             Ok(())
         }
         Some(lain) => bail!(
-            "perintah tidak dikenal: {lain}. Pilihan: jalan, migrasi, migrasi-tertunda, pulihkan, tautan-sandi, pemakaian, admin, openapi"
+            "perintah tidak dikenal: {lain}. Pilihan: jalan, migrasi, migrasi-tertunda, pulihkan, tautan-sandi, pemakaian, admin, lepas-dua-langkah, openapi"
         ),
     }
 }
@@ -90,6 +91,18 @@ async fn admin() -> anyhow::Result<()> {
             "Akun itu sekarang admin platform. Buka /admin setelah masuk."
         }
     );
+    Ok(())
+}
+
+/// Untuk admin platform: matikan verifikasi dua langkah milik orang yang
+/// kehilangan HP dan kode cadangannya. Semua perangkatnya ikut dikeluarkan.
+async fn lepas_dua_langkah() -> anyhow::Result<()> {
+    let teks = std::env::args().nth(2).unwrap_or_default();
+    let identitas = Identitas::baca(&teks).context("isi email atau nomor HP yang benar")?;
+    if !kos_db::dua_langkah::lepas(&sambung_langsung()?, &identitas).await? {
+        bail!("akun itu tidak ada, atau tidak memakai verifikasi dua langkah");
+    }
+    println!("Verifikasi dua langkah akun itu sudah dimatikan.");
     Ok(())
 }
 

@@ -6,7 +6,7 @@ async function bagianBiru(page: Page) {
   const kanvas = page.locator('canvas').filter({ visible: true });
   const png = (await kanvas.screenshot()).toString('base64');
   return page.evaluate(async (isi) => {
-    const gambar = await createImageBitmap(await (await fetch(`data:image/png;base64,${isi}`)).blob());
+    const gambar = await createImageBitmap(new Blob([Uint8Array.from(atob(isi), (h) => h.charCodeAt(0))]));
     const papan = new OffscreenCanvas(gambar.width, gambar.height).getContext('2d');
     if (!papan) throw new Error('kanvas 2D tidak tersedia');
     papan.drawImage(gambar, 0, 0);

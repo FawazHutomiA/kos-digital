@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto';
 import { type Browser, expect, type Page } from '@playwright/test';
 
 export const SANDI = 'rahasia-untuk-uji';
@@ -84,4 +85,33 @@ export async function foto(page: Page) {
     return k.toDataURL('image/png').split(',')[1] ?? '';
   });
   return { name: 'bukti.png', mimeType: 'image/png', buffer: Buffer.from(isi, 'base64') };
+}
+
+/** Kode autentikator seperti yang dibuat aplikasi di HP. `geser` memakai kode sesudahnya. */
+export function kodeAutentikator(kunci: string, geser = 0) {
+  const bit = [...kunci.replaceAll(' ', '')]
+    .map((h) => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(h).toString(2).padStart(5, '0'))
+    .join('');
+  const rahasia = Buffer.from((bit.match(/.{8}/g) ?? []).map((b) => Number.parseInt(b, 2)));
+  const langkah = Buffer.alloc(8);
+  langkah.writeBigInt64BE(BigInt(Math.floor(Date.now() / 30_000) + geser));
+  const hash = createHmac('sha1', rahasia).update(langkah).digest();
+  const angka = hash.readUInt32BE((hash.at(-1) ?? 0) & 15) & 0x7fffffff;
+  return String(angka % 1_000_000).padStart(6, '0');
+}
+
+/** Dari halaman Akun. Hasilnya kunci autentikator dan kode cadangannya. */
+export async function nyalakanDuaLangkah(page: Page) {
+  await page.getByRole('button', { name: 'Nyalakan verifikasi' }).click();
+  await page.getByLabel('Kata sandi sekarang', { exact: true }).fill(SANDI);
+  await page.getByRole('button', { name: 'Lanjut' }).click();
+  const kunci = (await page.getByTestId('kunci-autentikator').textContent()) ?? '';
+  await page.getByLabel('Kode verifikasi').fill(kodeAutentikator(kunci));
+  await page.getByRole('button', { name: 'Nyalakan', exact: true }).click();
+  const cadangan = page.getByRole('region', { name: 'Kode cadangan' }).getByRole('listitem');
+  await expect(cadangan).toHaveCount(10);
+  const kode = await cadangan.allTextContents();
+  await page.getByRole('button', { name: 'Sudah saya simpan' }).click();
+  await expect(page.getByText(/^Menyala\. Tersisa 10 kode cadangan/)).toBeVisible();
+  return { kunci, kode };
 }

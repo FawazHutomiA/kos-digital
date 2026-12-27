@@ -93,6 +93,8 @@ pub fn perangkat(header: &HeaderMap) -> String {
 /// Pengguna dengan sesi yang masih berlaku.
 pub struct Masuk {
     pub sesi: Uuid,
+    /// Sesinya dibuka dengan verifikasi dua langkah.
+    pub dua_langkah: bool,
     pub pengguna: Pengguna,
 }
 
@@ -101,10 +103,14 @@ impl FromRequestParts<Aplikasi> for Masuk {
 
     async fn from_request_parts(bagian: &mut Parts, app: &Aplikasi) -> Result<Self, Galat> {
         let token = token_dari(&bagian.headers).ok_or(Galat::BelumMasuk)?;
-        let (sesi, pengguna) = akun::sesi(&app.pool, &rahasia::sidik(token))
+        let s = akun::sesi(&app.pool, &rahasia::sidik(token))
             .await?
             .ok_or(Galat::BelumMasuk)?;
-        Ok(Self { sesi, pengguna })
+        Ok(Self {
+            sesi: s.id,
+            dua_langkah: s.dua_langkah,
+            pengguna: s.pengguna,
+        })
     }
 }
 
@@ -142,9 +148,23 @@ const TETAP_BOLEH: &[(Method, &str)] = &[
     (Method::DELETE, "/anggota/{anggota}"),
     (Method::POST, "/anggota/{anggota}/tautan-sandi"),
     (Method::DELETE, "/undangan/{undangan}"),
+    // Menghapus data pribadi adalah hak pemiliknya, jadi tidak bergantung langganan.
+    (Method::DELETE, "/penghuni/{penghuni}"),
+    (Method::POST, "/penutupan"),
+    (Method::DELETE, "/penutupan"),
     (Method::POST, "/notifikasi/dibaca"),
     (Method::POST, "/pemakaian"),
 ];
+
+/// Jawaban untuk sesi tanpa verifikasi dua langkah di tempat yang khusus admin.
+/// Bukan admin tidak diberi tahu bahwa tempatnya ada.
+pub async fn tolak_admin(app: &Aplikasi, pengguna: Uuid) -> Result<Galat, Galat> {
+    Ok(if langganan::admin(&app.pool, pengguna).await? {
+        Galat::PerluDuaLangkah
+    } else {
+        Galat::TidakDitemukan
+    })
+}
 
 /// Rute baca yang membawa data keluar. Admin platform tidak pernah boleh memakainya.
 const UNDUHAN: &[&str] = &["/ekspor", "/laporan/{jenis}"];
@@ -153,7 +173,11 @@ impl FromRequestParts<Aplikasi> for Anggota {
     type Rejection = Galat;
 
     async fn from_request_parts(bagian: &mut Parts, app: &Aplikasi) -> Result<Self, Galat> {
-        let Masuk { pengguna, .. } = Masuk::from_request_parts(bagian, app).await?;
+        let Masuk {
+            pengguna,
+            dua_langkah,
+            ..
+        } = Masuk::from_request_parts(bagian, app).await?;
         let organisasi: Uuid = RawPathParams::from_request_parts(bagian, app)
             .await
             .map_err(|_| Galat::TidakDitemukan)?
@@ -169,6 +193,9 @@ impl FromRequestParts<Aplikasi> for Anggota {
             .map_or("", |(_, rute)| rute);
         let melihat = matches!(bagian.method, Method::GET | Method::HEAD);
         let Some(k) = akun::keanggotaan(&app.pool, pengguna.id, organisasi).await? else {
+            if !dua_langkah {
+                return Err(tolak_admin(app, pengguna.id).await?);
+            }
             let boleh = melihat && !UNDUHAN.contains(&rute);
             let rute = format!("{} {rute}", bagian.method);
             return Self::bantuan(app, organisasi, pengguna, &rute, bagian.uri.path(), boleh).await;

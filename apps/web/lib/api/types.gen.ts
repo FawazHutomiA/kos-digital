@@ -253,6 +253,18 @@ export type Dibuat = {
     id: string;
 };
 
+export type DuaLangkah = {
+    aktif: boolean;
+    /**
+     * Kode cadangan yang belum dipakai.
+     */
+    kode_cadangan: number;
+    /**
+     * Akun admin platform tidak bisa mematikannya.
+     */
+    wajib: boolean;
+};
+
 export type Fitur = 'bangunan_3d' | 'daftar_kamar' | 'catat_pembayaran';
 
 export type GalatBaris = {
@@ -418,6 +430,14 @@ export type IsianBayar = {
     pengirim: string;
 };
 
+export type IsianBukti = {
+    kata_sandi: string;
+    /**
+     * Wajib bila verifikasi dua langkah menyala.
+     */
+    kode: string | null;
+};
+
 export type IsianDaftar = {
     email: string;
     kata_sandi: string;
@@ -434,6 +454,11 @@ export type IsianDibaca = {
 
 export type IsianGanti = {
     tanggal: string;
+};
+
+export type IsianGantiSandi = {
+    kata_sandi: string;
+    kata_sandi_lama: string;
 };
 
 export type IsianJaminan = {
@@ -485,6 +510,10 @@ export type IsianKeluhan = {
      */
     kunci: string;
     properti: string;
+};
+
+export type IsianKode = {
+    kode: string;
 };
 
 export type IsianKontrak = {
@@ -545,6 +574,10 @@ export type IsianMasuk = {
      */
     identitas: string;
     kata_sandi: string;
+    /**
+     * Kode autentikator atau kode cadangan, setelah API menjawab `kode_diperlukan`.
+     */
+    kode?: string | null;
 };
 
 export type IsianNama = {
@@ -661,6 +694,16 @@ export type IsianPotongan = {
     keterangan: string;
 };
 
+export type IsianProfil = {
+    /**
+     * Salah satu dari email atau nomor HP harus terisi.
+     */
+    email: string | null;
+    kata_sandi: string;
+    nama: string;
+    nomor_hp: string | null;
+};
+
 export type IsianProperti = {
     jumlah_lantai: number;
     nama: string;
@@ -681,6 +724,10 @@ export type IsianRencana = {
      * Kosong berarti tidak jadi keluar.
      */
     tanggal: string | null;
+};
+
+export type IsianSandi = {
+    kata_sandi: string;
 };
 
 export type IsianSandiBaru = {
@@ -774,7 +821,7 @@ export type IsianWali = {
 
 export type Jenis = 'ac' | 'kipas' | 'kasur' | 'lemari' | 'meja' | 'kamar_mandi' | 'lampu';
 
-export type JenisNotifikasi = 'tagihan' | 'pembayaran' | 'keluhan' | 'pengumuman' | 'langganan';
+export type JenisNotifikasi = 'tagihan' | 'pembayaran' | 'keluhan' | 'pengumuman' | 'langganan' | 'data_pribadi';
 
 export type JumlahKategori = {
     jumlah: number;
@@ -969,7 +1016,14 @@ export type Kiriman = {
     pesan: string;
 };
 
-export type KodeGalat = 'tidak_ditemukan' | 'metode_salah' | 'layanan_terganggu' | 'isian_salah' | 'belum_masuk' | 'masuk_gagal' | 'tidak_diizinkan' | 'bentrok' | 'tautan_tidak_berlaku' | 'terlalu_sering' | 'langganan_berakhir' | 'batas_paket';
+export type KodeCadangan = {
+    /**
+     * Hanya ditampilkan sekali. Yang disimpan di database adalah hash-nya.
+     */
+    kode: Array<string>;
+};
+
+export type KodeGalat = 'tidak_ditemukan' | 'metode_salah' | 'layanan_terganggu' | 'isian_salah' | 'belum_masuk' | 'masuk_gagal' | 'tidak_diizinkan' | 'bentrok' | 'tautan_tidak_berlaku' | 'terlalu_sering' | 'kode_diperlukan' | 'perlu_dua_langkah' | 'langganan_berakhir' | 'batas_paket';
 
 export type Kondisi = 'baik' | 'rusak' | 'hilang';
 
@@ -1059,6 +1113,10 @@ export type OrganisasiSaya = {
      * Dibuka sebagai admin platform dengan izin owner. Hanya untuk melihat.
      */
     bantuan: boolean;
+    /**
+     * Hari semua datanya dihapus, bila owner sudah menutup kos ini.
+     */
+    hapus_pada: string | null;
     id: string;
     nama: string;
     peran: Peran;
@@ -1168,8 +1226,15 @@ export type Pengeluaran = {
 
 export type Penghuni = {
     id: string;
+    /**
+     * Ia menghapus akunnya dan meminta datanya di kos ini ikut dihapus.
+     */
+    minta_hapus: boolean;
     nama: string;
-    nomor_hp: string;
+    /**
+     * Kosong bila data pribadinya sudah dihapus.
+     */
+    nomor_hp: string | null;
     persetujuan_pada: string;
     punya_akun: boolean;
     wali: Wali | null;
@@ -1217,6 +1282,10 @@ export type Pengumuman = {
      */
     penerima: number | null;
     properti: string;
+};
+
+export type Penutupan = {
+    hapus_pada: string;
 };
 
 export type Peran = 'owner' | 'penjaga' | 'penghuni';
@@ -1282,6 +1351,17 @@ export type Properti = {
     jumlah_kamar: number;
     jumlah_lantai: number;
     nama: string;
+};
+
+export type RahasiaDuaLangkah = {
+    /**
+     * Isi kode QR.
+     */
+    alamat: string;
+    /**
+     * Untuk diketik bila kode QR-nya tidak bisa dipindai.
+     */
+    rahasia: string;
 };
 
 export type RincianKamar = {
@@ -1713,6 +1793,156 @@ export type TolakLanggananResponses = {
 
 export type TolakLanggananResponse = TolakLanggananResponses[keyof TolakLanggananResponses];
 
+export type AturAkunData = {
+    body: IsianProfil;
+    path?: never;
+    query?: never;
+    url: '/api/v1/akun';
+};
+
+export type AturAkunErrors = {
+    401: IsiGalat;
+    409: IsiGalat;
+    422: IsiGalat;
+    429: IsiGalat;
+};
+
+export type AturAkunError = AturAkunErrors[keyof AturAkunErrors];
+
+export type AturAkunResponses = {
+    204: void;
+};
+
+export type AturAkunResponse = AturAkunResponses[keyof AturAkunResponses];
+
+export type BukaDuaLangkahData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/akun/dua-langkah';
+};
+
+export type BukaDuaLangkahErrors = {
+    401: IsiGalat;
+};
+
+export type BukaDuaLangkahError = BukaDuaLangkahErrors[keyof BukaDuaLangkahErrors];
+
+export type BukaDuaLangkahResponses = {
+    200: DuaLangkah;
+};
+
+export type BukaDuaLangkahResponse = BukaDuaLangkahResponses[keyof BukaDuaLangkahResponses];
+
+export type SiapkanDuaLangkahData = {
+    body: IsianSandi;
+    path?: never;
+    query?: never;
+    url: '/api/v1/akun/dua-langkah';
+};
+
+export type SiapkanDuaLangkahErrors = {
+    401: IsiGalat;
+    409: IsiGalat;
+    422: IsiGalat;
+    429: IsiGalat;
+};
+
+export type SiapkanDuaLangkahError = SiapkanDuaLangkahErrors[keyof SiapkanDuaLangkahErrors];
+
+export type SiapkanDuaLangkahResponses = {
+    200: RahasiaDuaLangkah;
+};
+
+export type SiapkanDuaLangkahResponse = SiapkanDuaLangkahResponses[keyof SiapkanDuaLangkahResponses];
+
+export type AktifkanDuaLangkahData = {
+    body: IsianKode;
+    path?: never;
+    query?: never;
+    url: '/api/v1/akun/dua-langkah/aktifkan';
+};
+
+export type AktifkanDuaLangkahErrors = {
+    401: IsiGalat;
+    409: IsiGalat;
+    422: IsiGalat;
+    429: IsiGalat;
+};
+
+export type AktifkanDuaLangkahError = AktifkanDuaLangkahErrors[keyof AktifkanDuaLangkahErrors];
+
+export type AktifkanDuaLangkahResponses = {
+    200: KodeCadangan;
+};
+
+export type AktifkanDuaLangkahResponse = AktifkanDuaLangkahResponses[keyof AktifkanDuaLangkahResponses];
+
+export type MatikanDuaLangkahData = {
+    body: IsianBukti;
+    path?: never;
+    query?: never;
+    url: '/api/v1/akun/dua-langkah/matikan';
+};
+
+export type MatikanDuaLangkahErrors = {
+    401: IsiGalat;
+    409: IsiGalat;
+    422: IsiGalat;
+    429: IsiGalat;
+};
+
+export type MatikanDuaLangkahError = MatikanDuaLangkahErrors[keyof MatikanDuaLangkahErrors];
+
+export type MatikanDuaLangkahResponses = {
+    204: void;
+};
+
+export type MatikanDuaLangkahResponse = MatikanDuaLangkahResponses[keyof MatikanDuaLangkahResponses];
+
+export type HapusAkunData = {
+    body: IsianBukti;
+    path?: never;
+    query?: never;
+    url: '/api/v1/akun/hapus';
+};
+
+export type HapusAkunErrors = {
+    401: IsiGalat;
+    409: IsiGalat;
+    422: IsiGalat;
+    429: IsiGalat;
+};
+
+export type HapusAkunError = HapusAkunErrors[keyof HapusAkunErrors];
+
+export type HapusAkunResponses = {
+    204: void;
+};
+
+export type HapusAkunResponse = HapusAkunResponses[keyof HapusAkunResponses];
+
+export type GantiKataSandiData = {
+    body: IsianGantiSandi;
+    path?: never;
+    query?: never;
+    url: '/api/v1/akun/kata-sandi';
+};
+
+export type GantiKataSandiErrors = {
+    401: IsiGalat;
+    422: IsiGalat;
+    429: IsiGalat;
+};
+
+export type GantiKataSandiError = GantiKataSandiErrors[keyof GantiKataSandiErrors];
+
+export type GantiKataSandiResponses = {
+    204: void;
+};
+
+export type GantiKataSandiResponse = GantiKataSandiResponses[keyof GantiKataSandiResponses];
+
 export type PengaturanKabarData = {
     body?: never;
     path?: never;
@@ -1810,6 +2040,26 @@ export type CobaPushResponses = {
 
 export type CobaPushResponse = CobaPushResponses[keyof CobaPushResponses];
 
+export type SalinanAkunData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/akun/salinan';
+};
+
+export type SalinanAkunErrors = {
+    401: IsiGalat;
+};
+
+export type SalinanAkunError = SalinanAkunErrors[keyof SalinanAkunErrors];
+
+export type SalinanAkunResponses = {
+    /**
+     * File JSON
+     */
+    200: unknown;
+};
+
 export type DaftarData = {
     body: IsianDaftar;
     path?: never;
@@ -1859,6 +2109,7 @@ export type MasukData = {
 
 export type MasukErrors = {
     401: IsiGalat;
+    422: IsiGalat;
     429: IsiGalat;
 };
 
@@ -3344,6 +3595,31 @@ export type BukaNotaResponses = {
 
 export type BukaNotaResponse = BukaNotaResponses[keyof BukaNotaResponses];
 
+export type HapusPenghuniData = {
+    body?: never;
+    path: {
+        organisasi: string;
+        penghuni: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/penghuni/{penghuni}';
+};
+
+export type HapusPenghuniErrors = {
+    401: IsiGalat;
+    403: IsiGalat;
+    404: IsiGalat;
+    409: IsiGalat;
+};
+
+export type HapusPenghuniError = HapusPenghuniErrors[keyof HapusPenghuniErrors];
+
+export type HapusPenghuniResponses = {
+    204: void;
+};
+
+export type HapusPenghuniResponse = HapusPenghuniResponses[keyof HapusPenghuniResponses];
+
 export type AturPenghuniData = {
     body: IsianPenghuni;
     path: {
@@ -3467,6 +3743,55 @@ export type TarikPengumumanResponses = {
 };
 
 export type TarikPengumumanResponse = TarikPengumumanResponses[keyof TarikPengumumanResponses];
+
+export type BatalTutupKosData = {
+    body?: never;
+    path: {
+        organisasi: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/penutupan';
+};
+
+export type BatalTutupKosErrors = {
+    401: IsiGalat;
+    403: IsiGalat;
+    404: IsiGalat;
+};
+
+export type BatalTutupKosError = BatalTutupKosErrors[keyof BatalTutupKosErrors];
+
+export type BatalTutupKosResponses = {
+    204: void;
+};
+
+export type BatalTutupKosResponse = BatalTutupKosResponses[keyof BatalTutupKosResponses];
+
+export type TutupKosData = {
+    body: IsianSandi;
+    path: {
+        organisasi: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/penutupan';
+};
+
+export type TutupKosErrors = {
+    401: IsiGalat;
+    403: IsiGalat;
+    404: IsiGalat;
+    409: IsiGalat;
+    422: IsiGalat;
+    429: IsiGalat;
+};
+
+export type TutupKosError = TutupKosErrors[keyof TutupKosErrors];
+
+export type TutupKosResponses = {
+    200: Penutupan;
+};
+
+export type TutupKosResponse = TutupKosResponses[keyof TutupKosResponses];
 
 export type DaftarPropertiData = {
     body?: never;

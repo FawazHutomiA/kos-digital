@@ -9,7 +9,7 @@ import { Kolom, KolomTeks } from '@/komponen/kolom';
 import { Konfirmasi } from '@/komponen/konfirmasi';
 import { Kosong, PesanGalat } from '@/komponen/pesan';
 import { Terlindung } from '@/komponen/terlindung';
-import { Tombol } from '@/komponen/tombol';
+import { kelasTombol, Tombol } from '@/komponen/tombol';
 import {
   aturPlatform,
   bukaKonsol,
@@ -22,7 +22,7 @@ import {
 import { rupiah, tanggal } from '@/lib/bangunan';
 import { waktuSingkat } from '@/lib/format';
 import { isian } from '@/lib/isian';
-import { api, galatKolom, pesanGalat } from '@/lib/klien';
+import { api, galatKolom, kodeGalat, pesanGalat } from '@/lib/klien';
 import { KEADAAN, PAKET } from '@/lib/paket';
 
 const KUNCI = ['admin'];
@@ -55,7 +55,14 @@ function Isi() {
     queryKey: KUNCI,
     queryFn: async ({ signal }) => (await bukaKonsol({ ...api, signal })).data,
   });
-  if (error) return <PesanGalat>{pesanGalat(error)}</PesanGalat>;
+  if (error) {
+    const aksi = kodeGalat(error) === 'perlu_dua_langkah' && (
+      <Link href="/akun" className={kelasTombol('utama')}>
+        Buka halaman Akun
+      </Link>
+    );
+    return <PesanGalat aksi={aksi}>{pesanGalat(error)}</PesanGalat>;
+  }
   if (!data) return <Memuat teks="Memuat konsol" />;
   const terbuka = data.tagihan.filter((t) => t.tagihan.status !== 'lunas');
   const cocok = data.pelanggan.filter((p) =>

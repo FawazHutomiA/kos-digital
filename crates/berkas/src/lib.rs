@@ -167,19 +167,22 @@ impl Gudang {
                     }
                 }
             }
-            Self::Blob(_) if letak.is_empty() => {}
             Self::Blob(b) => {
-                let alamat: Vec<String> = letak.iter().map(|l| format!("{}/{l}", b.baca)).collect();
-                let jawaban = b
-                    .klien
-                    .post(format!("{}/delete", b.kelola))
-                    .header(AUTHORIZATION, b.izin())
-                    .header("x-api-version", VERSI)
-                    .header("content-type", "application/json")
-                    .body(serde_json::json!({ "urls": alamat }).to_string())
-                    .send()
-                    .await?;
-                berhasil(jawaban, "menghapus").await?;
+                // Vercel menerima paling banyak 1.000 alamat sekali kirim.
+                for sebagian in letak.chunks(500) {
+                    let alamat: Vec<String> =
+                        sebagian.iter().map(|l| format!("{}/{l}", b.baca)).collect();
+                    let jawaban = b
+                        .klien
+                        .post(format!("{}/delete", b.kelola))
+                        .header(AUTHORIZATION, b.izin())
+                        .header("x-api-version", VERSI)
+                        .header("content-type", "application/json")
+                        .body(serde_json::json!({ "urls": alamat }).to_string())
+                        .send()
+                        .await?;
+                    berhasil(jawaban, "menghapus").await?;
+                }
             }
         }
         Ok(())

@@ -24,7 +24,7 @@ export function IsianDataPenghuni({ awal, galat }: { awal?: Penghuni; galat: unk
           name="nomor_hp"
           inputMode="tel"
           autoComplete="off"
-          defaultValue={awal?.nomor_hp}
+          defaultValue={awal?.nomor_hp ?? undefined}
           bantuan="Contoh: 0812 3456 7890"
           galat={galatKolom(galat, 'nomor_hp')}
         />
