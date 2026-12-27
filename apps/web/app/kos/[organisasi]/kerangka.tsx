@@ -40,6 +40,7 @@ const MENU: { teks: string; path: string; peran: Peran[]; ikon?: NamaIkon }[] = 
 /** Halaman di luar menu. Aturan pertama yang cocok yang berlaku. */
 const HALAMAN: [RegExp, Peran[]][] = [
   [/^\/asisten$/, ['owner', 'penjaga', 'penghuni']],
+  [/^\/pembayaran-online$/, ['owner']],
   [/^\/kotak-masuk$/, ['owner', 'penjaga', 'penghuni']],
   [/^\/properti\/baru$/, ['owner']],
   [/^\/properti\/[^/]+\/(tipe|pengaturan|impor)$/, ['owner']],
@@ -97,7 +98,9 @@ export function KerangkaKos({ children }: { children: React.ReactNode }) {
         // Halaman di bawah satu menu tetap menandai menunya. Asisten dan kotak masuk punya tombolnya sendiri.
         const bagian = ['/asisten', '/kotak-masuk'].includes(tujuan)
           ? null
-          : (menu.find((m) => m.path && tujuan.startsWith(m.path))?.path ?? '');
+          : tujuan === '/pembayaran-online'
+            ? '/tagihan'
+            : (menu.find((m) => m.path && tujuan.startsWith(m.path))?.path ?? '');
         const kelas = kos.peran === 'penghuni' ? MENU_BAWAH : MENU_ATAS;
         return (
           <Kos value={kos}>

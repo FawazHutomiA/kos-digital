@@ -96,6 +96,7 @@ function Ringkasan({ laporan: { jumlah: j, hari_ini, per_tanggal } }: { laporan:
   const rincian = [
     ['Tunai', j.tunai],
     ['Transfer', j.transfer],
+    ['Online', j.online],
     ['Tagihan dipotong dari jaminan', j.jaminan],
     ['Ganti rugi dari jaminan', j.ganti_rugi],
   ] as const;
@@ -103,7 +104,7 @@ function Ringkasan({ laporan: { jumlah: j, hari_ini, per_tanggal } }: { laporan:
     <dl className="grid gap-x-8 rounded-xl border border-garis bg-kertas px-5 py-2 sm:grid-cols-2">
       <Angka nama="Uang masuk" nilai={rupiah(j.pemasukan)}>
         {rincian
-          .filter(([, n]) => n > 0)
+          .filter(([, n]) => n !== 0)
           .map(([nama, n]) => `${nama} ${rupiah(n)}`)
           .join(', ')}
       </Angka>

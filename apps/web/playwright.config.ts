@@ -13,6 +13,14 @@ if (!['127.0.0.1', 'localhost'].includes(server)) {
 /** Kunci palsu ke server tiruan, supaya uji tidak pernah memakai AI yang berbayar. */
 const GEMINI_TIRUAN = { GEMINI_API_KEY: 'uji', GEMINI_MODEL: '', GEMINI_UJI: 'http://127.0.0.1:3199/gemini' };
 
+/** Midtrans tiruan. Kunci enkripsinya hanya untuk database sementara. */
+const MIDTRANS_TIRUAN = {
+  KUNCI_PEMBAYARAN: '0f'.repeat(32),
+  MIDTRANS_UJI: 'http://127.0.0.1:3199/midtrans',
+  // Tanpa ini alamat kembalinya adalah production.
+  ALAMAT_WEB: 'http://localhost:3100',
+};
+
 export default defineConfig({
   testDir: './e2e',
   globalSetup: './e2e/push-tiruan.ts',
@@ -40,7 +48,12 @@ export default defineConfig({
     url: 'http://localhost:3100/api/v1/status',
     // Server yang sudah menyala bisa saja tersambung ke production.
     // Bukti transfer dan cadangan disimpan di komputer yang sama selama uji.
-    env: { BERKAS_FOLDER: join(tmpdir(), 'tom-kos-uji'), PUSH_UJI: 'http://127.0.0.1:3199', ...GEMINI_TIRUAN },
+    env: {
+      BERKAS_FOLDER: join(tmpdir(), 'tom-kos-uji'),
+      PUSH_UJI: 'http://127.0.0.1:3199',
+      ...GEMINI_TIRUAN,
+      ...MIDTRANS_TIRUAN,
+    },
     reuseExistingServer: false,
     timeout: 600_000,
     gracefulShutdown: { signal: 'SIGTERM', timeout: 10_000 },

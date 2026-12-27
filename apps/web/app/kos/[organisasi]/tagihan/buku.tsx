@@ -14,6 +14,7 @@ import { useSegarkan, useTagihan } from '@/lib/kos';
 import { useKos } from '../kerangka';
 import { Alasan } from './alasan';
 import { Bayar, TEKS_BAYAR } from './bayar';
+import { BayarOnline, Menunggu } from './bayar-online';
 import { DaftarPembayaran } from './pembayaran';
 
 /** Tagihan dan pembayaran satu kontrak, dengan tindakan sesuai peran yang membukanya. */
@@ -32,29 +33,40 @@ export function BukuTagihan({ kontrak, nama }: { kontrak: string; nama: string }
 
 function Buku({ kontrak, buku: b }: { kontrak: string; buku: BukuKontrak }) {
   const { peran } = useKos();
-  const [bayar, setBayar] = useState(false);
+  const [bayar, setBayar] = useState<'online' | 'catat'>();
+  const tutup = () => setBayar(undefined);
+  const online = b.online_minimal !== null;
   const bisaBayar = b.bisa_bayar && (peran !== 'penghuni' || b.bisa_unggah);
   return (
     <>
       <Ringkasan buku={b} />
       {peran === 'penghuni' && b.bisa_bayar && (b.sisa ?? 0) > 0 && (
         <div className="rounded-lg bg-aksen-muda px-4 py-3">
-          <p className="font-semibold">Cara bayar</p>
+          <p className="font-semibold">{online ? 'Cara bayar lain' : 'Cara bayar'}</p>
           <p className="whitespace-pre-line break-words">
             {b.cara_bayar || 'Tanyakan cara pembayarannya kepada pemilik kos.'}
           </p>
         </div>
       )}
-      {bisaBayar &&
-        (bayar ? (
-          <Bayar kontrak={kontrak} buku={b} onTutup={() => setBayar(false)} />
-        ) : (
-          <div>
-            <Tombol ragam="utama" onClick={() => setBayar(true)}>
+      {b.online_menunggu.map((t) => (
+        <Menunggu key={t.id} transaksi={t} />
+      ))}
+      {bayar === 'online' && online && <BayarOnline kontrak={kontrak} buku={b} onTutup={tutup} />}
+      {bayar === 'catat' && bisaBayar && <Bayar kontrak={kontrak} buku={b} onTutup={tutup} />}
+      {!bayar && (
+        <div className="flex flex-wrap gap-3 empty:hidden">
+          {online && (
+            <Tombol ragam="utama" onClick={() => setBayar('online')}>
+              Bayar online
+            </Tombol>
+          )}
+          {bisaBayar && (
+            <Tombol ragam={online ? 'biasa' : 'utama'} onClick={() => setBayar('catat')}>
               {TEKS_BAYAR[peran]}
             </Tombol>
-          </div>
-        ))}
+          )}
+        </div>
+      )}
       {b.tagihan.length === 0 ? (
         <p className="text-redam">Belum ada tagihan.</p>
       ) : (

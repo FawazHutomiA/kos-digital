@@ -1,6 +1,7 @@
 import { createServer, type ServerResponse } from 'node:http';
+import { bacaMidtrans, halamanBayar } from './midtrans-tiruan';
 
-/** Pengganti layanan push dan Gemini, supaya uji tidak mengirim apa pun keluar dan tidak memakai biaya. */
+/** Pengganti layanan push, Gemini, dan Midtrans, supaya uji tidak mengirim apa pun keluar dan tidak memakai biaya. */
 export default async function layananTiruan() {
   const server = createServer((minta, jawab) => {
     let isi = '';
@@ -9,6 +10,8 @@ export default async function layananTiruan() {
     });
     minta.on('end', () => {
       if (minta.url?.startsWith('/gemini')) gemini(isi, jawab);
+      else if (minta.url?.startsWith('/midtrans/')) bacaMidtrans(minta, isi, jawab);
+      else if (minta.url?.startsWith('/bayar/')) halamanBayar(minta.url, jawab);
       else jawab.writeHead(201).end();
     });
   });

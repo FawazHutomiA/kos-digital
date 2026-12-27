@@ -12,7 +12,7 @@ import { useUnggah } from '@/lib/unggah';
 import { useKos } from '../kerangka';
 
 /** Yang wajar dibayar sekarang: semua yang sudah atau segera jatuh tempo, atau tagihan berikutnya. */
-function usulanJumlah({ tagihan }: BukuKontrak): number {
+export function usulanJumlah({ tagihan }: BukuKontrak): number {
   const belum = tagihan.filter((t) => (t.sisa ?? 0) > 0).toReversed();
   const mendesak = belum.filter((t) => t.status !== 'mendatang');
   return (mendesak.length > 0 ? mendesak : belum.slice(0, 1)).reduce((n, t) => n + (t.sisa ?? 0), 0);

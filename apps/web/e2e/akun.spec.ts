@@ -55,7 +55,7 @@ test('penjaga bergabung lewat tautan, bekerja, lalu aksesnya dicabut', async ({ 
   await page.getByRole('dialog').getByRole('button', { name: 'Cabut akses' }).click();
   await expect(kartu).toBeHidden();
   await penjaga.reload();
-  await expect(penjaga.getByRole('heading', { name: 'Masuk' })).toBeVisible();
+  await expect(penjaga.getByRole('heading', { name: 'Masuk', exact: true })).toBeVisible();
 
   await page.getByRole('link', { name: 'Riwayat' }).click();
   await expect(page.getByText('Bu Rini mencabut akses Pak Joko')).toBeVisible();
@@ -68,7 +68,7 @@ test('keluar menutup halaman, dan masuk membukanya lagi', async ({ page }) => {
   await page.getByRole('link', { name: 'Bu Rini' }).click();
   await expect(page.getByText('Perangkat ini', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Keluar' }).click();
-  await expect(page.getByRole('heading', { name: 'Masuk' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Masuk', exact: true })).toBeVisible();
 
   await page.goto(alamatKos);
   await page.getByLabel('Email atau nomor HP').fill(email);

@@ -10,6 +10,7 @@ import { pesanGalat } from '@/lib/klien';
 import { useDaftarPembayaran, useDaftarTagihan, useProperti } from '@/lib/kos';
 import { useKos } from '../kerangka';
 import { BukuTagihan } from './buku';
+import { HasilBayar } from './hasil';
 import { keterangan } from './keterangan';
 import { DaftarPembayaran } from './pembayaran';
 
@@ -19,7 +20,21 @@ export default function TagihanHalaman() {
   if (error) return <PesanGalat>{pesanGalat(error)}</PesanGalat>;
   if (!data) return <Memuat teks="Memuat tagihan" />;
   if (peran === 'penghuni') return <Milikku tagihan={data} />;
-  return <Semua tagihan={data} />;
+  return (
+    <div className="grid gap-6">
+      {peran === 'owner' && (
+        <p>
+          <Link
+            href={`/kos/${organisasi}/pembayaran-online`}
+            className="inline-flex min-h-11 items-center font-semibold text-aksen underline"
+          >
+            Atur pembayaran online
+          </Link>
+        </p>
+      )}
+      <Semua tagihan={data} />
+    </div>
+  );
 }
 
 function Milikku({ tagihan }: { tagihan: RingkasTagihan[] }) {
@@ -28,6 +43,7 @@ function Milikku({ tagihan }: { tagihan: RingkasTagihan[] }) {
   }
   return (
     <div className="grid gap-10">
+      <HasilBayar />
       {tagihan.map((t) => (
         <div key={t.kontrak}>
           <h2 className="mb-3 font-bold text-xl">Kamar {t.nomor}</h2>

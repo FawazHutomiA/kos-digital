@@ -42,7 +42,7 @@ test('halaman owner dan penghuni bisa dipakai semua orang', async ({ page, brows
   const penghuni = await bergabung(browser, await tautan(page), 'Sari');
 
   const bagian = ['penghuni', 'tagihan', 'keluhan', 'pengumuman', 'pengeluaran', 'laporan', 'anggota'];
-  bagian.push('undangan', 'riwayat', 'langganan', 'asisten', 'kotak-masuk');
+  bagian.push('undangan', 'riwayat', 'langganan', 'asisten', 'kotak-masuk', 'pembayaran-online');
   const milikOwner = [properti, kamar, `${kamar}/masuk`, kontrak, '/akun', ...bagian.map((b) => `${kos}/${b}`)];
   const milikPenghuni = ['', '/tagihan', '/keluhan', '/pengumuman', '/kotak-masuk'].map((b) => kos + b);
   const [a, b] = await Promise.all([periksa(page, [kos, ...milikOwner]), periksa(penghuni, milikPenghuni)]);

@@ -28,7 +28,7 @@ test('masuk dengan kode autentikator, lalu dengan kode cadangan', async ({ page 
   expect(await tidakMelebar(page)).toBe(true);
   const keluar = async () => {
     await page.getByRole('button', { name: 'Keluar', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Masuk' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Masuk', exact: true })).toBeVisible();
   };
 
   await keluar();
@@ -98,7 +98,7 @@ test('penghuni menghapus akun, lalu owner menghapus datanya', async ({ page, bro
   await penghuni.getByRole('button', { name: 'Hapus akun selamanya' }).click();
   await expect(penghuni).toHaveURL('/');
   await penghuni.goto(alamat);
-  await expect(penghuni.getByRole('heading', { name: 'Masuk' })).toBeVisible();
+  await expect(penghuni.getByRole('heading', { name: 'Masuk', exact: true })).toBeVisible();
 
   await page.goto(alamat);
   await expect(page.getByText(/meminta data pribadinya di sini ikut dihapus/)).toBeVisible();

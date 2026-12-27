@@ -6,18 +6,26 @@ import { useState } from 'react';
 import { Lencana } from '@/komponen/lencana';
 import { PesanGalat } from '@/komponen/pesan';
 import { kelasTombol, Tombol } from '@/komponen/tombol';
-import { batalkanPembayaran, type Metode, type Pembayaran, sahkanPembayaran } from '@/lib/api';
+import { batalkanPembayaran, type Metode, type Pembayaran, type StatusPengembalian, sahkanPembayaran } from '@/lib/api';
 import { rupiah, tanggal } from '@/lib/bangunan';
 import { waktuWib } from '@/lib/format';
 import { api, pesanGalat } from '@/lib/klien';
 import { useSegarkan } from '@/lib/kos';
 import { useKos } from '../kerangka';
 import { Alasan } from './alasan';
+import { Kembalikan, sisaUang } from './kembalikan';
 
 const NAMA_METODE: Record<Metode, string> = {
   tunai: 'Tunai',
   transfer: 'Transfer',
   jaminan: 'Dipotong dari uang jaminan',
+  online: 'Online',
+};
+
+const STATUS_KEMBALI: Record<StatusPengembalian, string> = {
+  diproses: 'Sedang dikembalikan',
+  selesai: 'Dikembalikan',
+  gagal: 'Gagal dikembalikan',
 };
 
 /** Dengan `kamar`, setiap baris menyebut siapa dan kamar mana yang membayar. */
@@ -33,7 +41,8 @@ export function DaftarPembayaran({ pembayaran, kamar = false }: { pembayaran: Pe
 
 function SatuPembayaran({ pembayaran: p, kamar }: { pembayaran: Pembayaran; kamar: boolean }) {
   const { id: organisasi, peran } = useKos();
-  const [tutup, setTutup] = useState(false);
+  const [terbuka, setTerbuka] = useState<'tutup' | 'kembali'>();
+  const selesai = () => setTerbuka(undefined);
   const segarkan = useSegarkan(organisasi);
   const path = { organisasi, pembayaran: p.id };
   const sahkan = useMutation({ mutationFn: () => sahkanPembayaran({ ...api, path }), onSuccess: segarkan });
@@ -43,7 +52,11 @@ function SatuPembayaran({ pembayaran: p, kamar }: { pembayaran: Pembayaran; kama
   });
   const owner = peran === 'owner';
   const menunggu = p.status === 'menunggu';
-  const bisaTutup = owner && (menunggu || p.status === 'sah');
+  const sah = owner && p.status === 'sah';
+  // Uang yang benar-benar sudah masuk dikembalikan, bukan dianggap tidak pernah ada.
+  const bisaTutup =
+    owner && (menunggu || (sah && p.metode !== 'online' && p.pengembalian.every((k) => k.status === 'gagal')));
+  const bisaKembali = sah && p.metode !== 'jaminan' && sisaUang(p) > 0;
   const jumlah = p.jumlah === null ? 'Pembayaran' : rupiah(p.jumlah);
   // Penjaga hanya bisa membuka berkas dari pembayaran yang nominalnya terlihat.
   const berkas = (jenis: 'kuitansi' | 'bukti') => `/api/v1/organisasi/${organisasi}/pembayaran/${p.id}/${jenis}`;
@@ -62,7 +75,8 @@ function SatuPembayaran({ pembayaran: p, kamar }: { pembayaran: Pembayaran; kama
             </Link>
           )}
           <p>
-            {NAMA_METODE[p.metode]}, {tanggal(p.tanggal)}
+            {NAMA_METODE[p.metode]}
+            {p.cara && ` lewat ${p.cara}`}, {tanggal(p.tanggal)}
           </p>
           <p className="break-words text-redam">
             Dicatat {p.dicatat_oleh}, {waktuWib(p.dicatat_pada)}
@@ -73,16 +87,24 @@ function SatuPembayaran({ pembayaran: p, kamar }: { pembayaran: Pembayaran; kama
               {p.status === 'ditolak' ? 'Ditolak' : 'Dibatalkan'} {p.diputus_oleh}: {p.alasan}
             </p>
           )}
+          {p.pengembalian.map((k) => (
+            <p key={k.id} className="break-words">
+              {STATUS_KEMBALI[k.status]} {rupiah(k.jumlah)}, {tanggal(k.tanggal)}
+              {k.midtrans && ' lewat Midtrans'}: {k.alasan}
+            </p>
+          ))}
         </div>
         <Lencana ragam={p.status} />
       </div>
       {galat && <PesanGalat>{pesanGalat(galat)}</PesanGalat>}
-      {tutup && bisaTutup ? (
+      {terbuka === 'kembali' && bisaKembali ? (
+        <Kembalikan pembayaran={p} onTutup={selesai} />
+      ) : terbuka === 'tutup' && bisaTutup ? (
         <Alasan
           judul={menunggu ? `Tolak ${jumlah}` : `Batalkan ${jumlah}`}
           teks={menunggu ? 'Tolak' : 'Batalkan pembayaran'}
           kirim={(alasan) => batalkanPembayaran({ ...api, path, body: { alasan } })}
-          onTutup={() => setTutup(false)}
+          onTutup={selesai}
         />
       ) : (
         <div className="flex flex-wrap gap-3 empty:hidden">
@@ -101,8 +123,9 @@ function SatuPembayaran({ pembayaran: p, kamar }: { pembayaran: Pembayaran; kama
               Buka kuitansi
             </a>
           )}
+          {bisaKembali && <Tombol onClick={() => setTerbuka('kembali')}>Kembalikan uang</Tombol>}
           {bisaTutup && (
-            <Tombol ragam="bahaya" onClick={() => setTutup(true)}>
+            <Tombol ragam="bahaya" onClick={() => setTerbuka('tutup')}>
               {menunggu ? 'Tolak' : 'Batalkan'}
             </Tombol>
           )}
