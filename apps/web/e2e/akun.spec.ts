@@ -106,3 +106,16 @@ test('akun yang sudah ada bergabung ke kos lain, lalu memilih kosnya', async ({ 
   await expect(kedua.getByRole('heading', { name: 'Kos saya' })).toBeVisible();
   await expect(kedua.getByRole('link', { name: /Kos Rini/ })).toHaveCount(2);
 });
+
+test('di HP lambat, isi halaman tetap cocok dengan kiriman server', async ({ page }) => {
+  await daftar(page);
+  const galat: string[] = [];
+  page.on('pageerror', (e) => galat.push(e.message));
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 5 });
+  for (let i = 0; i < 4; i++) {
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Kos Rini' })).toBeVisible();
+  }
+  expect(galat).toEqual([]);
+});

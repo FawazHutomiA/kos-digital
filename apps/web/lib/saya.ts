@@ -1,12 +1,25 @@
 import { type QueryClient, useQuery } from '@tanstack/react-query';
+import { useSyncExternalStore } from 'react';
 import { type Peran, saya } from './api';
 import { api, kodeGalat } from './klien';
 
 export const KUNCI_SAYA = ['saya'];
 
-/** Akun yang sedang masuk. `null` berarti belum masuk. */
-export const useSaya = () =>
-  useQuery({
+const tanpaLangganan = () => () => {};
+
+/**
+ * Akun yang sedang masuk. `null` berarti belum masuk.
+ *
+ * Bagian halaman dihidupkan browser satu per satu. Bila kepala halaman sudah selesai membaca akun
+ * sebelum isinya hidup, isi itu tetap harus mulai dari keadaan memuat, sama seperti kiriman server.
+ */
+export function useSaya() {
+  const hidup = useSyncExternalStore(
+    tanpaLangganan,
+    () => true,
+    () => false,
+  );
+  const { data, error, isPending, isFetching, refetch } = useQuery({
     queryKey: KUNCI_SAYA,
     queryFn: async ({ signal }) => {
       try {
@@ -18,6 +31,14 @@ export const useSaya = () =>
     },
     staleTime: 30_000,
   });
+  return {
+    data: hidup ? data : undefined,
+    error: hidup ? error : null,
+    isPending: !hidup || isPending,
+    isFetching,
+    refetch,
+  };
+}
 
 /** Data akun sebelumnya di perangkat yang sama tidak boleh tertinggal. */
 const lupakanData = (klien: QueryClient) =>

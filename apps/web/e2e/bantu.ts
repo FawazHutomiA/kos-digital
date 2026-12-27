@@ -28,7 +28,7 @@ export async function orangLain(browser: Browser, tautan: string) {
 /** Isi panduan awal. Isian lain memakai nilai bawaannya. */
 export async function tambahProperti(page: Page, nama: string, lantai = 1, kamar = 1, panjang = 3) {
   await page.getByRole('navigation', { name: 'Kos' }).getByRole('link', { name: 'Properti' }).click();
-  await page.getByRole('link', { name: 'Tambah properti' }).click();
+  await page.getByRole('link', { name: 'Tambah properti', exact: true }).click();
   await page.getByLabel('Nama properti').fill(nama);
   await page.getByLabel('Jumlah lantai').fill(String(lantai));
   await page.getByLabel('Kamar per lantai').fill(String(kamar));
