@@ -2,9 +2,9 @@
 
 use axum::{
     Json,
-    extract::{FromRequest, FromRequestParts, Path, RawPathParams, Request},
+    extract::{FromRequest, FromRequestParts, MatchedPath, Path, RawPathParams, Request},
     http::{
-        HeaderMap,
+        HeaderMap, Method,
         header::{COOKIE, USER_AGENT},
         request::Parts,
     },
@@ -12,13 +12,17 @@ use axum::{
 use kos_db::{
     akun::{self, Pengguna, UMUR_SESI_HARI},
     kontrak::Lingkup,
+    langganan,
     ruang::Ruang,
 };
-use kos_domain::akun::Peran;
+use kos_domain::{
+    akun::Peran,
+    langganan::{Keadaan, Langganan, Laporan},
+};
 use serde::de::DeserializeOwned;
 use uuid::Uuid;
 
-use crate::{Aplikasi, Galat, rahasia};
+use crate::{Aplikasi, Galat, langganan::hari_ini, rahasia};
 
 /// Awalan `__Host-` membuat browser menolak cookie ini bila tidak lewat HTTPS
 /// atau bila dibuat oleh subdomain lain.
@@ -117,8 +121,33 @@ pub struct Anggota {
     pub lihat_nominal: bool,
     /// Semua transaksinya ditolak PostgreSQL bila mencoba mengubah data.
     pub hanya_baca: bool,
+    pub langganan: Langganan,
+    /// Langganannya berakhir. Rute yang mengubah data sudah ditolak sebelum sampai
+    /// ke penangannya, kecuali yang ada di [`TETAP_BOLEH`].
+    pub terkunci: bool,
     pub pengguna: Pengguna,
 }
+
+/// Perubahan yang tetap boleh di kos hanya-baca: berlangganan lagi, mengurangi
+/// pemakaian supaya muat di paket yang lebih kecil, dan mencabut akses orang.
+/// Rute baru dengan sendirinya terkunci.
+const TETAP_BOLEH: &[(Method, &str)] = &[
+    (Method::POST, "/langganan"),
+    (Method::POST, "/langganan/{faktur}/bayar"),
+    (Method::DELETE, "/langganan/{faktur}"),
+    (Method::POST, "/bantuan"),
+    (Method::DELETE, "/bantuan"),
+    // Hanya mengarsipkan. Memulihkan kamar ditolak penangannya.
+    (Method::PUT, "/kamar/{kamar}/arsip"),
+    (Method::DELETE, "/anggota/{anggota}"),
+    (Method::POST, "/anggota/{anggota}/tautan-sandi"),
+    (Method::DELETE, "/undangan/{undangan}"),
+    (Method::POST, "/notifikasi/dibaca"),
+    (Method::POST, "/pemakaian"),
+];
+
+/// Rute baca yang membawa data keluar. Admin platform tidak pernah boleh memakainya.
+const UNDUHAN: &[&str] = &["/ekspor", "/laporan/{jenis}"];
 
 impl FromRequestParts<Aplikasi> for Anggota {
     type Rejection = Galat;
@@ -132,17 +161,82 @@ impl FromRequestParts<Aplikasi> for Anggota {
             .find(|(nama, _)| *nama == "organisasi")
             .and_then(|(_, isi)| isi.parse().ok())
             .ok_or(Galat::TidakDitemukan)?;
-        let k = akun::keanggotaan(&app.pool, pengguna.id, organisasi)
-            .await?
-            .ok_or(Galat::TidakDitemukan)?;
+        // Bentuk alamat di dalam kos, misalnya `/kamar/{kamar}`.
+        let rute = bagian
+            .extensions
+            .get::<MatchedPath>()
+            .and_then(|r| r.as_str().split_once("{organisasi}"))
+            .map_or("", |(_, rute)| rute);
+        let melihat = matches!(bagian.method, Method::GET | Method::HEAD);
+        let Some(k) = akun::keanggotaan(&app.pool, pengguna.id, organisasi).await? else {
+            let boleh = melihat && !UNDUHAN.contains(&rute);
+            let rute = format!("{} {rute}", bagian.method);
+            return Self::bantuan(app, organisasi, pengguna, &rute, bagian.uri.path(), boleh).await;
+        };
+        let langganan = Langganan::from(k.langganan);
+        let terkunci = langganan.keadaan(hari_ini()) == Keadaan::Berakhir;
+        let tetap_boleh = || {
+            TETAP_BOLEH
+                .iter()
+                .any(|(m, r)| *m == bagian.method && *r == rute)
+        };
+        if terkunci && !melihat && !tetap_boleh() {
+            return Err(Galat::LanggananBerakhir);
+        }
         Ok(Self {
             id: k.id,
             organisasi,
             peran: k.peran.0,
             lihat_nominal: k.peran.0 == Peran::Owner || k.lihat_nominal,
             hanya_baca: false,
+            langganan,
+            terkunci,
             pengguna,
         })
+    }
+}
+
+impl Anggota {
+    /// Admin platform yang sedang diizinkan owner. Percobaan yang ditolak pun
+    /// tercatat. Selain itu, kosnya seperti tidak ada.
+    async fn bantuan(
+        app: &Aplikasi,
+        organisasi: Uuid,
+        pengguna: Pengguna,
+        rute: &str,
+        jalur: &str,
+        boleh: bool,
+    ) -> Result<Self, Galat> {
+        let l = langganan::pakai_izin(&app.pool, organisasi, pengguna.id, rute, jalur)
+            .await?
+            .ok_or(Galat::TidakDitemukan)?;
+        if !boleh {
+            return Err(Galat::HanyaMelihat);
+        }
+        Ok(Self {
+            // Bukan anggota, jadi tidak ada data yang ditugaskan atau miliknya.
+            id: Uuid::nil(),
+            organisasi,
+            peran: Peran::Owner,
+            lihat_nominal: true,
+            hanya_baca: true,
+            langganan: l.into(),
+            terkunci: false,
+            pengguna,
+        })
+    }
+
+    /// Paketnya harus mencakup laporan setingkat ini.
+    pub fn wajib_laporan(&self, tingkat: Laporan) -> Result<(), Galat> {
+        if self.langganan.paket.laporan() >= tingkat {
+            return Ok(());
+        }
+        Err(Galat::BatasPaket(match tingkat {
+            Laporan::Lengkap => {
+                "Unduhan laporan ada di paket Pro. Semua data tetap bisa diunduh di halaman Langganan."
+            }
+            _ => "Laporan ada di paket Dasar dan Pro.",
+        }))
     }
 }
 

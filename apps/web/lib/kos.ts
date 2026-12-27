@@ -19,6 +19,7 @@ import {
   hitungPemakaian,
   keadaanAi,
   kotakMasuk,
+  type OrganisasiSaya,
 } from './api';
 import { api } from './klien';
 
@@ -110,8 +111,10 @@ export function hitungFitur(organisasi: string, fitur: Fitur, detik: number | nu
 }
 
 /** Hitung sekali setiap kali halamannya dibuka. */
-export function useHitungBuka(organisasi: string, fitur: Fitur) {
-  useEffect(() => hitungFitur(organisasi, fitur), [organisasi, fitur]);
+export function useHitungBuka({ id, bantuan }: OrganisasiSaya, fitur: Fitur) {
+  useEffect(() => {
+    if (!bantuan) hitungFitur(id, fitur);
+  }, [id, bantuan, fitur]);
 }
 
 /** Diperiksa lagi setiap menit, dan setiap kali aplikasi dibuka kembali. */

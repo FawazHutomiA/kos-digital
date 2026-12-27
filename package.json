@@ -9,6 +9,7 @@
     "dev": "node scripts/dev.mjs",
     "db:migrasi": "node scripts/migrasi.mjs",
     "akun:tautan-sandi": "node scripts/tautan-sandi.mjs",
+    "akun:admin": "node scripts/admin.mjs",
     "pilot": "node scripts/pilot.mjs",
     "api:klien": "node scripts/klien-api.mjs",
     "asisten:nilai": "node scripts/nilai-asisten.mjs",

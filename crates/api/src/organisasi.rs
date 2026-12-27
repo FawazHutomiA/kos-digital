@@ -29,6 +29,7 @@ pub struct IsianNama {
 #[utoipa::path(post, path = "/organisasi", operation_id = "buatOrganisasi", request_body = IsianNama, responses(
     (status = 201, body = Dibuat),
     (status = 401, body = IsiGalat),
+    (status = 409, body = IsiGalat),
     (status = 422, body = IsiGalat),
 ))]
 pub async fn buat(
@@ -37,7 +38,11 @@ pub async fn buat(
     Isi(isian): Isi<IsianNama>,
 ) -> Result<(StatusCode, Json<Dibuat>), Galat> {
     let nama = nama_sah("nama", &isian.nama)?;
-    let id = akun::buat_organisasi(&app.pool, saya.pengguna.id, &nama).await?;
+    let id = akun::buat_organisasi(&app.pool, saya.pengguna.id, &nama)
+        .await?
+        .ok_or(Galat::BatasPaket(
+            "Usaha kos Anda yang pertama belum berlangganan. Tambahkan lokasi baru sebagai properti di sana.",
+        ))?;
     Ok((StatusCode::CREATED, Json(Dibuat { id })))
 }
 
@@ -282,6 +287,23 @@ pub struct UndanganBaru {
     pub kedaluwarsa: Timestamp,
 }
 
+/// Undangan yang belum dipakai ikut dihitung.
+async fn periksa_batas_penjaga(ruang: &mut Ruang, saya: &Anggota) -> Result<(), Galat> {
+    let Some(batas) = saya.langganan.paket.batas_penjaga() else {
+        return Ok(());
+    };
+    ruang.antre_paket().await?;
+    let ada = ruang.isi_paket().await?.penjaga + ruang.undangan_penjaga().await?;
+    if ada < batas {
+        return Ok(());
+    }
+    Err(Galat::BatasPaket(if batas == 0 {
+        "Paket Gratis tanpa penjaga. Pilih paket Dasar atau Pro di halaman Langganan."
+    } else {
+        "Paket Dasar untuk satu penjaga, termasuk yang masih diundang. Pilih paket Pro untuk menambah."
+    }))
+}
+
 /// Undang owner lain atau penjaga. Penghuni diundang lewat datanya sendiri.
 #[utoipa::path(post, path = "/organisasi/{organisasi}/undangan", operation_id = "buatUndangan",
     params(("organisasi" = Uuid, Path)), request_body = IsianUndangan, responses(
@@ -289,6 +311,7 @@ pub struct UndanganBaru {
     (status = 401, body = IsiGalat),
     (status = 403, body = IsiGalat),
     (status = 404, body = IsiGalat),
+    (status = 409, body = IsiGalat),
     (status = 422, body = IsiGalat),
 ))]
 pub async fn buat_undangan(
@@ -312,6 +335,9 @@ pub async fn buat_undangan(
     }
     let mut ruang = saya.ruang(&app).await?;
     periksa_properti(&mut ruang, &saya, &isian.properti).await?;
+    if peran == Peran::Penjaga {
+        periksa_batas_penjaga(&mut ruang, &saya).await?;
+    }
     let (token, hash) = rahasia::token().map_err(Galat::KataSandi)?;
     let (id, kedaluwarsa) = ruang
         .buat_undangan(PeranDb(peran), &isian.properti, None, &hash)

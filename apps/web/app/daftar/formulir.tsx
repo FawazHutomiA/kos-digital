@@ -32,6 +32,7 @@ export function FormulirDaftar() {
         kirim.mutate(e.currentTarget);
       }}
     >
+      <p>Coba semua isi paket Pro selama 30 hari. Tidak perlu kartu atau transfer.</p>
       {umum && <PesanGalat>{umum}</PesanGalat>}
       <Kolom label="Nama Anda" name="nama" autoComplete="name" galat={galat('nama')} className="mt-3" />
       <Kolom

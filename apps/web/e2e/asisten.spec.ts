@@ -40,7 +40,7 @@ test('asisten menjawab, menyorot kamar, dan hanya menyala dengan persetujuan own
   await expect(percakapan(page)).not.toContainText('yaitu penghuni kamar 101');
   await expect(percakapan(page)).toContainText('yaitu penghuni kamar 101.');
   await expect(page.getByRole('article', { name: 'Tagihan' })).toContainText('101 · Sari Dewi');
-  await expect(page.getByText('Sisa kuota kos ini 99 dari 100')).toBeVisible();
+  await expect(page.getByText('Sisa kuota kos ini 74 dari 75')).toBeVisible();
   expect(await tidakMelebar(page)).toBe(true);
 
   // Sorotan bertahan saat pengguna memilih kamar lain, dan percakapannya masih ada saat kembali.

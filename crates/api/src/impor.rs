@@ -33,7 +33,7 @@ use crate::{
     berkas::IsiBerkas,
     galat::IsiGalat,
     kontrak::{IsianPenghuni, IsianWali, RencanaKontrak},
-    kos::{aktif, harga_sah, lantai_ada, nomor_sah},
+    kos::{aktif, harga_sah, lantai_ada, nomor_sah, periksa_batas_kamar},
     masuk::{Anggota, Jalur},
     organisasi::OWNER,
     tabel::{self, Tabel},
@@ -761,6 +761,7 @@ pub async fn impor(
                 "Semua kamar di file ini sudah tercatat, jadi tidak ada yang disimpan.",
             ));
         }
+        periksa_batas_kamar(&mut ruang, &saya, kamar_baru).await?;
         simpan(&mut ruang, properti, &hasil, orang_lama, hari_ini).await?;
         ruang
             .catat(

@@ -238,6 +238,21 @@ pub struct IsianBangunan {
     barang: Vec<Jenis>,
 }
 
+/// Batas jumlah kamar menurut paket kosnya.
+pub async fn periksa_batas_kamar(
+    ruang: &mut Ruang,
+    saya: &Anggota,
+    tambah: usize,
+) -> Result<(), Galat> {
+    if ruang.muat_kamar(saya.langganan.paket, tambah).await? {
+        Ok(())
+    } else {
+        Err(Galat::BatasPaket(
+            "Paket Gratis paling banyak 5 kamar. Pilih paket Dasar atau Pro di halaman Langganan.",
+        ))
+    }
+}
+
 #[utoipa::path(post, path = "/organisasi/{organisasi}/properti", operation_id = "buatProperti",
     params(("organisasi" = Uuid, Path)), request_body = IsianBangunan, responses(
     (status = 201, body = Dibuat),
@@ -277,6 +292,7 @@ pub async fn buat_properti(
     let zona = Zona::from(isian.zona_waktu);
 
     let mut ruang = saya.ruang(&app).await?;
+    periksa_batas_kamar(&mut ruang, &saya, kamar.len()).await?;
     let id = ruang
         .buat_properti(&nama, zona, lantai)
         .await
@@ -811,6 +827,7 @@ pub async fn tambah_kamar(
             "Satu properti paling banyak 100 kamar.",
         ));
     }
+    periksa_batas_kamar(&mut ruang, &saya, nomor.len()).await?;
     let sasaran = format!("{} di {}", nomor.join(", "), b.nama);
     let kamar: Vec<_> = nomor.into_iter().map(|n| (isian.lantai, n)).collect();
     ruang
@@ -1072,6 +1089,10 @@ pub async fn arsipkan_kamar(
         }
         ruang.arsipkan_kamar(id).await?;
     } else {
+        if saya.terkunci {
+            return Err(Galat::LanggananBerakhir);
+        }
+        periksa_batas_kamar(&mut ruang, &saya, 1).await?;
         let ada = ruang.kamar(k.properti_id).await?;
         if aktif(&ada).any(|a| a.nomor.eq_ignore_ascii_case(&k.nomor)) {
             return Err(Galat::Bentrok(

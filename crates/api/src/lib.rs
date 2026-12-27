@@ -9,12 +9,14 @@ mod jadwal;
 mod kontrak;
 mod kos;
 mod kuitansi;
+mod langganan;
 mod laporan;
 mod masuk;
 mod notifikasi;
 mod organisasi;
 mod pemakaian;
 mod perawatan;
+mod platform;
 pub mod rahasia;
 mod status;
 mod tabel;
@@ -165,6 +167,20 @@ fn rute() -> OpenApiRouter<Aplikasi> {
         .routes(routes!(laporan::buka))
         .routes(routes!(laporan::unduh))
         .routes(routes!(pemakaian::hitung))
+        .routes(routes!(langganan::buka, langganan::pilih))
+        .routes(routes!(langganan::batalkan))
+        .routes(routes!(langganan::bayar))
+        .routes(routes!(
+            langganan::buka_bantuan,
+            langganan::izinkan,
+            langganan::hentikan
+        ))
+        .routes(routes!(langganan::ekspor))
+        .routes(routes!(platform::buka))
+        .routes(routes!(platform::sahkan))
+        .routes(routes!(platform::tolak))
+        .routes(routes!(platform::perpanjang))
+        .routes(routes!(platform::atur))
         .routes(routes!(ai::keadaan, ai::atur))
         .routes(routes!(ai::cepat))
         .routes(routes!(ai::tanya))

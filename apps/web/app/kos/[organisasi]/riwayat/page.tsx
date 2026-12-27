@@ -59,6 +59,13 @@ const AKSI: Record<string, string> = {
   akses_dicabut: 'mencabut akses',
   tautan_sandi_dibuat: 'membuat tautan kata sandi untuk',
   kata_sandi_diganti: 'mengganti kata sandinya',
+  data_diekspor: 'mengunduh semua data kos',
+  paket_dipilih: 'memilih paket',
+  langganan_ditagih: 'membuat tagihan langganan paket',
+  langganan_dibayar: 'mengirim pembayaran langganan',
+  langganan_dibatalkan: 'membatalkan tagihan langganan',
+  bantuan_diizinkan: 'mengizinkan akses bantuan selama',
+  bantuan_dihentikan: 'menghentikan akses bantuan',
 };
 
 export default function RiwayatHalaman() {

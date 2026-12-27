@@ -8,7 +8,9 @@ use kos_domain::{
 use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
 
-use crate::{kontrak::Lingkup, kos::tidak_dikenal, ruang::Ruang, tagihan::Tagihan};
+use crate::{
+    kontrak::Lingkup, kos::tidak_dikenal, langganan::belum_terkunci, ruang::Ruang, tagihan::Tagihan,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Jenis {
@@ -16,6 +18,7 @@ pub enum Jenis {
     Pembayaran,
     Keluhan,
     Pengumuman,
+    Langganan,
 }
 
 impl Jenis {
@@ -25,6 +28,7 @@ impl Jenis {
             Self::Pembayaran => "pembayaran",
             Self::Keluhan => "keluhan",
             Self::Pengumuman => "pengumuman",
+            Self::Langganan => "langganan",
         }
     }
 }
@@ -38,6 +42,7 @@ impl TryFrom<String> for Jenis {
             Self::Pembayaran,
             Self::Keluhan,
             Self::Pengumuman,
+            Self::Langganan,
         ]
         .into_iter()
         .find(|j| j.teks() == teks)
@@ -282,13 +287,14 @@ impl Ruang {
 
 /// Properti yang memakai pengingat dan punya penghuni berakun, beserta organisasinya.
 pub async fn properti_diingatkan(pool: &PgPool) -> Result<Vec<(Uuid, Uuid)>, sqlx::Error> {
-    sqlx::query_as(
+    sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "SELECT DISTINCT r.organisasi_id, r.id FROM properti r
          JOIN kamar m ON m.properti_id = r.id JOIN kontrak k ON k.kamar_id = m.id
          JOIN penghuni p ON p.id = k.penghuni_id
-         WHERE k.status = 'aktif' AND p.keanggotaan_id IS NOT NULL AND r.ingatkan_hari <> '{}'
+         WHERE k.status = 'aktif' AND p.keanggotaan_id IS NOT NULL AND r.ingatkan_hari <> '{{}}' AND {}
          ORDER BY r.organisasi_id, r.id",
-    )
+        belum_terkunci("r.organisasi_id")
+    )))
     .fetch_all(pool)
     .await
 }

@@ -14,7 +14,8 @@ use apalis::prelude::*;
 use apalis_postgres::PostgresStorage;
 use jiff::Timestamp;
 use kos_berkas::Gudang;
-use kos_db::{akun, antrean, berkas, layanan, notifikasi, tagihan};
+use kos_db::{akun, antrean, berkas, langganan, layanan, notifikasi, tagihan};
+use kos_domain::kos::Zona;
 use kos_kabar::Pengirim;
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
@@ -85,6 +86,7 @@ pub async fn harian(l: &Lingkungan) -> anyhow::Result<()> {
     let pool = &l.pool;
     akun::bersihkan(pool).await?;
     notifikasi::bersihkan(pool).await?;
+    langganan::harian(pool, Zona::Wib.tanggal(Timestamp::now())).await?;
     let mut penyimpanan = PostgresStorage::new(pool);
     penyimpanan.push(Pekerjaan::PeriksaAntrean).await?;
     for (organisasi, properti) in tagihan::properti_ditagih(pool).await? {

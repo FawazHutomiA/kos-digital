@@ -23,6 +23,11 @@ Hal yang sudah diketahui tetapi sengaja belum dikerjakan. Daftar ini dibuka lagi
 
 ## Sebelum rilis berbayar (Gerbang B)
 
+- Setujui atau ubah harga paket. Angkanya masih usulan awal dari KONSEP bagian 7.
+- Tunjuk akun Anda sebagai admin dengan `pnpm akun:admin`, lalu isi rekening tujuan di halaman Admin. Sebelum diisi, langganan berbayar tertutup dan masa berlaku kos diperpanjang sendiri.
+- Akun admin belum memakai verifikasi dua langkah. Masuk Sprint 11.
+- Kamar yang ditambah di tengah masa berlaku baru ditagih di pembayaran berikutnya.
+- Unduhan semua data belum memuat foto dan bukti transfer.
 - Vercel Hobby harus menjadi Pro sebelum ada pelanggan yang membayar.
 - Cadangan masih disimpan di akun Vercel yang sama dengan aplikasinya. Masuk Sprint 11.
 - Permintaan salinan dan penghapusan data pribadi oleh pengguna sendiri. Masuk Sprint 11.

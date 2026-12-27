@@ -17,9 +17,10 @@ import { useKos } from '../../kerangka';
 import { usePropertiIni } from './kerangka-properti';
 
 export default function KamarHalaman() {
-  const { id: organisasi, peran } = useKos();
+  const kos = useKos();
+  const { id: organisasi, peran } = kos;
   const p = usePropertiIni();
-  useHitungBuka(organisasi, 'daftar_kamar');
+  useHitungBuka(kos, 'daftar_kamar');
   const owner = peran === 'owner';
   const pangkal = `/kos/${organisasi}/properti/${p.id}`;
   const aktif = p.kamar.filter((k) => !k.diarsipkan);

@@ -8,7 +8,7 @@ import { KepalaBaris, Sel, Tabel } from '@/komponen/tabel';
 import { Tombol } from '@/komponen/tombol';
 import type { Laporan } from '@/lib/api';
 import { NAMA_BARANG, NAMA_KATEGORI, namaBulan, rupiah, tanggal } from '@/lib/bangunan';
-import { pesanGalat } from '@/lib/klien';
+import { kodeGalat, pesanGalat } from '@/lib/klien';
 import { tambahBulan } from '@/lib/kontrak';
 import { useLaporan } from '@/lib/kos';
 import { useKos } from '../kerangka';
@@ -17,6 +17,14 @@ export default function LaporanHalaman() {
   const { id: organisasi } = useKos();
   const [bulan, setBulan] = useState<string>();
   const { data, error } = useLaporan(organisasi, bulan);
+  if (kodeGalat(error) === 'batas_paket') {
+    return (
+      <Kosong judul="Laporan ada di paket Dasar dan Pro">
+        Pemasukan, pengeluaran, laba, dan tunggakan setiap bulan terhitung sendiri.{' '}
+        <TautanPaket>Lihat pilihan paket</TautanPaket>
+      </Kosong>
+    );
+  }
   if (error) return <PesanGalat>{pesanGalat(error)}</PesanGalat>;
   if (!data) return <Memuat teks="Menghitung laporan" />;
   if (data.properti.length === 0) {
@@ -42,13 +50,31 @@ export default function LaporanHalaman() {
         </div>
         <Ringkasan laporan={data} />
       </div>
-      {data.properti.length > 1 && <Perbandingan laporan={data} />}
-      <Tren laporan={data} />
+      {data.lengkap && data.properti.length > 1 && <Perbandingan laporan={data} />}
+      {data.lengkap && <Tren laporan={data} />}
       <Pengeluaran laporan={data} />
       <Tunggakan laporan={data} />
-      <BarangBoros laporan={data} />
-      <Unduhan bulan={data.bulan} />
+      {data.lengkap ? (
+        <>
+          <BarangBoros laporan={data} />
+          <Unduhan bulan={data.bulan} />
+        </>
+      ) : (
+        <p>
+          Paket Pro menambah tren enam bulan, perbandingan properti, barang paling boros, dan unduhan CSV.{' '}
+          <TautanPaket>Lihat pilihan paket</TautanPaket>
+        </p>
+      )}
     </div>
+  );
+}
+
+function TautanPaket({ children }: { children: React.ReactNode }) {
+  const { id: organisasi } = useKos();
+  return (
+    <Link href={`/kos/${organisasi}/langganan`} className="font-semibold text-aksen underline">
+      {children}
+    </Link>
   );
 }
 

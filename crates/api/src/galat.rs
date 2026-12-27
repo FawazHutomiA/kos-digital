@@ -26,6 +26,10 @@ pub enum KodeGalat {
     Bentrok,
     TautanTidakBerlaku,
     TerlaluSering,
+    /// Kosnya hanya-baca karena langganannya berakhir.
+    LanggananBerakhir,
+    /// Paketnya tidak mencakup ini.
+    BatasPaket,
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -64,6 +68,13 @@ pub enum Galat {
     TautanTidakBerlaku,
     #[error("terlalu sering")]
     TerlaluSering,
+    #[error("langganan berakhir")]
+    LanggananBerakhir,
+    #[error("batas paket: {0}")]
+    BatasPaket(&'static str),
+    /// Admin platform mencoba lebih dari melihat.
+    #[error("akses bantuan hanya melihat")]
+    HanyaMelihat,
     #[error("database: {0}")]
     Database(#[from] sqlx::Error),
     #[error("berkas: {0:#}")]
@@ -123,6 +134,17 @@ impl IntoResponse for Galat {
                 S::TOO_MANY_REQUESTS,
                 K::TerlaluSering,
                 "Terlalu banyak percobaan. Coba lagi 15 menit lagi.",
+            ),
+            Self::LanggananBerakhir => (
+                S::FORBIDDEN,
+                K::LanggananBerakhir,
+                "Kos ini sedang hanya-baca karena langganannya berakhir. Owner bisa melanjutkannya di halaman Langganan.",
+            ),
+            Self::BatasPaket(pesan) => (S::CONFLICT, K::BatasPaket, *pesan),
+            Self::HanyaMelihat => (
+                S::FORBIDDEN,
+                K::TidakDiizinkan,
+                "Akses bantuan hanya untuk melihat, tidak untuk mengubah atau mengunduh.",
             ),
             Self::Database(_)
             | Self::Berkas(_)

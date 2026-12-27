@@ -219,18 +219,20 @@ Selama masa uji dipakai Gemini 3.5 Flash-Lite versi gratis dengan data contoh. U
 
 ## 7. Paket harga (usulan awal)
 
-Angka ini hipotesis untuk diuji saat pilot, bukan hasil riset kesediaan membayar.
+Angka ini hipotesis untuk diuji saat pilot, bukan hasil riset kesediaan membayar. Aturan lengkapnya ada di [keputusan 0013](keputusan/0013-paket-dan-langganan.md).
 
-|                                    | Gratis       | Dasar                       | Pro                          |
-| ---------------------------------- | ------------ | --------------------------- | ---------------------------- |
-| Harga                              | Rp0          | Rp6.000 per kamar per bulan | Rp10.000 per kamar per bulan |
-| Minimum per bulan                  | –            | Rp60.000                    | Rp150.000                    |
-| Kamar                              | Sampai 5     | Tanpa batas                 | Tanpa batas                  |
-| Kos 3D                             | Ya           | Ya                          | Ya                           |
-| Penjaga                            | –            | 1                           | Tanpa batas                  |
-| Portal penghuni                    | Ya           | Ya                          | Ya                           |
-| Riwayat barang dan laporan lengkap | –            | Ringkas                     | Lengkap                      |
-| Pertanyaan AI                      | 10 per bulan | 1 per kamar per bulan       | 5 per kamar per bulan        |
+|                   | Gratis       | Dasar                       | Pro                          |
+| ----------------- | ------------ | --------------------------- | ---------------------------- |
+| Harga             | Rp0          | Rp6.000 per kamar per bulan | Rp10.000 per kamar per bulan |
+| Minimum per bulan | –            | Rp60.000                    | Rp150.000                    |
+| Kamar             | Sampai 5     | Tanpa batas                 | Tanpa batas                  |
+| Kos 3D            | Ya           | Ya                          | Ya                           |
+| Penjaga           | –            | 1                           | Tanpa batas                  |
+| Portal penghuni   | Ya           | Ya                          | Ya                           |
+| Riwayat barang    | Ya           | Ya                          | Ya                           |
+| Laporan           | –            | Ringkas                     | Lengkap                      |
+| Unduh semua data  | Ya           | Ya                          | Ya                           |
+| Pertanyaan AI     | 10 per bulan | 1 per kamar per bulan       | 5 per kamar per bulan        |
 
 3D tersedia di semua paket karena itulah yang membuat orang mencoba. Pada paket Pro, kuota AI yang habis terpakai berbiaya sekitar Rp1.455 per kamar dengan Gemini 3.8 Flash (15% dari harga) atau Rp385 dengan 3.5 Flash-Lite (4%).
 
@@ -325,7 +327,7 @@ Uang disimpan sebagai bilangan bulat rupiah. Tanggal tagihan disimpan sebagai ta
 | Layanan    | `keluhan`, `keluhan_foto`, `keluhan_log`, `pengumuman`, `notifikasi`, `langganan_push`, `kunci_push` | Alur kerja dan pesan                          |
 | File       | `berkas`                                                                                             | Bukti transfer, foto, nota                    |
 | AI         | `percakapan`, `pesan_ai`, `pemakaian_ai`                                                             | Riwayat dan kuota                             |
-| SaaS       | `paket`, `langganan`, `tagihan_langganan`                                                            | Tagihan kepada pelanggan                      |
+| SaaS       | `langganan`, `faktur`, `izin_bantuan`, `akses_bantuan`, `admin_platform`                             | Tagihan kepada pelanggan                      |
 | Pengawasan | `log_audit`                                                                                          | Siapa mengubah apa dan kapan                  |
 
 Aturan yang dijaga database:

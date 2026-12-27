@@ -21,6 +21,7 @@ use kos_db::{
 use kos_domain::{
     kontrak::{Status, hitung_jaminan, ketentuan_pada},
     kos::{JenisBarang, Zona},
+    langganan::Laporan as Tingkat,
     laporan::{UMUR, kelompok_umur, tinggal_pada},
     tagihan::Bayar,
 };
@@ -372,6 +373,8 @@ pub struct Laporan {
     pub pengeluaran: Vec<JumlahKategori>,
     /// Tunggakan hari ini, dari yang paling baru.
     pub umur: Vec<KelompokUmur>,
+    /// Salah berarti `barang` dan `tren` kosong dan tidak ada unduhan, karena paketnya ringkas.
+    pub lengkap: bool,
     /// Sepuluh barang dengan biaya servis terbesar dalam setahun.
     pub barang: Vec<BarangBoros>,
     /// Enam bulan sampai bulan yang ditampilkan.
@@ -443,6 +446,8 @@ pub async fn buka(
     bulan: Result<Query<Bulan>, QueryRejection>,
 ) -> Result<Json<Laporan>, Galat> {
     saya.wajib(OWNER)?;
+    saya.wajib_laporan(Tingkat::Ringkas)?;
+    let lengkap = saya.wajib_laporan(Tingkat::Lengkap).is_ok();
     let (dari, ke, hari_ini) = rentang(bulan)?;
     let per_tanggal = akhir(ke, hari_ini);
     let mut ruang = saya.ruang(&app).await?;
@@ -451,9 +456,9 @@ pub async fn buka(
     let tunggakan = tunggakan(&mut ruang).await?;
     let hunian = hunian(&mut ruang, per_tanggal).await?;
     let mut barang = barang_boros(&mut ruang, per_tanggal).await?;
-    barang.truncate(BARANG_TERATAS);
+    barang.truncate(if lengkap { BARANG_TERATAS } else { 0 });
 
-    let tren = (0..BULAN_TREN)
+    let tren = (0..if lengkap { BULAN_TREN } else { 0 })
         .map(|n| {
             let bulan = teks_bulan(awal_tren.saturating_add(n.months()));
             let mut angka = Angka::default();
@@ -516,6 +521,7 @@ pub async fn buka(
         properti,
         pengeluaran,
         umur: umur.into(),
+        lengkap,
         barang,
         tren,
     }))
@@ -567,6 +573,7 @@ pub async fn unduh(
 ) -> Result<Response, Galat> {
     let (_, jenis) = jalur;
     saya.wajib(OWNER)?;
+    saya.wajib_laporan(Tingkat::Lengkap)?;
     let (dari, ke, hari_ini) = rentang(bulan)?;
     let per_tanggal = akhir(ke, hari_ini);
     let mut ruang = saya.ruang(&app).await?;

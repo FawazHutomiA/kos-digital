@@ -41,7 +41,9 @@ function Isi({ saya }: { saya: Saya }) {
                 className="block rounded-xl border border-garis bg-kertas px-5 py-4 hover:border-aksen"
               >
                 <span className="font-bold text-lg">{o.nama}</span>
-                <span className="block text-redam">{NAMA_PERAN[o.peran]}</span>
+                <span className="block text-redam">
+                  {o.bantuan ? 'Akses bantuan, hanya melihat' : NAMA_PERAN[o.peran]}
+                </span>
               </Link>
             </li>
           ))}

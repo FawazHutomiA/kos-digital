@@ -22,7 +22,7 @@ use kos_db::{
     ai::{HasilAi, Terpakai},
     akun::PeranDb,
 };
-use kos_domain::{akun::Peran, kos::Zona};
+use kos_domain::{akun::Peran, kos::Zona, langganan::Laporan};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tokio::sync::mpsc;
@@ -56,8 +56,6 @@ fn disetujui(atur: Option<&PengaturanAi>, ai: Option<&Gemini>) -> bool {
         .is_some_and(|(a, ai)| a.aktif && a.ketentuan >= ketentuan(ai))
 }
 
-/// Sementara, sampai ada paket di Sprint 10.
-const KUOTA_SEBULAN: i64 = 100;
 const BATAS_SEHARI: i64 = 30;
 const BATAS_SEMENIT: i64 = 6;
 
@@ -181,6 +179,9 @@ pub async fn cepat(
         .find(|c| c.kode == kode)
         .ok_or(Galat::TidakDitemukan)?;
     saya.wajib(c.peran)?;
+    if c.alat == "laporan_uang" {
+        saya.wajib_laporan(Laporan::Ringkas)?;
+    }
     let meja = Meja::siapkan(&app, &saya).await?;
     let isian = serde_json::from_str(c.isian).unwrap_or_default();
     match meja.jalankan(c.alat, &isian).await {
@@ -228,18 +229,20 @@ pub async fn keadaan(State(app): State<Aplikasi>, saya: Anggota) -> Result<Json<
     let mut ruang = saya.ruang(&app).await?;
     let atur = ruang.pengaturan_ai().await?;
     let terpakai = ruang.terpakai_ai().await?;
+    let kuota = saya.langganan.kuota_ai(ruang.isi_paket().await?.kamar);
     let owner = saya.peran == Peran::Owner;
     Ok(Json(KeadaanAi {
         tersedia: app.ai.is_some(),
         gratis: app.ai.as_ref().is_some_and(Gemini::gratis),
         aktif: disetujui(atur.as_ref(), app.ai.as_ref()),
-        kuota: KUOTA_SEBULAN,
+        kuota,
         terpakai: terpakai.sebulan,
         disetujui_pada: atur.as_ref().map(|a| a.disetujui_pada).filter(|_| owner),
         disetujui_oleh: atur.map(|a| a.disetujui_oleh).filter(|_| owner),
         cepat: CEPAT
             .iter()
             .filter(|c| c.peran.contains(&saya.peran))
+            .filter(|c| c.alat != "laporan_uang" || saya.wajib_laporan(Laporan::Ringkas).is_ok())
             .map(|c| PertanyaanCepat {
                 kode: c.kode.to_owned(),
                 teks: c.teks.to_owned(),
@@ -444,7 +447,8 @@ pub async fn tanya(
         return Err(Galat::Bentrok("Owner belum menyalakan asisten AI."));
     }
     ruang.antre_ai().await?;
-    periksa_kuota(ruang.terpakai_ai().await?)?;
+    let kuota = saya.langganan.kuota_ai(ruang.isi_paket().await?.kamar);
+    periksa_kuota(ruang.terpakai_ai().await?, kuota)?;
     let catatan = ruang.mulai_ai(PeranDb(saya.peran), ai.model()).await?;
     ruang.simpan().await?;
 
@@ -492,8 +496,8 @@ pub async fn tanya(
     Ok(Sse::new(aliran).keep_alive(KeepAlive::default()))
 }
 
-fn periksa_kuota(t: Terpakai) -> Result<(), Galat> {
-    if t.sebulan >= KUOTA_SEBULAN {
+fn periksa_kuota(t: Terpakai, kuota: i64) -> Result<(), Galat> {
+    if t.sebulan >= kuota {
         return Err(Galat::Bentrok(
             "Kuota asisten bulan ini sudah habis. Pertanyaan cepat tetap bisa dipakai.",
         ));

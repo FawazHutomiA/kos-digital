@@ -15,6 +15,11 @@ export function MenuAkun() {
       )}
       {data && (
         <>
+          {data.admin && (
+            <Link href="/admin" className="py-3 hover:text-tinta">
+              Admin
+            </Link>
+          )}
           <Link href="/kos" className="py-3 hover:text-tinta">
             Kos saya
           </Link>

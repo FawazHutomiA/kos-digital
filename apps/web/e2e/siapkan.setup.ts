@@ -19,6 +19,8 @@ test('siapkan halaman', async ({ page, request }) => {
     '/kos/a/anggota',
     '/kos/a/kotak-masuk',
     '/kos/a/laporan',
+    '/kos/a/langganan',
+    '/admin',
     '/kos/a/pengumuman',
     '/kos/a/tagihan',
     '/kos/a/undangan',

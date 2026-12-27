@@ -6,10 +6,12 @@ const RAGAM = {
   bahaya: 'border-menunggak bg-kertas text-menunggak not-disabled:hover:bg-menunggak-muda',
 };
 
-export const kelasTombol = (ragam: keyof typeof RAGAM = 'biasa') =>
+export type RagamTombol = keyof typeof RAGAM;
+
+export const kelasTombol = (ragam: RagamTombol = 'biasa') =>
   `inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-4 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-55 ${RAGAM[ragam]}`;
 
-type Props = ComponentProps<'button'> & { ragam?: keyof typeof RAGAM; sibuk?: boolean };
+type Props = ComponentProps<'button'> & { ragam?: RagamTombol; sibuk?: boolean };
 
 /** Saat sibuk tombol tidak bisa ditekan lagi, supaya tidak ada kiriman ganda. */
 export function Tombol({ ragam = 'biasa', sibuk = false, disabled, className = '', children, ...sisa }: Props) {

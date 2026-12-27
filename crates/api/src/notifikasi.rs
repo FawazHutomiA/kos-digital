@@ -48,6 +48,7 @@ pub enum JenisNotifikasi {
     Pembayaran,
     Keluhan,
     Pengumuman,
+    Langganan,
 }
 
 impl From<Jenis> for JenisNotifikasi {
@@ -57,6 +58,7 @@ impl From<Jenis> for JenisNotifikasi {
             Jenis::Pembayaran => Self::Pembayaran,
             Jenis::Keluhan => Self::Keluhan,
             Jenis::Pengumuman => Self::Pengumuman,
+            Jenis::Langganan => Self::Langganan,
         }
     }
 }

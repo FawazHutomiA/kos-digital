@@ -1,22 +1,24 @@
 'use client';
 
 import { useRef } from 'react';
-import { Tombol } from './tombol';
+import { type RagamTombol, Tombol } from './tombol';
 
 type Props = {
   tombol: string;
   judul: string;
   children: React.ReactNode;
   sibuk: boolean;
+  /** `utama` untuk tindakan yang tidak merusak apa pun. */
+  ragam?: RagamTombol;
   onSetuju: () => void;
 };
 
 /** Tombol untuk tindakan yang tidak bisa dibatalkan, dengan pertanyaan lebih dulu. */
-export function Konfirmasi({ tombol, judul, children, sibuk, onSetuju }: Props) {
+export function Konfirmasi({ tombol, judul, children, sibuk, ragam = 'bahaya', onSetuju }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   return (
     <>
-      <Tombol ragam="bahaya" sibuk={sibuk} onClick={() => dialog.current?.showModal()}>
+      <Tombol ragam={ragam} sibuk={sibuk} onClick={() => dialog.current?.showModal()}>
         {tombol}
       </Tombol>
       <dialog
@@ -29,7 +31,7 @@ export function Konfirmasi({ tombol, judul, children, sibuk, onSetuju }: Props) 
         <div className="mt-6 flex flex-wrap justify-end gap-3">
           <Tombol onClick={() => dialog.current?.close()}>Batal</Tombol>
           <Tombol
-            ragam="bahaya"
+            ragam={ragam}
             onClick={() => {
               dialog.current?.close();
               onSetuju();

@@ -9,9 +9,12 @@ use axum::{
 use jiff::Timestamp;
 use kos_db::{
     akun::{self, HasilTerima, Penerima, PeranDb},
-    percobaan,
+    langganan, percobaan,
 };
-use kos_domain::akun::{Identitas, Peran, baca_nama, kata_sandi_sah};
+use kos_domain::{
+    akun::{Identitas, Peran, baca_nama, kata_sandi_sah},
+    langganan::{Keadaan, Langganan},
+};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use uuid::Uuid;
@@ -19,6 +22,7 @@ use uuid::Uuid;
 use crate::{
     Aplikasi, Galat,
     galat::IsiGalat,
+    langganan::hari_ini,
     masuk::{self, Isi, Jalur, Masuk},
     rahasia,
 };
@@ -61,6 +65,8 @@ pub struct Saya {
     #[schema(required = true)]
     pub nomor_hp: Option<String>,
     pub organisasi: Vec<OrganisasiSaya>,
+    /// Bisa membuka konsol admin platform.
+    pub admin: bool,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -68,6 +74,10 @@ pub struct OrganisasiSaya {
     pub id: Uuid,
     pub nama: String,
     pub peran: PeranApi,
+    /// Langganannya berakhir, jadi datanya hanya bisa dibaca.
+    pub terkunci: bool,
+    /// Dibuka sebagai admin platform dengan izin owner. Hanya untuk melihat.
+    pub bantuan: bool,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -214,19 +224,37 @@ pub async fn keluar(State(app): State<Aplikasi>, saya: Masuk) -> Result<impl Int
 ))]
 pub async fn saya(State(app): State<Aplikasi>, saya: Masuk) -> Result<Json<Saya>, Galat> {
     let organisasi = akun::organisasi(&app.pool, saya.pengguna.id).await?;
+    let mut organisasi: Vec<_> = organisasi
+        .into_iter()
+        .map(|o| OrganisasiSaya {
+            id: o.id,
+            nama: o.nama,
+            peran: o.peran.into(),
+            terkunci: Langganan::from(o.langganan).keadaan(hari_ini()) == Keadaan::Berakhir,
+            bantuan: false,
+        })
+        .collect();
+    let admin = langganan::admin(&app.pool, saya.pengguna.id).await?;
+    if admin {
+        for (id, nama) in langganan::kos_dibantu(&app.pool).await? {
+            if organisasi.iter().all(|o| o.id != id) {
+                organisasi.push(OrganisasiSaya {
+                    id,
+                    nama,
+                    peran: PeranApi::Owner,
+                    terkunci: false,
+                    bantuan: true,
+                });
+            }
+        }
+    }
     Ok(Json(Saya {
         id: saya.pengguna.id,
         nama: saya.pengguna.nama,
         email: saya.pengguna.email,
         nomor_hp: saya.pengguna.nomor_hp,
-        organisasi: organisasi
-            .into_iter()
-            .map(|o| OrganisasiSaya {
-                id: o.id,
-                nama: o.nama,
-                peran: o.peran.into(),
-            })
-            .collect(),
+        organisasi,
+        admin,
     }))
 }
 
@@ -347,6 +375,10 @@ fn hasil_terima(hasil: HasilTerima) -> Result<Uuid, Galat> {
         HasilTerima::SudahAnggota => Err(Galat::Bentrok(
             "Anda sudah menjadi anggota di sini. Undangan ini belum terpakai.",
         )),
+        HasilTerima::PenjagaPenuh => Err(Galat::BatasPaket(
+            "Paket kos ini sudah tidak bisa menambah penjaga. Hubungi owner kosnya.",
+        )),
+        HasilTerima::Terkunci => Err(Galat::LanggananBerakhir),
         HasilTerima::SudahTerdaftar => Err(Galat::Bentrok(
             "Email atau nomor HP ini sudah punya akun. Masuk dulu, lalu buka lagi tautan undangannya.",
         )),

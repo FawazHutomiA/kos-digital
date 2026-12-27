@@ -28,9 +28,10 @@ export default function BangunanHalaman() {
 }
 
 function Bangunan() {
-  const { id: organisasi, peran } = useKos();
+  const kos = useKos();
+  const { id: organisasi, peran } = kos;
   const p = usePropertiIni();
-  useHitungBuka(organisasi, 'bangunan_3d');
+  useHitungBuka(kos, 'bangunan_3d');
   const cari = useSearchParams();
   const [mode, setMode] = useState<Mode>(peran === 'penjaga' ? 'keluhan' : 'pembayaran');
   const sorot = bacaSorot(cari, p.kamar);

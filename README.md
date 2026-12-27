@@ -93,6 +93,16 @@ pnpm akun:tautan-sandi nama@contoh.com
 
 Penjaga dan penghuni cukup meminta tautan kepada owner kosnya.
 
+## Admin platform
+
+Admin mengesahkan pembayaran langganan dan melihat daftar pelanggan di halaman `/admin`. Penunjukannya hanya bisa dari terminal, untuk akun yang sudah terdaftar:
+
+```bash
+pnpm akun:admin nama@contoh.com
+```
+
+Tambahkan `--cabut` untuk mencabutnya.
+
 ## Angka pilot
 
 Pemakaian setiap kos selama 30 hari terakhir. Perintah ini hanya membaca:

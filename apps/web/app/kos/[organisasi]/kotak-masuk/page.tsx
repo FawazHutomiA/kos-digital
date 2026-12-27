@@ -17,6 +17,7 @@ const IKON: Record<JenisNotifikasi, NamaIkon> = {
   pembayaran: 'centang',
   keluhan: 'kunciPas',
   pengumuman: 'pengumuman',
+  langganan: 'kalender',
 };
 
 export default function KotakMasukHalaman() {

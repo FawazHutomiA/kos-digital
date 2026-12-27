@@ -22,12 +22,13 @@ async fn main() -> anyhow::Result<()> {
         Some("pulihkan") => pulihkan().await,
         Some("tautan-sandi") => tautan_sandi().await,
         Some("pemakaian") => pemakaian().await,
+        Some("admin") => admin().await,
         Some("openapi") => {
             println!("{}", openapi().to_pretty_json()?);
             Ok(())
         }
         Some(lain) => bail!(
-            "perintah tidak dikenal: {lain}. Pilihan: jalan, migrasi, migrasi-tertunda, pulihkan, tautan-sandi, pemakaian, openapi"
+            "perintah tidak dikenal: {lain}. Pilihan: jalan, migrasi, migrasi-tertunda, pulihkan, tautan-sandi, pemakaian, admin, openapi"
         ),
     }
 }
@@ -70,6 +71,25 @@ async fn tautan_sandi() -> anyhow::Result<()> {
         bail!("tidak ada akun dengan email atau nomor HP itu");
     }
     println!("{token}");
+    Ok(())
+}
+
+/// Jadikan sebuah akun admin platform, atau cabut dengan `--cabut`.
+async fn admin() -> anyhow::Result<()> {
+    let teks = std::env::args().nth(2).unwrap_or_default();
+    let cabut = std::env::args().nth(3).as_deref() == Some("--cabut");
+    let identitas = Identitas::baca(&teks).context("isi email atau nomor HP yang benar")?;
+    if !kos_db::langganan::atur_admin(&sambung_langsung()?, &identitas, !cabut).await? {
+        bail!("tidak ada akun dengan email atau nomor HP itu");
+    }
+    println!(
+        "{}",
+        if cabut {
+            "Akun itu bukan admin platform lagi."
+        } else {
+            "Akun itu sekarang admin platform. Buka /admin setelah masuk."
+        }
+    );
     Ok(())
 }
 

@@ -33,6 +33,7 @@ const MENU: { teks: string; path: string; peran: Peran[]; ikon?: NamaIkon }[] = 
   { teks: 'Anggota', path: '/anggota', peran: ['owner'] },
   { teks: 'Undangan', path: '/undangan', peran: ['owner', 'penjaga'] },
   { teks: 'Riwayat', path: '/riwayat', peran: ['owner'] },
+  { teks: 'Langganan', path: '/langganan', peran: ['owner'] },
 ];
 
 /** Halaman di luar menu. Aturan pertama yang cocok yang berlaku. */
@@ -53,7 +54,7 @@ const bolehBuka = (tujuan: string, peran: Peran) =>
 
 const MENU_ATAS = {
   bingkai: '-mx-5 mt-4 mb-6 overflow-x-auto border-garis border-b px-5',
-  daftar: 'flex gap-6 font-semibold',
+  daftar: 'flex gap-5 font-semibold',
   // Tidak boleh menyusut, supaya menunya bergeser dan tulisannya tidak bertumpuk.
   butir: 'flex-none',
   tautan:
@@ -104,18 +105,22 @@ export function KerangkaKos({ children }: { children: React.ReactNode }) {
                 <p className="text-redam">{NAMA_PERAN[kos.peran]}</p>
                 <h1 className="break-words font-bold text-2xl">{kos.nama}</h1>
               </div>
-              <div className="flex flex-none gap-2">
-                <Link
-                  href={`/kos/${kos.id}/asisten`}
-                  aria-current={tujuan === '/asisten' ? 'page' : undefined}
-                  className={TOMBOL_KEPALA}
-                >
-                  <Ikon nama="tanya" />
-                  <span className="max-sm:sr-only">Asisten</span>
-                </Link>
-                <TautanKotakMasuk organisasi={kos.id} tujuan={tujuan} />
-              </div>
+              {/* Asisten dan kotak masuk milik owner, bukan milik tim yang sedang membantu. */}
+              {!kos.bantuan && (
+                <div className="flex flex-none gap-2">
+                  <Link
+                    href={`/kos/${kos.id}/asisten`}
+                    aria-current={tujuan === '/asisten' ? 'page' : undefined}
+                    className={TOMBOL_KEPALA}
+                  >
+                    <Ikon nama="tanya" />
+                    <span className="max-sm:sr-only">Asisten</span>
+                  </Link>
+                  <TautanKotakMasuk organisasi={kos.id} tujuan={tujuan} />
+                </div>
+              )}
             </div>
+            <Batasan kos={kos} />
             <nav aria-label="Kos" className={kelas.bingkai}>
               <ul className={kelas.daftar}>
                 {menu.map((m) => (
@@ -142,6 +147,28 @@ export function KerangkaKos({ children }: { children: React.ReactNode }) {
         );
       }}
     </Terlindung>
+  );
+}
+
+/** Kenapa kos ini sedang tidak bisa diubah. Yang menolaknya tetap API. */
+function Batasan({ kos }: { kos: OrganisasiSaya }) {
+  if (!kos.bantuan && !kos.terkunci) return null;
+  return (
+    <p className="mt-4 rounded-lg bg-segera-muda px-4 py-3 font-medium text-segera">
+      {kos.bantuan ? (
+        'Anda membuka kos ini sebagai tim Tom Kos. Semua yang Anda buka tercatat dan dilihat owner. Tidak ada yang bisa diubah.'
+      ) : kos.peran === 'owner' ? (
+        <>
+          Langganan kos ini berakhir. Data hanya bisa dibaca dan diunduh sampai Anda{' '}
+          <Link href={`/kos/${kos.id}/langganan`} className="underline">
+            memilih paket
+          </Link>
+          .
+        </>
+      ) : (
+        'Kos ini sedang hanya bisa dibaca. Hubungi owner kos Anda bila perlu mengubah sesuatu.'
+      )}
+    </p>
   );
 }
 

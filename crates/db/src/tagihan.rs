@@ -651,11 +651,12 @@ impl Bangunan {
 
 /// Properti yang punya kontrak aktif, beserta organisasinya.
 pub async fn properti_ditagih(pool: &PgPool) -> Result<Vec<(Uuid, Uuid)>, sqlx::Error> {
-    sqlx::query_as(
+    sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "SELECT DISTINCT r.organisasi_id, r.id FROM properti r
          JOIN kamar m ON m.properti_id = r.id JOIN kontrak k ON k.kamar_id = m.id
-         WHERE k.status = 'aktif' ORDER BY r.organisasi_id, r.id",
-    )
+         WHERE k.status = 'aktif' AND {} ORDER BY r.organisasi_id, r.id",
+        crate::langganan::belum_terkunci("r.organisasi_id")
+    )))
     .fetch_all(pool)
     .await
 }

@@ -260,6 +260,8 @@ Yang diukur: pemakaian 3D dibanding daftar, persentase pengingat yang dibuka, wa
 
 ## Sprint 10: Paket dan langganan SaaS
 
+**Status:** kodenya selesai, menunggu persetujuan rilis. Lihat [keputusan 0013](keputusan/0013-paket-dan-langganan.md).
+
 **Tujuan:** produk bisa dijual.
 
 **Lingkup**

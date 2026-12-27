@@ -5,6 +5,7 @@ pub mod akun;
 pub mod impor;
 pub mod kontrak;
 pub mod kos;
+pub mod langganan;
 pub mod laporan;
 pub mod layanan;
 pub mod notifikasi;

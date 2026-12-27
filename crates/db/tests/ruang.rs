@@ -46,6 +46,7 @@ async fn query_tanpa_filter_tidak_membuka_organisasi_lain(pool: PgPool) -> sqlx:
         "kamar",
         "barang",
         "log_audit",
+        "langganan",
     ] {
         let milik: Vec<Uuid> = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
             "SELECT DISTINCT organisasi_id FROM {tabel}"
@@ -94,6 +95,16 @@ async fn rahasia_dan_riwayat_terkunci_bagi_aplikasi(pool: PgPool) -> sqlx::Resul
         "DELETE FROM pemeriksaan_barang",
         "UPDATE potongan_jaminan SET jumlah = 1",
         "UPDATE penghuni SET keanggotaan_id = NULL",
+        "UPDATE langganan SET paket = 'pro'",
+        "INSERT INTO faktur (organisasi_id, paket, bulan, kamar, harga, dibuat_oleh)
+         VALUES (organisasi_aktif(), 'pro', 1, 1, 1, organisasi_aktif())",
+        "UPDATE faktur SET status = 'lunas'",
+        "UPDATE izin_bantuan SET sampai = now()",
+        "DELETE FROM akses_bantuan",
+        "UPDATE akses_bantuan SET rute = ''",
+        "SELECT * FROM admin_platform",
+        "SELECT * FROM pengaturan_platform",
+        "SELECT * FROM log_platform",
     ] {
         let mut ruang = Ruang::mulai(&pool, a, pengguna).await?;
         let galat = sqlx::query(perintah)

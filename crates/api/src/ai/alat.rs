@@ -94,7 +94,7 @@ impl From<Galat> for Batal {
             Galat::TidakDiizinkan => {
                 Self::Isian("Peran pengguna ini tidak boleh melihat data itu.".into())
             }
-            Galat::Isian(_, pesan) => Self::Isian(pesan.into()),
+            Galat::Isian(_, pesan) | Galat::BatasPaket(pesan) => Self::Isian(pesan.into()),
             lain => Self::Galat(lain),
         }
     }

@@ -2,9 +2,15 @@
 //! diketahui. Data milik pelanggan ada di [`crate::ruang`].
 
 use jiff::Timestamp;
-use kos_domain::akun::{Identitas, Peran};
+use kos_domain::{
+    akun::{Identitas, Peran},
+    kos::Zona,
+    langganan::Keadaan,
+};
 use sqlx::{FromRow, PgConnection, PgPool};
 use uuid::Uuid;
+
+use crate::langganan::{self, LanggananDb};
 
 pub const UMUR_SESI_HARI: i32 = 30;
 
@@ -22,6 +28,8 @@ pub struct Organisasi {
     pub nama: String,
     #[sqlx(try_from = "String")]
     pub peran: PeranDb,
+    #[sqlx(flatten)]
+    pub langganan: LanggananDb,
 }
 
 /// Jembatan antara enum PostgreSQL dan aturan di `kos-domain`.
@@ -56,15 +64,38 @@ pub async fn daftar(
     Ok(Some(pengguna))
 }
 
+/// Masa coba hanya sekali untuk setiap orang, jadi usaha berikutnya mulai dari
+/// paket Gratis. Kosong bila usaha yang ia buat sebelumnya belum berlangganan.
 pub async fn buat_organisasi(
     pool: &PgPool,
     pengguna: Uuid,
     nama: &str,
-) -> Result<Uuid, sqlx::Error> {
+) -> Result<Option<Uuid>, sqlx::Error> {
     let mut tx = pool.begin().await?;
+    // Dua permintaan bersamaan dari orang yang sama menjadi bergiliran.
+    sqlx::query("SELECT FROM pengguna WHERE id = $1 FOR UPDATE")
+        .bind(pengguna)
+        .execute(&mut *tx)
+        .await?;
+    let berbayar: Vec<bool> = sqlx::query_scalar(
+        "SELECT NOT l.coba AND l.paket <> 'gratis' FROM keanggotaan k
+         JOIN langganan l ON l.organisasi_id = k.organisasi_id
+         JOIN log_audit a ON a.organisasi_id = k.organisasi_id
+              AND a.aksi = 'organisasi_dibuat' AND a.pelaku_id = $1
+         WHERE k.pengguna_id = $1 AND k.peran = 'owner' AND k.dicabut_pada IS NULL",
+    )
+    .bind(pengguna)
+    .fetch_all(&mut *tx)
+    .await?;
+    if berbayar.contains(&false) {
+        return Ok(None);
+    }
     let id = isi_organisasi(&mut tx, pengguna, nama).await?;
+    if !berbayar.is_empty() {
+        langganan::jadikan_gratis(&mut tx, id).await?;
+    }
     tx.commit().await?;
-    Ok(id)
+    Ok(Some(id))
 }
 
 async fn buat_pengguna(
@@ -139,8 +170,9 @@ pub async fn kata_sandi(
 /// Organisasi yang masih diikuti pengguna.
 pub async fn organisasi(pool: &PgPool, pengguna: Uuid) -> Result<Vec<Organisasi>, sqlx::Error> {
     sqlx::query_as(
-        "SELECT o.id, o.nama, k.peran::text AS peran
+        "SELECT o.id, o.nama, k.peran::text AS peran, l.paket::text AS paket, l.coba, l.sampai
          FROM keanggotaan k JOIN organisasi o ON o.id = k.organisasi_id
+         JOIN langganan l ON l.organisasi_id = k.organisasi_id
          WHERE k.pengguna_id = $1 AND k.dicabut_pada IS NULL
          ORDER BY o.nama, o.id",
     )
@@ -155,6 +187,8 @@ pub struct Keanggotaan {
     #[sqlx(try_from = "String")]
     pub peran: PeranDb,
     pub lihat_nominal: bool,
+    #[sqlx(flatten)]
+    pub langganan: LanggananDb,
 }
 
 /// Kosong bila bukan anggota atau aksesnya sudah dicabut.
@@ -164,8 +198,9 @@ pub async fn keanggotaan(
     organisasi: Uuid,
 ) -> Result<Option<Keanggotaan>, sqlx::Error> {
     sqlx::query_as(
-        "SELECT id, peran::text AS peran, lihat_nominal FROM keanggotaan
-         WHERE pengguna_id = $1 AND organisasi_id = $2 AND dicabut_pada IS NULL",
+        "SELECT k.id, k.peran::text AS peran, k.lihat_nominal, l.paket::text AS paket, l.coba, l.sampai
+         FROM keanggotaan k JOIN langganan l ON l.organisasi_id = k.organisasi_id
+         WHERE k.pengguna_id = $1 AND k.organisasi_id = $2 AND k.dicabut_pada IS NULL",
     )
     .bind(pengguna)
     .bind(organisasi)
@@ -301,6 +336,10 @@ pub enum HasilTerima {
     SudahAnggota,
     /// Email atau nomornya dipakai akun lain. Pemiliknya harus masuk dulu.
     SudahTerdaftar,
+    /// Paket kosnya tidak bisa menambah penjaga lagi.
+    PenjagaPenuh,
+    /// Kosnya hanya-baca karena langganannya berakhir.
+    Terkunci,
 }
 
 pub async fn terima_undangan(
@@ -321,6 +360,17 @@ pub async fn terima_undangan(
     let Some((undangan, organisasi, peran, penghuni)) = undangan else {
         return Ok(HasilTerima::TidakBerlaku);
     };
+    langganan::antre(&mut tx, organisasi).await?;
+    let l = langganan::kunci(&mut tx, organisasi).await?;
+    if l.keadaan(Zona::Wib.tanggal(Timestamp::now())) == Keadaan::Berakhir {
+        return Ok(HasilTerima::Terkunci);
+    }
+    if peran == Peran::Penjaga.teks() {
+        let isi = langganan::isi(&mut tx, organisasi).await?;
+        if l.paket.batas_penjaga().is_some_and(|b| isi.penjaga >= b) {
+            return Ok(HasilTerima::PenjagaPenuh);
+        }
+    }
     let pengguna = match penerima {
         Penerima::Lama(id) => id,
         Penerima::Baru {

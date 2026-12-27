@@ -4,6 +4,16 @@ export type ClientOptions = {
     baseUrl: `${string}://${string}` | (string & {});
 };
 
+export type AksesBantuan = {
+    admin: string;
+    id: string;
+    /**
+     * Metode dan bentuk alamatnya, misalnya `GET /kontrak/{kontrak}`.
+     */
+    rute: string;
+    waktu: string;
+};
+
 export type AnggotaOrganisasi = {
     email: string | null;
     id: string;
@@ -81,6 +91,17 @@ export type Bangunan = {
     pengingat: Pengingat | null;
     tipe: Array<TipeKamar>;
     zona_waktu: ZonaWaktu;
+};
+
+export type Bantuan = {
+    /**
+     * Seratus akses terakhir, yang terbaru lebih dulu.
+     */
+    akses: Array<AksesBantuan>;
+    /**
+     * Kosong bila tidak ada izin yang berlaku.
+     */
+    sampai: string | null;
 };
 
 export type Barang = {
@@ -360,6 +381,13 @@ export type IsianBangunan = {
     zona_waktu: ZonaWaktu;
 };
 
+export type IsianBantuan = {
+    /**
+     * 1, 24, atau 72.
+     */
+    jam: number;
+};
+
 export type IsianBarang = {
     dipasang: string | null;
 };
@@ -381,6 +409,13 @@ export type IsianBatalPengeluaran = {
 
 export type IsianBatalTagihan = {
     alasan: string;
+};
+
+export type IsianBayar = {
+    /**
+     * Nama pemilik rekening yang dipakai.
+     */
+    pengirim: string;
 };
 
 export type IsianDaftar = {
@@ -486,6 +521,14 @@ export type IsianKontrak = {
      * Tanggal jatuh tempo setiap periode. Kosong berarti sama dengan tanggal mulai.
      */
     tanggal_tagih: number | null;
+};
+
+export type IsianLangganan = {
+    /**
+     * 1, 3, 6, atau 12.
+     */
+    bulan: number;
+    paket: Paket;
 };
 
 export type IsianLangkah = {
@@ -606,6 +649,13 @@ export type IsianPindah = {
     tanggal: string;
 };
 
+export type IsianPlatform = {
+    /**
+     * Rekening tujuan dan petunjuk transfer. Kosong berarti langganan berbayar ditutup.
+     */
+    cara_bayar: string;
+};
+
 export type IsianPotongan = {
     jumlah: number;
     keterangan: string;
@@ -670,6 +720,11 @@ export type IsianSetuju = {
     jaminan: number;
 };
 
+export type IsianTambahMasa = {
+    alasan: string;
+    hari: number;
+};
+
 export type IsianTanya = {
     pertanyaan: string;
     /**
@@ -703,6 +758,10 @@ export type IsianToken = {
     token: string;
 };
 
+export type IsianTolak = {
+    alasan: string;
+};
+
 export type IsianUndangan = {
     peran: Peran;
     properti: Array<string>;
@@ -715,7 +774,7 @@ export type IsianWali = {
 
 export type Jenis = 'ac' | 'kipas' | 'kasur' | 'lemari' | 'meja' | 'kamar_mandi' | 'lampu';
 
-export type JenisNotifikasi = 'tagihan' | 'pembayaran' | 'keluhan' | 'pengumuman';
+export type JenisNotifikasi = 'tagihan' | 'pembayaran' | 'keluhan' | 'pengumuman' | 'langganan';
 
 export type JumlahKategori = {
     jumlah: number;
@@ -791,6 +850,34 @@ export type KeadaanAi = {
      * Server sudah punya kunci layanan AI.
      */
     tersedia: boolean;
+};
+
+export type KeadaanLangganan = 'coba' | 'aktif' | 'tenggang' | 'berakhir';
+
+export type KeadaanPaket = {
+    ai_kuota: number;
+    ai_terpakai: number;
+    /**
+     * Rekening tujuan. Kosong berarti langganan berbayar belum dibuka.
+     */
+    cara_bayar: string;
+    kamar: number;
+    keadaan: KeadaanLangganan;
+    paket: Paket;
+    penjaga: number;
+    pilihan: Array<PilihanPaket>;
+    /**
+     * Hari terakhir yang dibayar atau dicoba. Kosong untuk paket Gratis.
+     */
+    sampai: string | null;
+    /**
+     * Yang terbaru lebih dulu.
+     */
+    tagihan: Array<TagihanLangganan>;
+    /**
+     * Hari terakhir sebelum kosnya hanya-baca.
+     */
+    terkunci_setelah: string | null;
 };
 
 export type KelompokUmur = {
@@ -882,11 +969,20 @@ export type Kiriman = {
     pesan: string;
 };
 
-export type KodeGalat = 'tidak_ditemukan' | 'metode_salah' | 'layanan_terganggu' | 'isian_salah' | 'belum_masuk' | 'masuk_gagal' | 'tidak_diizinkan' | 'bentrok' | 'tautan_tidak_berlaku' | 'terlalu_sering';
+export type KodeGalat = 'tidak_ditemukan' | 'metode_salah' | 'layanan_terganggu' | 'isian_salah' | 'belum_masuk' | 'masuk_gagal' | 'tidak_diizinkan' | 'bentrok' | 'tautan_tidak_berlaku' | 'terlalu_sering' | 'langganan_berakhir' | 'batas_paket';
 
 export type Kondisi = 'baik' | 'rusak' | 'hilang';
 
 export type KondisiLayanan = 'berjalan' | 'berhenti' | 'belum_pernah';
+
+export type Konsol = {
+    cara_bayar: string;
+    pelanggan: Array<Pelanggan>;
+    /**
+     * Yang menunggu diperiksa lebih dulu.
+     */
+    tagihan: Array<TagihanPelanggan>;
+};
 
 export type KotakMasuk = {
     belum_dibaca: number;
@@ -912,6 +1008,10 @@ export type Laporan = {
      */
     hari_ini: string;
     jumlah: Angka;
+    /**
+     * Salah berarti `barang` dan `tren` kosong dan tidak ada unduhan, karena paketnya ringkas.
+     */
+    lengkap: boolean;
     /**
      * Dari yang terbesar.
      */
@@ -955,9 +1055,43 @@ export type Notifikasi = {
 };
 
 export type OrganisasiSaya = {
+    /**
+     * Dibuka sebagai admin platform dengan izin owner. Hanya untuk melihat.
+     */
+    bantuan: boolean;
     id: string;
     nama: string;
     peran: Peran;
+    /**
+     * Langganannya berakhir, jadi datanya hanya bisa dibaca.
+     */
+    terkunci: boolean;
+};
+
+export type Paket = 'gratis' | 'dasar' | 'pro';
+
+export type Pelanggan = {
+    ai_sebulan: number;
+    /**
+     * Owner sedang mengizinkan akses bantuan.
+     */
+    bantuan: boolean;
+    dibuat_pada: string;
+    id: string;
+    kamar: number;
+    /**
+     * Jumlah kamar pada pembayaran terakhir.
+     */
+    kamar_dibayar: number | null;
+    keadaan: KeadaanLangganan;
+    nama: string;
+    /**
+     * Nama dan kontak setiap owner.
+     */
+    owner: Array<string>;
+    paket: Paket;
+    penjaga: number;
+    sampai: string | null;
 };
 
 export type Pembayaran = {
@@ -1117,6 +1251,24 @@ export type PesanLama = {
     teks: string;
 };
 
+/**
+ * Satu paket dan harganya untuk kos ini.
+ */
+export type PilihanPaket = {
+    /**
+     * Kenapa paket ini belum bisa dipilih. Kosong berarti bisa.
+     */
+    halangan: string | null;
+    harga_kamar: number;
+    harga_minimum: number;
+    kuota_ai: number;
+    paket: Paket;
+    /**
+     * Harga sebulan dengan jumlah kamar sekarang.
+     */
+    sebulan: number;
+};
+
 export type Potongan = {
     jumlah: number;
     keterangan: string;
@@ -1268,6 +1420,10 @@ export type SaranGanti = {
 };
 
 export type Saya = {
+    /**
+     * Bisa membuka konsol admin platform.
+     */
+    admin: boolean;
     email: string | null;
     id: string;
     nama: string;
@@ -1323,6 +1479,8 @@ export type StatusPembayaran = 'menunggu' | 'sah' | 'ditolak' | 'batal';
 
 export type StatusTagihan = 'menunggak' | 'segera' | 'mendatang' | 'lunas' | 'batal';
 
+export type StatusTagihanLangganan = 'menunggu' | 'diperiksa' | 'lunas' | 'batal';
+
 export type Tagihan = {
     alasan_batal: string | null;
     /**
@@ -1347,6 +1505,44 @@ export type Tagihan = {
     sisa: number | null;
     status: StatusTagihan;
     terbayar: number | null;
+};
+
+export type TagihanLangganan = {
+    bulan: number;
+    /**
+     * Alasan bila transfernya tidak ditemukan.
+     */
+    catatan: string | null;
+    dari: string | null;
+    dibuat_pada: string;
+    harga: number;
+    id: string;
+    /**
+     * Yang harus ditransfer.
+     */
+    jumlah: number;
+    /**
+     * Jumlah kamar saat tagihan dibuat.
+     */
+    kamar: number;
+    /**
+     * Ditulis di berita transfer.
+     */
+    nomor: string;
+    paket: Paket;
+    pengirim: string | null;
+    /**
+     * Sisa paket lama yang belum terpakai.
+     */
+    potongan: number;
+    sampai: string | null;
+    status: StatusTagihanLangganan;
+};
+
+export type TagihanPelanggan = {
+    nama: string;
+    organisasi: string;
+    tagihan: TagihanLangganan;
 };
 
 export type Tahap = 'usulan' | 'akan_masuk' | 'aktif' | 'akan_keluar' | 'selesai' | 'batal';
@@ -1407,6 +1603,115 @@ export type Wali = {
 };
 
 export type ZonaWaktu = 'wib' | 'wita' | 'wit';
+
+export type BukaKonsolData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin';
+};
+
+export type BukaKonsolErrors = {
+    401: IsiGalat;
+    404: IsiGalat;
+};
+
+export type BukaKonsolError = BukaKonsolErrors[keyof BukaKonsolErrors];
+
+export type BukaKonsolResponses = {
+    200: Konsol;
+};
+
+export type BukaKonsolResponse = BukaKonsolResponses[keyof BukaKonsolResponses];
+
+export type PerpanjangPelangganData = {
+    body: IsianTambahMasa;
+    path: {
+        pelanggan: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/pelanggan/{pelanggan}/perpanjang';
+};
+
+export type PerpanjangPelangganErrors = {
+    401: IsiGalat;
+    404: IsiGalat;
+    422: IsiGalat;
+};
+
+export type PerpanjangPelangganError = PerpanjangPelangganErrors[keyof PerpanjangPelangganErrors];
+
+export type PerpanjangPelangganResponses = {
+    204: void;
+};
+
+export type PerpanjangPelangganResponse = PerpanjangPelangganResponses[keyof PerpanjangPelangganResponses];
+
+export type AturPlatformData = {
+    body: IsianPlatform;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/pengaturan';
+};
+
+export type AturPlatformErrors = {
+    401: IsiGalat;
+    404: IsiGalat;
+    422: IsiGalat;
+};
+
+export type AturPlatformError = AturPlatformErrors[keyof AturPlatformErrors];
+
+export type AturPlatformResponses = {
+    204: void;
+};
+
+export type AturPlatformResponse = AturPlatformResponses[keyof AturPlatformResponses];
+
+export type SahkanLanggananData = {
+    body?: never;
+    path: {
+        faktur: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/tagihan/{faktur}/sahkan';
+};
+
+export type SahkanLanggananErrors = {
+    401: IsiGalat;
+    404: IsiGalat;
+};
+
+export type SahkanLanggananError = SahkanLanggananErrors[keyof SahkanLanggananErrors];
+
+export type SahkanLanggananResponses = {
+    204: void;
+};
+
+export type SahkanLanggananResponse = SahkanLanggananResponses[keyof SahkanLanggananResponses];
+
+export type TolakLanggananData = {
+    body: IsianTolak;
+    path: {
+        faktur: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/tagihan/{faktur}/tolak';
+};
+
+export type TolakLanggananErrors = {
+    401: IsiGalat;
+    404: IsiGalat;
+    422: IsiGalat;
+};
+
+export type TolakLanggananError = TolakLanggananErrors[keyof TolakLanggananErrors];
+
+export type TolakLanggananResponses = {
+    204: void;
+};
+
+export type TolakLanggananResponse = TolakLanggananResponses[keyof TolakLanggananResponses];
 
 export type PengaturanKabarData = {
     body?: never;
@@ -1668,6 +1973,7 @@ export type BuatOrganisasiData = {
 
 export type BuatOrganisasiErrors = {
     401: IsiGalat;
+    409: IsiGalat;
     422: IsiGalat;
 };
 
@@ -1874,6 +2180,76 @@ export type BuatTautanSandiResponses = {
 
 export type BuatTautanSandiResponse = BuatTautanSandiResponses[keyof BuatTautanSandiResponses];
 
+export type HentikanBantuanData = {
+    body?: never;
+    path: {
+        organisasi: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/bantuan';
+};
+
+export type HentikanBantuanErrors = {
+    401: IsiGalat;
+    403: IsiGalat;
+    404: IsiGalat;
+};
+
+export type HentikanBantuanError = HentikanBantuanErrors[keyof HentikanBantuanErrors];
+
+export type HentikanBantuanResponses = {
+    204: void;
+};
+
+export type HentikanBantuanResponse = HentikanBantuanResponses[keyof HentikanBantuanResponses];
+
+export type BukaBantuanData = {
+    body?: never;
+    path: {
+        organisasi: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/bantuan';
+};
+
+export type BukaBantuanErrors = {
+    401: IsiGalat;
+    403: IsiGalat;
+    404: IsiGalat;
+};
+
+export type BukaBantuanError = BukaBantuanErrors[keyof BukaBantuanErrors];
+
+export type BukaBantuanResponses = {
+    200: Bantuan;
+};
+
+export type BukaBantuanResponse = BukaBantuanResponses[keyof BukaBantuanResponses];
+
+export type IzinkanBantuanData = {
+    body: IsianBantuan;
+    path: {
+        organisasi: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/bantuan';
+};
+
+export type IzinkanBantuanErrors = {
+    401: IsiGalat;
+    403: IsiGalat;
+    404: IsiGalat;
+    422: IsiGalat;
+};
+
+export type IzinkanBantuanError = IzinkanBantuanErrors[keyof IzinkanBantuanErrors];
+
+export type IzinkanBantuanResponses = {
+    204: void;
+};
+
+export type IzinkanBantuanResponse = IzinkanBantuanResponses[keyof IzinkanBantuanResponses];
+
 export type AturBarangData = {
     body: IsianBarang;
     path: {
@@ -1954,6 +2330,29 @@ export type CatatServisResponses = {
 };
 
 export type CatatServisResponse = CatatServisResponses[keyof CatatServisResponses];
+
+export type EksporDataData = {
+    body?: never;
+    path: {
+        organisasi: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/ekspor';
+};
+
+export type EksporDataErrors = {
+    401: IsiGalat;
+    403: IsiGalat;
+    404: IsiGalat;
+};
+
+export type EksporDataError = EksporDataErrors[keyof EksporDataErrors];
+
+export type EksporDataResponses = {
+    200: IsiBerkas;
+};
+
+export type EksporDataResponse = EksporDataResponses[keyof EksporDataResponses];
 
 export type BukaKamarData = {
     body?: never;
@@ -2486,6 +2885,103 @@ export type BukaTagihanResponses = {
 };
 
 export type BukaTagihanResponse = BukaTagihanResponses[keyof BukaTagihanResponses];
+
+export type BukaLanggananData = {
+    body?: never;
+    path: {
+        organisasi: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/langganan';
+};
+
+export type BukaLanggananErrors = {
+    401: IsiGalat;
+    403: IsiGalat;
+    404: IsiGalat;
+};
+
+export type BukaLanggananError = BukaLanggananErrors[keyof BukaLanggananErrors];
+
+export type BukaLanggananResponses = {
+    200: KeadaanPaket;
+};
+
+export type BukaLanggananResponse = BukaLanggananResponses[keyof BukaLanggananResponses];
+
+export type PilihPaketData = {
+    body: IsianLangganan;
+    path: {
+        organisasi: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/langganan';
+};
+
+export type PilihPaketErrors = {
+    401: IsiGalat;
+    403: IsiGalat;
+    404: IsiGalat;
+    409: IsiGalat;
+    422: IsiGalat;
+};
+
+export type PilihPaketError = PilihPaketErrors[keyof PilihPaketErrors];
+
+export type PilihPaketResponses = {
+    204: void;
+};
+
+export type PilihPaketResponse = PilihPaketResponses[keyof PilihPaketResponses];
+
+export type BatalkanLanggananData = {
+    body?: never;
+    path: {
+        organisasi: string;
+        faktur: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/langganan/{faktur}';
+};
+
+export type BatalkanLanggananErrors = {
+    401: IsiGalat;
+    403: IsiGalat;
+    404: IsiGalat;
+};
+
+export type BatalkanLanggananError = BatalkanLanggananErrors[keyof BatalkanLanggananErrors];
+
+export type BatalkanLanggananResponses = {
+    204: void;
+};
+
+export type BatalkanLanggananResponse = BatalkanLanggananResponses[keyof BatalkanLanggananResponses];
+
+export type BayarLanggananData = {
+    body: IsianBayar;
+    path: {
+        organisasi: string;
+        faktur: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/langganan/{faktur}/bayar';
+};
+
+export type BayarLanggananErrors = {
+    401: IsiGalat;
+    403: IsiGalat;
+    404: IsiGalat;
+    422: IsiGalat;
+};
+
+export type BayarLanggananError = BayarLanggananErrors[keyof BayarLanggananErrors];
+
+export type BayarLanggananResponses = {
+    204: void;
+};
+
+export type BayarLanggananResponse = BayarLanggananResponses[keyof BayarLanggananResponses];
 
 export type BukaLaporanData = {
     body?: never;
@@ -3462,6 +3958,7 @@ export type BuatUndanganErrors = {
     401: IsiGalat;
     403: IsiGalat;
     404: IsiGalat;
+    409: IsiGalat;
     422: IsiGalat;
 };
 

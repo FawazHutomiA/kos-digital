@@ -39,6 +39,16 @@ const PRIBADI: &[&str] = &[
     "POST /akun/push/coba",
 ];
 
+/// Hanya untuk admin platform. Bagi pengguna lain alamatnya seperti tidak ada.
+/// Perilakunya diuji di `langganan.rs`.
+const ADMIN: &[&str] = &[
+    "GET /admin",
+    "POST /admin/tagihan/{faktur}/sahkan",
+    "POST /admin/tagihan/{faktur}/tolak",
+    "POST /admin/pelanggan/{pelanggan}/perpanjang",
+    "PUT /admin/pengaturan",
+];
+
 const O: &[&str] = &["owner"];
 const OP: &[&str] = &["owner", "penjaga"];
 const SEMUA: &[&str] = &["owner", "penjaga", "penghuni"];
@@ -191,6 +201,14 @@ const ORGANISASI: &[(&str, &[&str])] = &[
     // Pertanyaan khusus owner. Isi jawabannya per peran diuji di `asisten.rs`.
     ("GET /organisasi/{organisasi}/ai/cepat/{kode}", O),
     ("POST /organisasi/{organisasi}/ai/tanya", SEMUA),
+    ("GET /organisasi/{organisasi}/langganan", O),
+    ("POST /organisasi/{organisasi}/langganan", O),
+    ("DELETE /organisasi/{organisasi}/langganan/{faktur}", O),
+    ("POST /organisasi/{organisasi}/langganan/{faktur}/bayar", O),
+    ("GET /organisasi/{organisasi}/bantuan", O),
+    ("POST /organisasi/{organisasi}/bantuan", O),
+    ("DELETE /organisasi/{organisasi}/bantuan", O),
+    ("GET /organisasi/{organisasi}/ekspor", O),
 ];
 
 fn semua_rute() -> Vec<String> {
@@ -211,6 +229,7 @@ fn setiap_rute_punya_aturan_hak_akses() {
     let mut tercantum: Vec<String> = TERBUKA
         .iter()
         .chain(PRIBADI)
+        .chain(ADMIN)
         .copied()
         .chain(ORGANISASI.iter().map(|(r, _)| *r))
         .map(str::to_owned)
@@ -414,6 +433,21 @@ impl Sasaran {
         .fetch_one(pool)
         .await
         .expect("sasaran pengumuman");
+        // Satu kos hanya punya satu tagihan langganan yang terbuka.
+        sqlx::query("UPDATE faktur SET status = 'batal' WHERE organisasi_id = $1")
+            .bind(self.organisasi)
+            .execute(pool)
+            .await
+            .expect("tutup faktur");
+        let faktur: Uuid = sqlx::query_scalar(
+            "INSERT INTO faktur (organisasi_id, paket, bulan, kamar, harga, dibuat_oleh)
+             VALUES ($1, 'pro', 1, 1, 150000, $2) RETURNING id",
+        )
+        .bind(self.organisasi)
+        .bind(self.pembuat)
+        .fetch_one(pool)
+        .await
+        .expect("sasaran faktur");
         self.berkas = bebas;
         self.tipe = tipe;
         self.kosong = kosong;
@@ -446,6 +480,7 @@ impl Sasaran {
             .replace("{pengumuman}", &pengumuman.to_string())
             .replace("{pengeluaran}", &pengeluaran.to_string())
             .replace("{barang}", &barang.to_string())
+            .replace("{faktur}", &faktur.to_string())
             .replace("{jenis}", "transaksi")
             .replace("{kode}", "uang")
             .replace("/impor", "/impor?simpan=true&setuju_data=true");
@@ -469,6 +504,7 @@ impl Sasaran {
                 foto,
                 pengumuman,
                 notifikasi,
+                faktur,
             ],
         )
     }
@@ -491,6 +527,9 @@ impl Sasaran {
             .any(|r| rute.ends_with(r))
         {
             isi["properti"] = json!(self.properti);
+        }
+        if rute.ends_with("/bantuan") {
+            isi["jam"] = json!(1);
         }
         if rute.ends_with("/servis") {
             isi["berkas"] = json!(self.nota);
@@ -560,8 +599,18 @@ impl Sasaran {
             "setuju": true,
             "pertanyaan": "Halo",
             "riwayat": [],
+            "paket": "pro",
+            "bulan": 1,
+            "pengirim": "Budi",
         })
     }
+}
+
+async fn buka_langganan(u: &Uji) {
+    sqlx::query("UPDATE pengaturan_platform SET cara_bayar = 'Transfer uji'")
+        .execute(&u.pool)
+        .await
+        .expect("pengaturan");
 }
 
 async fn pengguna(u: &Uji, sesi: &str) -> Uuid {
@@ -585,12 +634,22 @@ async fn rute_menolak_yang_tidak_berhak(pool: PgPool) {
     let masuk = u.penghuni(&owner, a, properti, "081200000002").await;
     sesi.push(("penghuni", masuk));
     let penghuni = u.anggota(&owner, a, "081200000002").await;
+    buka_langganan(&u).await;
 
-    for rute in PRIBADI {
+    for rute in PRIBADI.iter().chain(ADMIN) {
         let (metode, path) = rute.split_once(' ').expect("metode dan path");
         let path = path.replace("{sesi}", &Uuid::now_v7().to_string());
         let jawaban = u.kirim("", metode, &path, json!({"token": "x", "nama": "x"}));
         assert_eq!(jawaban.await.kode, 401, "{rute} tanpa masuk");
+    }
+    for rute in ADMIN {
+        let (metode, path) = rute.split_once(' ').expect("metode dan path");
+        let path = path
+            .replace("{faktur}", &Uuid::now_v7().to_string())
+            .replace("{pelanggan}", &a.to_string());
+        let isi = json!({"hari": 1, "alasan": "x", "cara_bayar": "x"});
+        let jawaban = u.kirim(&owner, metode, &path, isi).await;
+        assert_eq!(jawaban.kode, 404, "{rute} oleh owner");
     }
 
     for (rute, boleh) in ORGANISASI {
@@ -630,6 +689,9 @@ async fn rute_menolak_yang_tidak_berhak(pool: PgPool) {
             && !path.contains("/notifikasi")
             && !path.contains("/laporan")
             && !path.ends_with("/pemakaian")
+            && !path.ends_with("/langganan")
+            && !path.ends_with("/bantuan")
+            && !path.ends_with("/ekspor")
             && !path.contains("/ai")
             && *rute != "GET /organisasi/{organisasi}/pengumuman"
             && *rute != "GET /organisasi/{organisasi}/tagihan"
@@ -673,6 +735,120 @@ async fn rute_menolak_yang_tidak_berhak(pool: PgPool) {
             }
         }
     }
+}
+
+/// Yang tetap boleh diubah setelah langganan berakhir. Rute baru yang mengubah
+/// data harus terkunci, kecuali sengaja ditambahkan di sini dan di `masuk.rs`.
+const TETAP_BOLEH: &[&str] = &[
+    "POST /organisasi/{organisasi}/langganan",
+    "POST /organisasi/{organisasi}/langganan/{faktur}/bayar",
+    "DELETE /organisasi/{organisasi}/langganan/{faktur}",
+    "POST /organisasi/{organisasi}/bantuan",
+    "DELETE /organisasi/{organisasi}/bantuan",
+    "PUT /organisasi/{organisasi}/kamar/{kamar}/arsip",
+    "DELETE /organisasi/{organisasi}/anggota/{anggota}",
+    "POST /organisasi/{organisasi}/anggota/{anggota}/tautan-sandi",
+    "DELETE /organisasi/{organisasi}/undangan/{undangan}",
+    "POST /organisasi/{organisasi}/notifikasi/dibaca",
+    "POST /organisasi/{organisasi}/pemakaian",
+];
+
+/// Semua rute dicoba di kos yang langganannya berakhir, lalu sebagai admin
+/// platform sebelum, selama, dan setelah izin owner.
+#[sqlx::test(migrator = "MIGRASI")]
+async fn kos_terkunci_dan_akses_bantuan_hanya_melihat(pool: PgPool) {
+    let ai = GeminiTiruan::baru(|_| vec![jawaban_ai("Baik.")]);
+    let u = Uji::dengan_ai(pool, Some(ai.klien()));
+    let (owner, a) = u.owner("a@kos.id", "Kos A").await;
+    u.nyalakan_ai(&owner, a).await;
+    let properti = u.properti(&owner, a, "Melati").await;
+    u.penghuni(&owner, a, properti, "081200000002").await;
+    let penghuni = u.anggota(&owner, a, "081200000002").await;
+    let (admin, _) = u.owner("admin@kos.id", "Kos Admin").await;
+    sqlx::query("INSERT INTO admin_platform (pengguna_id) VALUES ($1)")
+        .bind(pengguna(&u, &admin).await)
+        .execute(&u.pool)
+        .await
+        .expect("admin");
+    buka_langganan(&u).await;
+    let sampai = |hari: i32| {
+        sqlx::query("UPDATE langganan SET sampai = (now() AT TIME ZONE 'Asia/Jakarta')::date + $2 WHERE organisasi_id = $1")
+            .bind(a)
+            .bind(hari)
+            .execute(&u.pool)
+    };
+    let izin = format!("/organisasi/{a}/bantuan");
+    let mut s = Sasaran {
+        organisasi: a,
+        properti,
+        pembuat: pengguna(&u, &owner).await,
+        penghuni,
+        tipe: Uuid::nil(),
+        kosong: Uuid::nil(),
+        barang: Uuid::nil(),
+        berkas: Uuid::nil(),
+        nota: Uuid::nil(),
+        tanggal: Value::Null,
+    };
+    for (rute, _) in ORGANISASI {
+        let (metode, path, _) = s.siapkan(&u, rute).await;
+        let path = path.replace("{organisasi}", &a.to_string());
+        let isi = s.isian(rute, "owner");
+        let melihat = metode == "GET";
+
+        // Delapan hari setelah habis: tujuh hari tenggang sudah lewat.
+        sampai(-8).await.expect("berakhir");
+        if !melihat && !TETAP_BOLEH.contains(rute) {
+            let jawaban = u.kirim(&owner, &metode, &path, isi.clone()).await;
+            assert_eq!(jawaban.isi["kode"], "langganan_berakhir", "{rute}");
+        }
+
+        u.kirim(&owner, "DELETE", &izin, Value::Null)
+            .await
+            .harus(204);
+        let tanpa = u.kirim(&admin, &metode, &path, isi.clone()).await;
+        assert_eq!(tanpa.kode, 404, "{rute} oleh admin tanpa izin");
+        u.kirim(&owner, "POST", &izin, json!({"jam": 1}))
+            .await
+            .harus(204);
+        let dibuka = u.kirim(&admin, &metode, &path, isi.clone()).await;
+        let mengunduh = rute.ends_with("/ekspor") || rute.ends_with("/laporan/{jenis}");
+        let kode = if melihat && !mengunduh { 200 } else { 403 };
+        assert_eq!(dibuka.kode, kode, "{rute} oleh admin: {dibuka:?}");
+        let catatan: (String, String) =
+            sqlx::query_as("SELECT rute, jalur FROM akses_bantuan ORDER BY id DESC LIMIT 1")
+                .fetch_one(&u.pool)
+                .await
+                .expect("tercatat");
+        let bentuk = rute.replace("/organisasi/{organisasi}", "");
+        let jalur = path.split('?').next().expect("jalur");
+        assert_eq!(catatan, (bentuk, jalur.to_owned()));
+
+        // Dijalankan terakhir, karena sasarannya bisa hilang.
+        if melihat || TETAP_BOLEH.contains(rute) {
+            let jawaban = u.kirim(&owner, &metode, &path, isi).await;
+            assert!(
+                jawaban.kode.is_success(),
+                "{rute} saat terkunci: {jawaban:?}"
+            );
+        }
+    }
+    let jumlah: i64 = sqlx::query_scalar("SELECT count(*) FROM akses_bantuan")
+        .fetch_one(&u.pool)
+        .await
+        .expect("jumlah");
+    assert_eq!(jumlah as usize, ORGANISASI.len());
+
+    // Kamar yang sudah diarsipkan tidak bisa dipulihkan selama terkunci.
+    let kamar = s.siapkan(&u, "PUT /arsip").await.2[5];
+    let arsip = format!("/organisasi/{a}/kamar/{kamar}/arsip");
+    let isi = |ya: bool| json!({"diarsipkan": ya});
+    u.kirim(&owner, "PUT", &arsip, isi(true)).await.harus(204);
+    u.kirim(&owner, "PUT", &arsip, isi(false)).await.harus(403);
+
+    // Di hari terakhir masa tenggang kosnya masih berjalan penuh.
+    sampai(-7).await.expect("tenggang");
+    u.kirim(&owner, "PUT", &arsip, isi(false)).await.harus(204);
 }
 
 #[sqlx::test(migrator = "MIGRASI")]
