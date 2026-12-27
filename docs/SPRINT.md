@@ -220,6 +220,8 @@ Prototipe bisa dipensiunkan setelah sprint ini.
 - Jumlah di laporan sama dengan jumlah transaksinya
 - File impor yang sebagian salah menunjukkan barisnya dan tidak menyimpan data setengah jadi
 
+**Status:** selesai di komputer pengembang 27 Desember 2026, belum dirilis. Keputusannya ada di [catatan 0011](keputusan/0011-laporan-dan-impor.md).
+
 ## Gerbang A: pilot terbatas
 
 Pilot memakai data orang sungguhan, jadi dimulai hanya jika:
@@ -228,7 +230,7 @@ Pilot memakai data orang sungguhan, jadi dimulai hanya jika:
 - Perjanjian data dan kebijakan privasi awal sudah ada
 - Owner pilot tahu produk masih diuji dan tetap menyimpan catatan cadangan
 
-Yang diukur: pemakaian 3D dibanding daftar, persentase pengingat yang dibuka, waktu mencatat pembayaran, dan penghuni yang aktif. Hasilnya dipakai untuk menata ulang sprint berikutnya.
+Yang diukur: pemakaian 3D dibanding daftar, persentase pengingat yang dibuka, waktu mencatat pembayaran, dan penghuni yang aktif. Angkanya dibaca dengan `pnpm pilot`. Hasilnya dipakai untuk menata ulang sprint berikutnya.
 
 ## Sprint 9: Asisten AI
 

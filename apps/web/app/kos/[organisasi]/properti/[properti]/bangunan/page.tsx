@@ -10,6 +10,7 @@ import { Kosong } from '@/komponen/pesan';
 import { TampilanBangunan } from '@/komponen/tampilan-bangunan';
 import { alamatPilihan, bacaPilihan, type Pilihan, susunDenah } from '@/lib/denah';
 import { type Mode, type NamaWarna, SEMUA_WARNA, WARNA } from '@/lib/hunian';
+import { useHitungBuka } from '@/lib/kos';
 import { isiSusunan, type Susunan, tata } from '@/lib/tata';
 import { useKos } from '../../../kerangka';
 import { usePropertiIni } from '../kerangka-properti';
@@ -28,6 +29,7 @@ export default function BangunanHalaman() {
 function Bangunan() {
   const { id: organisasi, peran } = useKos();
   const p = usePropertiIni();
+  useHitungBuka(organisasi, 'bangunan_3d');
   const cari = useSearchParams();
   const [mode, setMode] = useState<Mode>(peran === 'penjaga' ? 'keluhan' : 'pembayaran');
   const denah = useMemo(() => susunDenah(p, mode), [p, mode]);

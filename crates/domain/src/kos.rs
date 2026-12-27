@@ -9,7 +9,8 @@ use jiff::{
 };
 
 pub const LANTAI: RangeInclusive<i16> = 1..=6;
-pub const KAMAR_PER_LANTAI: RangeInclusive<i16> = 1..=30;
+/// Nol dipakai bila kamarnya akan diimpor dari file.
+pub const KAMAR_PER_LANTAI: RangeInclusive<i16> = 0..=30;
 pub const KAMAR_PER_PROPERTI: usize = 100;
 pub const LEBAR_CM: RangeInclusive<i32> = 240..=600;
 pub const PANJANG_CM: RangeInclusive<i32> = 240..=700;

@@ -182,6 +182,10 @@ const ORGANISASI: &[(&str, &[&str])] = &[
     ("POST /organisasi/{organisasi}/undangan", O),
     ("DELETE /organisasi/{organisasi}/undangan/{undangan}", OP),
     ("GET /organisasi/{organisasi}/riwayat", O),
+    ("GET /organisasi/{organisasi}/laporan", O),
+    ("GET /organisasi/{organisasi}/laporan/{jenis}", O),
+    ("POST /organisasi/{organisasi}/properti/{properti}/impor", O),
+    ("POST /organisasi/{organisasi}/pemakaian", SEMUA),
 ];
 
 fn semua_rute() -> Vec<String> {
@@ -436,7 +440,9 @@ impl Sasaran {
             .replace("{foto}", &foto.to_string())
             .replace("{pengumuman}", &pengumuman.to_string())
             .replace("{pengeluaran}", &pengeluaran.to_string())
-            .replace("{barang}", &barang.to_string());
+            .replace("{barang}", &barang.to_string())
+            .replace("{jenis}", "transaksi")
+            .replace("/impor", "/impor?simpan=true&setuju_data=true");
         (
             metode.to_owned(),
             path,
@@ -542,6 +548,8 @@ impl Sasaran {
             "tujuan": "/pengumuman",
             "hari": [-7, 0],
             "jam": 8,
+            "fitur": "daftar_kamar",
+            "detik": null,
         })
     }
 }
@@ -606,6 +614,8 @@ async fn rute_menolak_yang_tidak_berhak(pool: PgPool) {
             && *rute != "GET /organisasi/{organisasi}/pengeluaran"
             && !path.ends_with("/saran-ganti")
             && !path.contains("/notifikasi")
+            && !path.contains("/laporan")
+            && !path.ends_with("/pemakaian")
             && *rute != "GET /organisasi/{organisasi}/pengumuman"
             && *rute != "GET /organisasi/{organisasi}/tagihan"
             && *rute != "GET /organisasi/{organisasi}/pembayaran"
@@ -625,6 +635,15 @@ async fn rute_menolak_yang_tidak_berhak(pool: PgPool) {
             let (metode, path, _) = milik_a.siapkan(&u, rute).await;
             let jawaban = if rute.ends_with("/berkas") {
                 u.unggah(sesi, &ke(&path, a), PNG).await
+            } else if rute.ends_with("/impor") {
+                let isi = format!("Nomor kamar;Lantai;Tipe kamar\nX{peran};1;{peran}");
+                sqlx::query("UPDATE tipe_kamar SET nama = $2 WHERE id = $1")
+                    .bind(milik_a.tipe)
+                    .bind(*peran)
+                    .execute(&u.pool)
+                    .await
+                    .expect("nama tipe");
+                u.unggah(sesi, &ke(&path, a), isi.as_bytes()).await
             } else {
                 u.kirim(sesi, &metode, &ke(&path, a), milik_a.isian(rute, peran))
                     .await

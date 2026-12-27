@@ -24,6 +24,31 @@ export type AnggotaOrganisasi = {
     saya: boolean;
 };
 
+/**
+ * Rupiah, kecuali jumlah kamar.
+ */
+export type Angka = {
+    /**
+     * Potongan jaminan untuk kerusakan.
+     */
+    ganti_rugi: number;
+    /**
+     * Tagihan yang dilunasi dari uang jaminan.
+     */
+    jaminan: number;
+    kamar: number;
+    laba: number;
+    pemasukan: number;
+    pengeluaran: number;
+    terisi: number;
+    transfer: number;
+    tunai: number;
+    /**
+     * Selalu keadaan hari ini, termasuk denda.
+     */
+    tunggakan: number;
+};
+
 export type AturanTagihan = {
     /**
      * Petunjuk pembayaran untuk penghuni, misalnya nomor rekening.
@@ -72,10 +97,37 @@ export type Barang = {
     perawatan: Perawatan | null;
 };
 
+export type BarangBoros = {
+    biaya: number;
+    jenis: Jenis;
+    kali: number;
+    kamar: string;
+    nama_properti: string;
+    nomor: string;
+    properti: string;
+};
+
 export type BarangDiperiksa = {
     biaya: number;
     jenis: Jenis;
     kondisi: Kondisi;
+};
+
+export type BarisImpor = {
+    /**
+     * Nomor barisnya di file.
+     */
+    baris: number;
+    /**
+     * Kosong bila barisnya benar.
+     */
+    galat: Array<GalatBaris>;
+    /**
+     * Kamarnya belum ada dan akan dibuat.
+     */
+    kamar_baru: boolean;
+    nomor: string;
+    penghuni: PenghuniImpor | null;
 };
 
 export type BukuKontrak = {
@@ -167,12 +219,37 @@ export type Dibuat = {
     id: string;
 };
 
+export type Fitur = 'bangunan_3d' | 'daftar_kamar' | 'catat_pembayaran';
+
+export type GalatBaris = {
+    /**
+     * Judul kolomnya di file.
+     */
+    kolom: string;
+    pesan: string;
+};
+
 export type HargaBarang = {
     /**
      * Rupiah untuk satu barang baru.
      */
     harga: number;
     jenis: Jenis;
+};
+
+export type HasilImpor = {
+    baris: Array<BarisImpor>;
+    baris_salah: number;
+    kamar_baru: number;
+    /**
+     * Judul kolom yang tidak dikenal. Isinya tidak dibaca dan tidak disimpan.
+     */
+    kolom_dilewati: Array<string>;
+    penghuni_baru: number;
+    /**
+     * Selalu salah untuk pratinjau, dan bila ada baris yang salah.
+     */
+    tersimpan: boolean;
 };
 
 /**
@@ -410,6 +487,14 @@ export type IsianNama = {
     nama: string;
 };
 
+export type IsianPemakaian = {
+    /**
+     * Lamanya, untuk mencatat pembayaran.
+     */
+    detik: number | null;
+    fitur: Fitur;
+};
+
 export type IsianPembayaran = {
     /**
      * Bukti transfer yang sudah diunggah. Wajib untuk penghuni.
@@ -603,6 +688,11 @@ export type Jenis = 'ac' | 'kipas' | 'kasur' | 'lemari' | 'meja' | 'kamar_mandi'
 
 export type JenisNotifikasi = 'tagihan' | 'pembayaran' | 'keluhan' | 'pengumuman';
 
+export type JumlahKategori = {
+    jumlah: number;
+    kategori: Kategori;
+};
+
 export type Kamar = {
     diarsipkan: boolean;
     /**
@@ -627,6 +717,19 @@ export type Kamar = {
 };
 
 export type Kategori = 'servis' | 'listrik' | 'air' | 'internet' | 'kebersihan' | 'gaji' | 'pajak' | 'barang' | 'lain';
+
+export type KelompokUmur = {
+    /**
+     * Hari setelah jatuh tempo.
+     */
+    dari: number;
+    jumlah: number;
+    /**
+     * Kosong berarti tanpa batas.
+     */
+    sampai: number | null;
+    tagihan: number;
+};
 
 export type Keluhan = {
     barang: string | null;
@@ -687,6 +790,45 @@ export type KotakMasuk = {
 };
 
 export type Langkah = 'kerjakan' | 'selesaikan' | 'tutup' | 'buka_lagi';
+
+export type Laporan = {
+    /**
+     * Sepuluh barang dengan biaya servis terbesar dalam setahun.
+     */
+    barang: Array<BarangBoros>;
+    /**
+     * Tahun dan bulan yang ditampilkan.
+     */
+    bulan: string;
+    /**
+     * Tanggal hari ini di Jakarta.
+     */
+    hari_ini: string;
+    jumlah: Angka;
+    /**
+     * Dari yang terbesar.
+     */
+    pengeluaran: Array<JumlahKategori>;
+    /**
+     * Hunian dan barang boros dihitung pada tanggal ini: hari ini, atau akhir bulannya.
+     */
+    per_tanggal: string;
+    properti: Array<LaporanProperti>;
+    /**
+     * Enam bulan sampai bulan yang ditampilkan.
+     */
+    tren: Array<UangBulan>;
+    /**
+     * Tunggakan hari ini, dari yang paling baru.
+     */
+    umur: Array<KelompokUmur>;
+};
+
+export type LaporanProperti = {
+    angka: Angka;
+    id: string;
+    nama: string;
+};
 
 export type Metode = 'tunai' | 'transfer' | 'jaminan';
 
@@ -790,6 +932,22 @@ export type Penghuni = {
     persetujuan_pada: string;
     punya_akun: boolean;
     wali: Wali | null;
+};
+
+export type PenghuniImpor = {
+    harga: number;
+    jaminan: number;
+    mulai: string;
+    nama: string;
+    periode_bulan: number;
+    /**
+     * Orang dengan nama dan nomor HP yang sama sudah tercatat, jadi datanya dipakai lagi.
+     */
+    sudah_tercatat: boolean;
+    /**
+     * Tagihan pertama yang akan dibuat. Sebelumnya dianggap sudah dibayar.
+     */
+    tagih_sejak: string;
 };
 
 export type Pengingat = {
@@ -1083,6 +1241,13 @@ export type TipeKamar = {
     lebar_cm: number;
     nama: string;
     panjang_cm: number;
+};
+
+export type UangBulan = {
+    bulan: string;
+    laba: number;
+    pemasukan: number;
+    pengeluaran: number;
 };
 
 export type Undangan = {
@@ -2098,6 +2263,65 @@ export type BukaTagihanResponses = {
 
 export type BukaTagihanResponse = BukaTagihanResponses[keyof BukaTagihanResponses];
 
+export type BukaLaporanData = {
+    body?: never;
+    path: {
+        organisasi: string;
+    };
+    query?: {
+        /**
+         * Tahun dan bulan, misalnya 2026-12. Kosong berarti bulan ini.
+         */
+        bulan?: string;
+    };
+    url: '/api/v1/organisasi/{organisasi}/laporan';
+};
+
+export type BukaLaporanErrors = {
+    401: IsiGalat;
+    403: IsiGalat;
+    404: IsiGalat;
+    422: IsiGalat;
+};
+
+export type BukaLaporanError = BukaLaporanErrors[keyof BukaLaporanErrors];
+
+export type BukaLaporanResponses = {
+    200: Laporan;
+};
+
+export type BukaLaporanResponse = BukaLaporanResponses[keyof BukaLaporanResponses];
+
+export type UnduhLaporanData = {
+    body?: never;
+    path: {
+        organisasi: string;
+        jenis: 'ringkasan' | 'transaksi' | 'tunggakan' | 'hunian' | 'barang';
+    };
+    query?: {
+        /**
+         * Tahun dan bulan, misalnya 2026-12. Kosong berarti bulan ini.
+         */
+        bulan?: string;
+    };
+    url: '/api/v1/organisasi/{organisasi}/laporan/{jenis}';
+};
+
+export type UnduhLaporanErrors = {
+    401: IsiGalat;
+    403: IsiGalat;
+    404: IsiGalat;
+    422: IsiGalat;
+};
+
+export type UnduhLaporanError = UnduhLaporanErrors[keyof UnduhLaporanErrors];
+
+export type UnduhLaporanResponses = {
+    200: string;
+};
+
+export type UnduhLaporanResponse = UnduhLaporanResponses[keyof UnduhLaporanResponses];
+
 export type KotakMasukData = {
     body?: never;
     path: {
@@ -2141,6 +2365,28 @@ export type TandaiDibacaResponses = {
 };
 
 export type TandaiDibacaResponse = TandaiDibacaResponses[keyof TandaiDibacaResponses];
+
+export type HitungPemakaianData = {
+    body: IsianPemakaian;
+    path: {
+        organisasi: string;
+    };
+    query?: never;
+    url: '/api/v1/organisasi/{organisasi}/pemakaian';
+};
+
+export type HitungPemakaianErrors = {
+    401: IsiGalat;
+    404: IsiGalat;
+};
+
+export type HitungPemakaianError = HitungPemakaianErrors[keyof HitungPemakaianErrors];
+
+export type HitungPemakaianResponses = {
+    204: void;
+};
+
+export type HitungPemakaianResponse = HitungPemakaianResponses[keyof HitungPemakaianResponses];
 
 export type DaftarPembayaranData = {
     body?: never;
@@ -2674,6 +2920,43 @@ export type AturHargaBarangResponses = {
 };
 
 export type AturHargaBarangResponse = AturHargaBarangResponses[keyof AturHargaBarangResponses];
+
+export type ImporDataData = {
+    /**
+     * CSV atau XLSX, paling besar 1 MB
+     */
+    body: IsiBerkas;
+    path: {
+        organisasi: string;
+        properti: string;
+    };
+    query: {
+        /**
+         * Salah berarti hanya pratinjau.
+         */
+        simpan: boolean;
+        /**
+         * Semua penghuni di file ini, atau walinya, sudah menyetujui pemberitahuan data pribadi.
+         */
+        setuju_data: boolean;
+    };
+    url: '/api/v1/organisasi/{organisasi}/properti/{properti}/impor';
+};
+
+export type ImporDataErrors = {
+    401: IsiGalat;
+    403: IsiGalat;
+    404: IsiGalat;
+    422: IsiGalat;
+};
+
+export type ImporDataError = ImporDataErrors[keyof ImporDataErrors];
+
+export type ImporDataResponses = {
+    200: HasilImpor;
+};
+
+export type ImporDataResponse = ImporDataResponses[keyof ImporDataResponses];
 
 export type TambahKamarData = {
     body: IsianKamarBaru;

@@ -14,7 +14,7 @@ import {
   type Kategori,
   type Pengeluaran,
 } from '@/lib/api';
-import { bacaRupiah, NAMA_BARANG, namaBulan, rupiah, tanggal } from '@/lib/bangunan';
+import { bacaRupiah, NAMA_BARANG, NAMA_KATEGORI, namaBulan, rupiah, tanggal } from '@/lib/bangunan';
 import { isian } from '@/lib/isian';
 import { api, galatKolom, pesanGalat } from '@/lib/klien';
 import { tambahBulan } from '@/lib/kontrak';
@@ -22,18 +22,6 @@ import { usePengeluaran, useProperti, useUbah } from '@/lib/kos';
 import { useUnggahProperti } from '@/lib/unggah';
 import { TautanNota } from '../keluhan/servis';
 import { useKos } from '../kerangka';
-
-const KATEGORI: Record<Kategori, string> = {
-  servis: 'Servis',
-  listrik: 'Listrik',
-  air: 'Air',
-  internet: 'Internet',
-  kebersihan: 'Kebersihan',
-  gaji: 'Gaji',
-  pajak: 'Pajak dan izin',
-  barang: 'Beli barang',
-  lain: 'Lain-lain',
-};
 
 export default function PengeluaranHalaman() {
   const { id: organisasi } = useKos();
@@ -101,7 +89,7 @@ function Satu({ pengeluaran: p }: { pengeluaran: Pengeluaran }) {
         <div className="min-w-0">
           <p className="break-words font-semibold">{p.catatan}</p>
           <p className="text-redam">
-            {KATEGORI[p.kategori]}
+            {NAMA_KATEGORI[p.kategori]}
             {p.jenis && ` ${NAMA_BARANG[p.jenis]} kamar ${p.nomor}`} · {p.nama_properti}
           </p>
           <p className="break-words text-redam">
@@ -208,11 +196,11 @@ function FormulirCatat({
           </Pilihan>
         )}
         <Pilihan label="Jenis" name="kategori" galat={galat('kategori')}>
-          {(Object.keys(KATEGORI) as Kategori[])
+          {(Object.keys(NAMA_KATEGORI) as Kategori[])
             .filter((k) => k !== 'servis')
             .map((k) => (
               <option key={k} value={k}>
-                {KATEGORI[k]}
+                {NAMA_KATEGORI[k]}
               </option>
             ))}
         </Pilihan>

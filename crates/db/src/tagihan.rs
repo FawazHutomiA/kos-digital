@@ -273,6 +273,24 @@ impl Ruang {
         .await
     }
 
+    /// Uang yang sah dalam rentang tanggal itu, urut tanggal. `ke` tidak ikut.
+    pub async fn pembayaran_sah(
+        &mut self,
+        dari: Date,
+        ke: Date,
+    ) -> Result<Vec<Pembayaran>, sqlx::Error> {
+        sqlx::query_as(sqlx::AssertSqlSafe(format!(
+            "{PEMBAYARAN} AND b.status = 'sah' AND b.tanggal >= $3 AND b.tanggal < $4
+             ORDER BY b.tanggal, b.id"
+        )))
+        .bind(None::<Uuid>)
+        .bind(None::<Uuid>)
+        .bind(dari.to_sqlx())
+        .bind(ke.to_sqlx())
+        .fetch_all(self.koneksi())
+        .await
+    }
+
     pub async fn satu_pembayaran(
         &mut self,
         id: Uuid,

@@ -1,8 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import {
   bukaKamar,
   bukaKeluhan,
   bukaKontrak,
+  bukaLaporan,
   bukaProperti,
   bukaTagihan,
   daftarKeluhan,
@@ -13,6 +15,8 @@ import {
   daftarProperti,
   daftarSaranGanti,
   daftarTagihan,
+  type Fitur,
+  hitungPemakaian,
   kotakMasuk,
 } from './api';
 import { api } from './klien';
@@ -92,6 +96,22 @@ export const usePengeluaran = (organisasi: string, bulan?: string) =>
     queryFn: async ({ signal }) =>
       (await daftarPengeluaran({ ...api, signal, path: { organisasi }, query: { bulan } })).data,
   });
+
+export const useLaporan = (organisasi: string, bulan?: string) =>
+  useQuery({
+    queryKey: ['kos', organisasi, 'laporan', bulan ?? 'ini'],
+    queryFn: async ({ signal }) => (await bukaLaporan({ ...api, signal, path: { organisasi }, query: { bulan } })).data,
+  });
+
+/** Hitungan untuk pilot, tanpa nama. Kegagalannya tidak mengganggu pengguna. */
+export function hitungFitur(organisasi: string, fitur: Fitur, detik: number | null = null) {
+  hitungPemakaian({ ...api, path: { organisasi }, body: { fitur, detik } }).catch(() => {});
+}
+
+/** Hitung sekali setiap kali halamannya dibuka. */
+export function useHitungBuka(organisasi: string, fitur: Fitur) {
+  useEffect(() => hitungFitur(organisasi, fitur), [organisasi, fitur]);
+}
 
 /** Diperiksa lagi setiap menit, dan setiap kali aplikasi dibuka kembali. */
 export const useKotakMasuk = (organisasi: string) =>

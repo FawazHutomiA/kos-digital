@@ -94,7 +94,7 @@ Hak akses diperiksa di server untuk setiap permintaan. Tombol yang disembunyikan
 - Satu organisasi bisa punya beberapa properti. Setiap properti punya lantai, tipe kamar, kamar, dan barang.
 - Tipe kamar menentukan ukuran, harga, dan daftar barang. Harga satu kamar bisa dibuat berbeda.
 - Kamar yang pernah dipakai diarsipkan, bukan dihapus, supaya laporan lama tetap benar.
-- Data awal bisa diimpor dari file CSV atau Excel.
+- Data awal bisa diimpor dari file CSV atau Excel, dengan pratinjau sebelum disimpan.
 
 ### 4.3 Penghuni dan kontrak
 
@@ -142,7 +142,7 @@ Ada dua tahap pembayaran:
 
 ### 4.7 Laporan
 
-Hunian, uang masuk, pengeluaran, laba, tunggakan menurut umur, barang paling boros, dan perbandingan antarproperti. Semua bisa diekspor ke CSV.
+Hunian, uang masuk, pengeluaran, laba, tunggakan menurut umur, barang paling boros, dan perbandingan antarproperti. Semua bisa diekspor ke CSV. Lihat [keputusan 0011](keputusan/0011-laporan-dan-impor.md).
 
 ### 4.8 Langganan SaaS
 

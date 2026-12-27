@@ -536,7 +536,7 @@ pub enum Kategori {
 }
 
 impl Kategori {
-    const SEMUA: [Self; 9] = [
+    pub const SEMUA: [Self; 9] = [
         Self::Servis,
         Self::Listrik,
         Self::Air,
@@ -559,6 +559,27 @@ impl Kategori {
             Self::Pajak => "pajak",
             Self::Barang => "barang",
             Self::Lain => "lain",
+        }
+    }
+
+    pub fn dari_teks(teks: &str) -> Self {
+        Self::SEMUA
+            .into_iter()
+            .find(|k| k.teks() == teks)
+            .unwrap_or(Self::Lain)
+    }
+
+    pub fn nama(self) -> &'static str {
+        match self {
+            Self::Servis => "Servis",
+            Self::Listrik => "Listrik",
+            Self::Air => "Air",
+            Self::Internet => "Internet",
+            Self::Kebersihan => "Kebersihan",
+            Self::Gaji => "Gaji",
+            Self::Pajak => "Pajak dan izin",
+            Self::Barang => "Beli barang",
+            Self::Lain => "Lain-lain",
         }
     }
 }
@@ -598,10 +619,7 @@ impl From<PengeluaranDb> for Pengeluaran {
             id: p.id,
             properti: p.properti_id,
             nama_properti: p.nama_properti,
-            kategori: Kategori::SEMUA
-                .into_iter()
-                .find(|k| k.teks() == p.kategori)
-                .unwrap_or(Kategori::Lain),
+            kategori: Kategori::dari_teks(&p.kategori),
             kamar: p.kamar_id,
             nomor: p.nomor,
             jenis: jenis(p.jenis.as_deref()),
@@ -622,6 +640,16 @@ impl From<PengeluaranDb> for Pengeluaran {
 pub struct Bulan {
     /// Tahun dan bulan, misalnya 2026-12. Kosong berarti bulan ini.
     bulan: Option<String>,
+}
+
+impl Bulan {
+    /// Hari pertamanya. Kosong bila penulisannya salah.
+    pub fn awal(self, hari_ini: Date) -> Option<Date> {
+        match self.bulan {
+            Some(teks) => format!("{teks}-01").parse().ok(),
+            None => Some(hari_ini.first_of_month()),
+        }
+    }
 }
 
 #[derive(Serialize, ToSchema)]
@@ -654,10 +682,7 @@ pub async fn daftar_pengeluaran(
     saya.wajib(OWNER)?;
     const SALAH: Galat = Galat::Isian("bulan", "Pilih bulannya lagi.");
     let hari_ini = Zona::Wib.tanggal(Timestamp::now());
-    let dari = match bulan.map_err(|_| SALAH)?.0.bulan {
-        Some(teks) => format!("{teks}-01").parse().map_err(|_| SALAH)?,
-        None => hari_ini.first_of_month(),
-    };
+    let dari = bulan.map_err(|_| SALAH)?.0.awal(hari_ini).ok_or(SALAH)?;
     let ke = dari.checked_add(1.month()).map_err(|_| SALAH)?;
     let daftar = saya.ruang(&app).await?.daftar_pengeluaran(dari, ke).await?;
     Ok(Json(BukuPengeluaran {

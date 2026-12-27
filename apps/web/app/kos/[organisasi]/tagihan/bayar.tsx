@@ -7,7 +7,7 @@ import { type BukuKontrak, type CaraBayar, catatPembayaran, unggahBukti } from '
 import { bacaRupiah, isianHarga } from '@/lib/bangunan';
 import { isian } from '@/lib/isian';
 import { api, galatKolom } from '@/lib/klien';
-import { useUbah } from '@/lib/kos';
+import { hitungFitur, useUbah } from '@/lib/kos';
 import { useUnggah } from '@/lib/unggah';
 import { useKos } from '../kerangka';
 
@@ -30,6 +30,7 @@ export function Bayar({ kontrak, buku, onTutup }: { kontrak: string; buku: BukuK
   // Satu kunci untuk satu formulir. Tombol yang tertekan dua kali, atau dicoba lagi
   // setelah koneksi putus, tetap tercatat sebagai satu pembayaran.
   const [kunci] = useState(() => crypto.randomUUID());
+  const [dibuka] = useState(() => Date.now());
   const [metode, setMetode] = useState<CaraBayar>(peran === 'penghuni' ? 'transfer' : 'tunai');
   const unggah = useUnggah((body) => unggahBukti({ ...api, path, body }));
   const ubah = useUbah(
@@ -40,7 +41,10 @@ export function Bayar({ kontrak, buku, onTutup }: { kontrak: string; buku: BukuK
       const body = { kunci, jumlah: bacaRupiah(jumlah), tanggal, metode, berkas };
       return catatPembayaran({ ...api, path, body });
     },
-    onTutup,
+    () => {
+      if (peran !== 'penghuni') hitungFitur(organisasi, 'catat_pembayaran', Math.round((Date.now() - dibuka) / 1000));
+      onTutup();
+    },
   );
   const galat = (kolom: string) => galatKolom(ubah.error, kolom);
   const usulan = usulanJumlah(buku);

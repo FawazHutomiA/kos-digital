@@ -20,12 +20,13 @@ async fn main() -> anyhow::Result<()> {
         }
         Some("pulihkan") => pulihkan().await,
         Some("tautan-sandi") => tautan_sandi().await,
+        Some("pemakaian") => pemakaian().await,
         Some("openapi") => {
             println!("{}", openapi().to_pretty_json()?);
             Ok(())
         }
         Some(lain) => bail!(
-            "perintah tidak dikenal: {lain}. Pilihan: jalan, migrasi, migrasi-tertunda, pulihkan, tautan-sandi, openapi"
+            "perintah tidak dikenal: {lain}. Pilihan: jalan, migrasi, migrasi-tertunda, pulihkan, tautan-sandi, pemakaian, openapi"
         ),
     }
 }
@@ -68,6 +69,37 @@ async fn tautan_sandi() -> anyhow::Result<()> {
         bail!("tidak ada akun dengan email atau nomor HP itu");
     }
     println!("{token}");
+    Ok(())
+}
+
+/// Untuk admin platform: angka pilot 30 hari terakhir. Hanya membaca.
+async fn pemakaian() -> anyhow::Result<()> {
+    for p in kos_db::pemakaian::pemakaian(&sambung_langsung()?).await? {
+        let dari_semua = |jumlah: i64, semua: i64| match semua {
+            0 => "belum ada".to_owned(),
+            _ => format!("{jumlah} dari {semua} ({}%)", jumlah * 100 / semua),
+        };
+        println!("{}", p.organisasi);
+        println!(
+            "  3D dibanding daftar   : {} dan {} kali dibuka pengelola, {} kali oleh penghuni",
+            p.bangunan_3d, p.daftar_kamar, p.kamar_3d_penghuni
+        );
+        println!(
+            "  Pengingat yang dibuka : {}",
+            dari_semua(p.pengingat_dibuka, p.pengingat)
+        );
+        println!(
+            "  Mencatat pembayaran   : {}",
+            p.detik_pembayaran.map_or("belum ada".to_owned(), |d| {
+                format!("rata-rata {d} detik dari {} kali", p.pembayaran)
+            })
+        );
+        println!(
+            "  Penghuni yang aktif   : {}, {} sudah punya akun\n",
+            dari_semua(p.penghuni_aktif, p.penghuni),
+            p.penghuni_berakun
+        );
+    }
     Ok(())
 }
 

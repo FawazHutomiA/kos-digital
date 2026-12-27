@@ -7,18 +7,19 @@ import { Kolom } from '@/komponen/kolom';
 import { Lencana } from '@/komponen/lencana';
 import { Kosong, PesanGalat } from '@/komponen/pesan';
 import { PilihLantai, PilihTipe } from '@/komponen/pilih-letak';
-import { Tombol } from '@/komponen/tombol';
+import { kelasTombol, Tombol } from '@/komponen/tombol';
 import { type Kamar, tambahKamar } from '@/lib/api';
 import { bacaBulat, bacaNomor, rupiah } from '@/lib/bangunan';
 import { isian } from '@/lib/isian';
 import { api, galatKolom, galatUmum } from '@/lib/klien';
-import { useSegarkan } from '@/lib/kos';
+import { useHitungBuka, useSegarkan } from '@/lib/kos';
 import { useKos } from '../../kerangka';
 import { usePropertiIni } from './kerangka-properti';
 
 export default function KamarHalaman() {
   const { id: organisasi, peran } = useKos();
   const p = usePropertiIni();
+  useHitungBuka(organisasi, 'daftar_kamar');
   const owner = peran === 'owner';
   const pangkal = `/kos/${organisasi}/properti/${p.id}`;
   const aktif = p.kamar.filter((k) => !k.diarsipkan);
@@ -29,7 +30,7 @@ export default function KamarHalaman() {
       {aktif.length === 0 && (
         <Kosong judul="Belum ada kamar">
           {!owner && 'Owner belum memasukkan kamar di properti ini.'}
-          {owner && p.tipe.length > 0 && 'Tambahkan kamar pertama di bawah.'}
+          {owner && p.tipe.length > 0 && 'Tambahkan satu per satu, atau impor semuanya dari file.'}
           {owner && p.tipe.length === 0 && (
             <>
               Kamar mengambil ukuran, harga, dan barang dari tipenya.{' '}
@@ -46,7 +47,14 @@ export default function KamarHalaman() {
           <DaftarKamar kamar={aktif.filter((k) => k.lantai === l)} />
         </section>
       ))}
-      {owner && p.tipe.length > 0 && <KamarBaru />}
+      {owner && p.tipe.length > 0 && (
+        <div className="flex flex-wrap items-start gap-3">
+          <KamarBaru />
+          <Link href={`${pangkal}/impor`} className={kelasTombol()}>
+            Impor dari file
+          </Link>
+        </div>
+      )}
       {arsip.length > 0 && (
         <details>
           <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-redam">
@@ -117,22 +125,20 @@ function KamarBaru() {
   const umum = galatUmum(kirim.error);
   if (!buka) {
     return (
-      <div>
-        <Tombol
-          onClick={() => {
-            kirim.reset();
-            setBuka(true);
-          }}
-        >
-          Tambah kamar
-        </Tombol>
-      </div>
+      <Tombol
+        onClick={() => {
+          kirim.reset();
+          setBuka(true);
+        }}
+      >
+        Tambah kamar
+      </Tombol>
     );
   }
   return (
     <form
       noValidate
-      className="max-w-lg rounded-xl border border-garis bg-kertas p-5"
+      className="w-full max-w-lg rounded-xl border border-garis bg-kertas p-5"
       onSubmit={(e) => {
         e.preventDefault();
         kirim.mutate(e.currentTarget);

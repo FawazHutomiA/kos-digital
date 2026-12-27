@@ -257,7 +257,7 @@ pub async fn buat_properti(
     if !KAMAR_PER_LANTAI.contains(&isian.kamar_per_lantai) {
         return Err(Galat::Isian(
             "kamar_per_lantai",
-            "Isi 1 sampai 30 kamar per lantai.",
+            "Isi 0 sampai 30 kamar per lantai.",
         ));
     }
     let tipe = tipe_sah(
@@ -615,7 +615,7 @@ pub async fn atur_properti(
     Ok(StatusCode::NO_CONTENT)
 }
 
-fn aktif(kamar: &[KamarDb]) -> impl Iterator<Item = &KamarDb> {
+pub fn aktif(kamar: &[KamarDb]) -> impl Iterator<Item = &KamarDb> {
     kamar.iter().filter(|k| !k.diarsipkan)
 }
 
@@ -826,14 +826,14 @@ pub async fn tambah_kamar(
     Ok(StatusCode::NO_CONTENT)
 }
 
-fn nomor_sah(kolom: &'static str, teks: &str) -> Result<String, Galat> {
+pub fn nomor_sah(kolom: &'static str, teks: &str) -> Result<String, Galat> {
     baca_nomor(teks).ok_or(Galat::Isian(
         kolom,
         "Nomor kamar 1 sampai 10 huruf, angka, atau tanda hubung. Contoh: 102 atau A-1.",
     ))
 }
 
-fn lantai_ada(kolom: &'static str, lantai: i16, jumlah: i16) -> Result<(), Galat> {
+pub fn lantai_ada(kolom: &'static str, lantai: i16, jumlah: i16) -> Result<(), Galat> {
     if (1..=jumlah).contains(&lantai) {
         Ok(())
     } else {

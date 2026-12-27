@@ -122,7 +122,7 @@ async fn isian_di_luar_batas_ditolak_dengan_kolomnya(pool: PgPool) {
         ("nama", json!(" "), "Isi nama"),
         ("nama", json!("melati"), "Sudah ada properti"),
         ("jumlah_lantai", json!(7), "1 sampai 6"),
-        ("kamar_per_lantai", json!(0), "1 sampai 30"),
+        ("kamar_per_lantai", json!(31), "0 sampai 30"),
         ("lebar_cm", json!(239), "2,4 sampai 6"),
         ("panjang_cm", json!(701), "2,4 sampai 7"),
         ("harga", json!(-1), "Isi harga"),

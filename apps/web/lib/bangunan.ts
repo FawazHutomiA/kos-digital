@@ -1,4 +1,4 @@
-import type { Jenis, ZonaWaktu } from './api';
+import type { Jenis, Kategori, ZonaWaktu } from './api';
 
 export const NAMA_BARANG: Record<Jenis, string> = {
   ac: 'AC',
@@ -8,6 +8,18 @@ export const NAMA_BARANG: Record<Jenis, string> = {
   meja: 'Meja',
   kamar_mandi: 'Kamar mandi dalam',
   lampu: 'Lampu',
+};
+
+export const NAMA_KATEGORI: Record<Kategori, string> = {
+  servis: 'Servis',
+  listrik: 'Listrik',
+  air: 'Air',
+  internet: 'Internet',
+  kebersihan: 'Kebersihan',
+  gaji: 'Gaji',
+  pajak: 'Pajak dan izin',
+  barang: 'Beli barang',
+  lain: 'Lain-lain',
 };
 
 export const SEMUA_BARANG = Object.keys(NAMA_BARANG) as Jenis[];

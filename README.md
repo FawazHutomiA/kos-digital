@@ -93,6 +93,14 @@ pnpm akun:tautan-sandi nama@contoh.com
 
 Penjaga dan penghuni cukup meminta tautan kepada owner kosnya.
 
+## Angka pilot
+
+Pemakaian setiap kos selama 30 hari terakhir. Perintah ini hanya membaca:
+
+```bash
+pnpm pilot
+```
+
 ## Mengubah API
 
 Tipe data di frontend dibuat dari kode Rust. Setelah mengubah API, perbarui kliennya dan simpan hasilnya bersama perubahan Anda:

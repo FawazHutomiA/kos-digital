@@ -29,6 +29,7 @@ const MENU: { teks: string; path: string; peran: Peran[]; ikon?: NamaIkon }[] = 
   { teks: 'Keluhan', path: '/keluhan', peran: ['owner', 'penjaga', 'penghuni'], ikon: 'kunciPas' },
   { teks: 'Pengumuman', path: '/pengumuman', peran: ['owner', 'penjaga', 'penghuni'], ikon: 'pengumuman' },
   { teks: 'Pengeluaran', path: '/pengeluaran', peran: ['owner'] },
+  { teks: 'Laporan', path: '/laporan', peran: ['owner'] },
   { teks: 'Anggota', path: '/anggota', peran: ['owner'] },
   { teks: 'Undangan', path: '/undangan', peran: ['owner', 'penjaga'] },
   { teks: 'Riwayat', path: '/riwayat', peran: ['owner'] },
@@ -38,7 +39,7 @@ const MENU: { teks: string; path: string; peran: Peran[]; ikon?: NamaIkon }[] = 
 const HALAMAN: [RegExp, Peran[]][] = [
   [/^\/kotak-masuk$/, ['owner', 'penjaga', 'penghuni']],
   [/^\/properti\/baru$/, ['owner']],
-  [/^\/properti\/[^/]+\/(tipe|pengaturan)$/, ['owner']],
+  [/^\/properti\/[^/]+\/(tipe|pengaturan|impor)$/, ['owner']],
   [/^\/properti\/[^/]+(\/kamar\/[^/]+(\/masuk)?)?$/, ['owner', 'penjaga']],
   [/^\/properti\/[^/]+\/bangunan$/, ['owner', 'penjaga', 'penghuni']],
   [/^\/keluhan\/[^/]+$/, ['owner', 'penjaga', 'penghuni']],
@@ -52,6 +53,8 @@ const bolehBuka = (tujuan: string, peran: Peran) =>
 const MENU_ATAS = {
   bingkai: '-mx-5 mt-4 mb-6 overflow-x-auto border-garis border-b px-5',
   daftar: 'flex gap-6 font-semibold',
+  // Tidak boleh menyusut, supaya menunya bergeser dan tulisannya tidak bertumpuk.
+  butir: 'flex-none',
   tautan:
     'block border-transparent border-b-3 py-3 text-redam hover:text-tinta aria-[current=page]:border-aksen aria-[current=page]:text-tinta',
 };
@@ -60,6 +63,7 @@ const MENU_ATAS = {
 const MENU_BAWAH = {
   bingkai:
     'max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-20 max-sm:border-t max-sm:bg-kertas max-sm:pb-[env(safe-area-inset-bottom)] border-garis max-sm:mt-0 mt-4 mb-6 max-sm:mb-0 sm:border-b',
+  butir: 'min-w-0',
   daftar: 'flex font-semibold max-sm:grid max-sm:grid-cols-4 sm:gap-6',
   tautan:
     'text-redam hover:text-tinta max-sm:flex max-sm:min-h-14 max-sm:flex-col max-sm:items-center max-sm:justify-center max-sm:gap-1 max-sm:text-[12px] sm:block sm:border-transparent sm:border-b-3 sm:py-3 sm:aria-[current=page]:border-aksen aria-[current=page]:text-aksen',
@@ -100,7 +104,7 @@ export function KerangkaKos({ children }: { children: React.ReactNode }) {
             <nav aria-label="Kos" className={kelas.bingkai}>
               <ul className={kelas.daftar}>
                 {menu.map((m) => (
-                  <li key={m.path} className="min-w-0">
+                  <li key={m.path} className={kelas.butir}>
                     <Link
                       href={`/kos/${kos.id}${m.path}`}
                       aria-current={m.path === bagian ? 'page' : undefined}

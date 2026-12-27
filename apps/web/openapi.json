@@ -2504,6 +2504,166 @@
         }
       }
     },
+    "/api/v1/organisasi/{organisasi}/laporan": {
+      "get": {
+        "operationId": "bukaLaporan",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "bulan",
+            "in": "query",
+            "description": "Tahun dan bulan, misalnya 2026-12. Kosong berarti bulan ini.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Laporan"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisasi/{organisasi}/laporan/{jenis}": {
+      "get": {
+        "summary": "CSV dengan pemisah titik koma. Pengunduhannya dicatat di riwayat, karena sebagian memuat nama penghuni.",
+        "operationId": "unduhLaporan",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "jenis",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ringkasan",
+                "transaksi",
+                "tunggakan",
+                "hunian",
+                "barang"
+              ]
+            }
+          },
+          {
+            "name": "bulan",
+            "in": "query",
+            "description": "Tahun dan bulan, misalnya 2026-12. Kosong berarti bulan ini.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/organisasi/{organisasi}/notifikasi": {
       "get": {
         "summary": "Kabar untuk akun ini saja, apa pun perannya.",
@@ -2570,6 +2730,53 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/IsianDibaca"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisasi/{organisasi}/pemakaian": {
+      "post": {
+        "operationId": "hitungPemakaian",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IsianPemakaian"
               }
             }
           },
@@ -4067,6 +4274,109 @@
         }
       }
     },
+    "/api/v1/organisasi/{organisasi}/properti/{properti}/impor": {
+      "post": {
+        "summary": "Periksa file, lalu simpan bila diminta dan semua barisnya benar.",
+        "description": "Bila ada satu saja baris yang salah, tidak ada yang disimpan dan\nkesalahannya disebutkan per baris.",
+        "operationId": "imporData",
+        "parameters": [
+          {
+            "name": "organisasi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "properti",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "simpan",
+            "in": "query",
+            "description": "Salah berarti hanya pratinjau.",
+            "required": true,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "setuju_data",
+            "in": "query",
+            "description": "Semua penghuni di file ini, atau walinya, sudah menyetujui pemberitahuan data pribadi.",
+            "required": true,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "CSV atau XLSX, paling besar 1 MB",
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "$ref": "#/components/schemas/IsiBerkas"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HasilImpor"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IsiGalat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/organisasi/{organisasi}/properti/{properti}/kamar": {
       "post": {
         "operationId": "tambahKamar",
@@ -5150,6 +5460,67 @@
           }
         }
       },
+      "Angka": {
+        "type": "object",
+        "description": "Rupiah, kecuali jumlah kamar.",
+        "required": [
+          "kamar",
+          "terisi",
+          "tunai",
+          "transfer",
+          "jaminan",
+          "ganti_rugi",
+          "pemasukan",
+          "pengeluaran",
+          "laba",
+          "tunggakan"
+        ],
+        "properties": {
+          "ganti_rugi": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Potongan jaminan untuk kerusakan."
+          },
+          "jaminan": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Tagihan yang dilunasi dari uang jaminan."
+          },
+          "kamar": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "laba": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pemasukan": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pengeluaran": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "terisi": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "transfer": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tunai": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tunggakan": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Selalu keadaan hari ini, termasuk denda."
+          }
+        }
+      },
       "AturanTagihan": {
         "type": "object",
         "required": [
@@ -5300,6 +5671,45 @@
           }
         }
       },
+      "BarangBoros": {
+        "type": "object",
+        "required": [
+          "properti",
+          "nama_properti",
+          "kamar",
+          "nomor",
+          "jenis",
+          "kali",
+          "biaya"
+        ],
+        "properties": {
+          "biaya": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "jenis": {
+            "$ref": "#/components/schemas/Jenis"
+          },
+          "kali": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "kamar": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nama_properti": {
+            "type": "string"
+          },
+          "nomor": {
+            "type": "string"
+          },
+          "properti": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "BarangDiperiksa": {
         "type": "object",
         "required": [
@@ -5317,6 +5727,47 @@
           },
           "kondisi": {
             "$ref": "#/components/schemas/Kondisi"
+          }
+        }
+      },
+      "BarisImpor": {
+        "type": "object",
+        "required": [
+          "baris",
+          "nomor",
+          "kamar_baru",
+          "penghuni",
+          "galat"
+        ],
+        "properties": {
+          "baris": {
+            "type": "integer",
+            "description": "Nomor barisnya di file.",
+            "minimum": 0
+          },
+          "galat": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GalatBaris"
+            },
+            "description": "Kosong bila barisnya benar."
+          },
+          "kamar_baru": {
+            "type": "boolean",
+            "description": "Kamarnya belum ada dan akan dibuat."
+          },
+          "nomor": {
+            "type": "string"
+          },
+          "penghuni": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PenghuniImpor"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -5525,6 +5976,30 @@
           }
         }
       },
+      "Fitur": {
+        "type": "string",
+        "enum": [
+          "bangunan_3d",
+          "daftar_kamar",
+          "catat_pembayaran"
+        ]
+      },
+      "GalatBaris": {
+        "type": "object",
+        "required": [
+          "kolom",
+          "pesan"
+        ],
+        "properties": {
+          "kolom": {
+            "type": "string",
+            "description": "Judul kolomnya di file."
+          },
+          "pesan": {
+            "type": "string"
+          }
+        }
+      },
       "HargaBarang": {
         "type": "object",
         "required": [
@@ -5539,6 +6014,48 @@
           },
           "jenis": {
             "$ref": "#/components/schemas/Jenis"
+          }
+        }
+      },
+      "HasilImpor": {
+        "type": "object",
+        "required": [
+          "tersimpan",
+          "kamar_baru",
+          "penghuni_baru",
+          "baris_salah",
+          "kolom_dilewati",
+          "baris"
+        ],
+        "properties": {
+          "baris": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BarisImpor"
+            }
+          },
+          "baris_salah": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "kamar_baru": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "kolom_dilewati": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Judul kolom yang tidak dikenal. Isinya tidak dibaca dan tidak disimpan."
+          },
+          "penghuni_baru": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "tersimpan": {
+            "type": "boolean",
+            "description": "Selalu salah untuk pratinjau, dan bila ada baris yang salah."
           }
         }
       },
@@ -6130,6 +6647,26 @@
           }
         }
       },
+      "IsianPemakaian": {
+        "type": "object",
+        "required": [
+          "fitur",
+          "detik"
+        ],
+        "properties": {
+          "detik": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Lamanya, untuk mencatat pembayaran."
+          },
+          "fitur": {
+            "$ref": "#/components/schemas/Fitur"
+          }
+        }
+      },
       "IsianPembayaran": {
         "type": "object",
         "required": [
@@ -6621,6 +7158,22 @@
           "pengumuman"
         ]
       },
+      "JumlahKategori": {
+        "type": "object",
+        "required": [
+          "kategori",
+          "jumlah"
+        ],
+        "properties": {
+          "jumlah": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "kategori": {
+            "$ref": "#/components/schemas/Kategori"
+          }
+        }
+      },
       "Kamar": {
         "type": "object",
         "required": [
@@ -6719,6 +7272,38 @@
           "barang",
           "lain"
         ]
+      },
+      "KelompokUmur": {
+        "type": "object",
+        "required": [
+          "dari",
+          "sampai",
+          "tagihan",
+          "jumlah"
+        ],
+        "properties": {
+          "dari": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Hari setelah jatuh tempo."
+          },
+          "jumlah": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sampai": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Kosong berarti tanpa batas."
+          },
+          "tagihan": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
       },
       "Keluhan": {
         "type": "object",
@@ -6914,6 +7499,93 @@
           "tutup",
           "buka_lagi"
         ]
+      },
+      "Laporan": {
+        "type": "object",
+        "required": [
+          "bulan",
+          "hari_ini",
+          "per_tanggal",
+          "jumlah",
+          "properti",
+          "pengeluaran",
+          "umur",
+          "barang",
+          "tren"
+        ],
+        "properties": {
+          "barang": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BarangBoros"
+            },
+            "description": "Sepuluh barang dengan biaya servis terbesar dalam setahun."
+          },
+          "bulan": {
+            "type": "string",
+            "description": "Tahun dan bulan yang ditampilkan."
+          },
+          "hari_ini": {
+            "type": "string",
+            "format": "date",
+            "description": "Tanggal hari ini di Jakarta."
+          },
+          "jumlah": {
+            "$ref": "#/components/schemas/Angka"
+          },
+          "pengeluaran": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JumlahKategori"
+            },
+            "description": "Dari yang terbesar."
+          },
+          "per_tanggal": {
+            "type": "string",
+            "format": "date",
+            "description": "Hunian dan barang boros dihitung pada tanggal ini: hari ini, atau akhir bulannya."
+          },
+          "properti": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LaporanProperti"
+            }
+          },
+          "tren": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UangBulan"
+            },
+            "description": "Enam bulan sampai bulan yang ditampilkan."
+          },
+          "umur": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KelompokUmur"
+            },
+            "description": "Tunggakan hari ini, dari yang paling baru."
+          }
+        }
+      },
+      "LaporanProperti": {
+        "type": "object",
+        "required": [
+          "id",
+          "nama",
+          "angka"
+        ],
+        "properties": {
+          "angka": {
+            "$ref": "#/components/schemas/Angka"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nama": {
+            "type": "string"
+          }
+        }
       },
       "Metode": {
         "type": "string",
@@ -7244,6 +7916,48 @@
                 "type": "null"
               }
             ]
+          }
+        }
+      },
+      "PenghuniImpor": {
+        "type": "object",
+        "required": [
+          "nama",
+          "sudah_tercatat",
+          "mulai",
+          "tagih_sejak",
+          "harga",
+          "periode_bulan",
+          "jaminan"
+        ],
+        "properties": {
+          "harga": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "jaminan": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "mulai": {
+            "type": "string",
+            "format": "date"
+          },
+          "nama": {
+            "type": "string"
+          },
+          "periode_bulan": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sudah_tercatat": {
+            "type": "boolean",
+            "description": "Orang dengan nama dan nomor HP yang sama sudah tercatat, jadi datanya dipakai lagi."
+          },
+          "tagih_sejak": {
+            "type": "string",
+            "format": "date",
+            "description": "Tagihan pertama yang akan dibuat. Sebelumnya dianggap sudah dibayar."
           }
         }
       },
@@ -8096,6 +8810,32 @@
           "panjang_cm": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "UangBulan": {
+        "type": "object",
+        "required": [
+          "bulan",
+          "pemasukan",
+          "pengeluaran",
+          "laba"
+        ],
+        "properties": {
+          "bulan": {
+            "type": "string"
+          },
+          "laba": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pemasukan": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pengeluaran": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },

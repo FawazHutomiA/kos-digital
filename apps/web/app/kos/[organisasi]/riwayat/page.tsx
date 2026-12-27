@@ -9,6 +9,8 @@ import { api, pesanGalat } from '@/lib/klien';
 import { useKos } from '../kerangka';
 
 const AKSI: Record<string, string> = {
+  data_diimpor: 'mengimpor',
+  laporan_diunduh: 'mengunduh laporan',
   organisasi_dibuat: 'membuat usaha kos',
   properti_dibuat: 'menambah properti',
   properti_diatur: 'mengubah pengaturan',

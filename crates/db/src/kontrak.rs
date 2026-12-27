@@ -262,6 +262,19 @@ impl Ruang {
         .await
     }
 
+    /// Penghuni dengan salah satu nomor HP ini, dari yang terlama.
+    pub async fn penghuni_bernomor(
+        &mut self,
+        nomor_hp: &[String],
+    ) -> Result<Vec<(Uuid, String, String)>, sqlx::Error> {
+        sqlx::query_as(
+            "SELECT id, nama, nomor_hp FROM penghuni WHERE nomor_hp = ANY($1) ORDER BY id",
+        )
+        .bind(nomor_hp)
+        .fetch_all(self.koneksi())
+        .await
+    }
+
     pub async fn atur_penghuni(&mut self, id: Uuid, isi: &IsiPenghuni) -> Result<(), sqlx::Error> {
         let (wali_nama, wali_nomor) = isi.wali.clone().unzip();
         sqlx::query(

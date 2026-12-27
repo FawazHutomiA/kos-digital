@@ -362,6 +362,20 @@ impl Ruang {
         Ok(id)
     }
 
+    /// Harga khusus beberapa kamar sekaligus.
+    pub async fn atur_harga_khusus(&mut self, harga: &[(Uuid, i64)]) -> Result<(), sqlx::Error> {
+        let (kamar, harga): (Vec<Uuid>, Vec<i64>) = harga.iter().copied().unzip();
+        sqlx::query(
+            "UPDATE kamar k SET harga_khusus = h.harga
+             FROM unnest($1::uuid[], $2::bigint[]) AS h (id, harga) WHERE k.id = h.id",
+        )
+        .bind(kamar)
+        .bind(harga)
+        .execute(self.koneksi())
+        .await?;
+        Ok(())
+    }
+
     pub async fn atur_kamar(
         &mut self,
         id: Uuid,

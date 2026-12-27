@@ -1,0 +1,4 @@
+﻿Nomor kamar;Lantai;Tipe kamar;Harga kamar;Nama penghuni;Nomor HP;Nama wali;Nomor HP wali;Mulai tinggal;Sampai;Periode bayar;Tanggal jatuh tempo;Tagih sejak;Harga sewa;Uang jaminan
+101;1;Standar;1.500.000;Sari Dewi;0812 3456 7890;;;10/01/2026;;1;10;;1.500.000;500.000
+102;1;Standar;1.500.000;Budi Santoso;0813 9876 5432;Rahmat Santoso;0811 2233 4455;01/03/2026;01/03/2027;3;1;;1.400.000;500.000
+103;1;Standar;1.750.000;;;;;;;;;;;

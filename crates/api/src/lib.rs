@@ -3,16 +3,20 @@
 mod akun;
 mod berkas;
 mod galat;
+mod impor;
 mod jadwal;
 mod kontrak;
 mod kos;
 mod kuitansi;
+mod laporan;
 mod masuk;
 mod notifikasi;
 mod organisasi;
+mod pemakaian;
 mod perawatan;
 pub mod rahasia;
 mod status;
+mod tabel;
 mod tagihan;
 
 use std::{sync::Arc, time::Duration};
@@ -150,12 +154,20 @@ fn rute() -> OpenApiRouter<Aplikasi> {
         .routes(routes!(perawatan::catat_servis))
         .routes(routes!(perawatan::daftar_saran))
         .routes(routes!(perawatan::atur_harga))
+        .routes(routes!(laporan::buka))
+        .routes(routes!(laporan::unduh))
+        .routes(routes!(pemakaian::hitung))
         // Hanya unggahan yang boleh besar. Batas umumnya ada di bawah.
         .merge(
             OpenApiRouter::new()
                 .routes(routes!(tagihan::unggah))
                 .routes(routes!(berkas::unggah))
                 .layer(DefaultBodyLimit::max(berkas::BATAS_BERKAS)),
+        )
+        .merge(
+            OpenApiRouter::new()
+                .routes(routes!(impor::impor))
+                .layer(DefaultBodyLimit::max(impor::BATAS_FILE)),
         )
         .routes(routes!(organisasi::daftar_anggota))
         .routes(routes!(organisasi::atur_anggota, organisasi::cabut_anggota))

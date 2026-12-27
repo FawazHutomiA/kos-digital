@@ -148,21 +148,21 @@ fn terisi(e: sqlx::Error) -> Galat {
 
 #[derive(Deserialize, ToSchema)]
 pub struct IsianWali {
-    nama: String,
-    nomor_hp: String,
+    pub nama: String,
+    pub nomor_hp: String,
 }
 
 #[derive(Deserialize, ToSchema)]
 pub struct IsianPenghuni {
-    nama: String,
-    nomor_hp: String,
+    pub nama: String,
+    pub nomor_hp: String,
     /// Wajib untuk penghuni di bawah 18 tahun.
     #[schema(required = true)]
-    wali: Option<IsianWali>,
+    pub wali: Option<IsianWali>,
 }
 
 impl IsianPenghuni {
-    fn periksa(self) -> Result<IsiPenghuni, Galat> {
+    pub fn periksa(self) -> Result<IsiPenghuni, Galat> {
         Ok(IsiPenghuni {
             nama: nama_sah("nama", &self.nama)?,
             nomor_hp: nomor_hp_sah("nomor_hp", &self.nomor_hp)?,
@@ -486,6 +486,62 @@ pub struct IsianKontrak {
     jaminan: Option<i64>,
 }
 
+/// Kontrak baru sebelum diperiksa. Dipakai formulir dan impor, supaya aturannya sama.
+pub struct RencanaKontrak {
+    pub mulai: Date,
+    pub sampai: Option<Date>,
+    pub periode_bulan: i16,
+    pub tanggal_tagih: Option<i16>,
+    pub tagih_sejak: Option<Date>,
+    pub harga: i64,
+    pub jaminan: i64,
+}
+
+impl RencanaKontrak {
+    pub fn periksa(self, kamar: Uuid, hari_ini: Date) -> Result<IsiKontrak, Galat> {
+        let mulai = self.mulai;
+        if mulai < TANGGAL_TERTUA || mulai > hari_ini.saturating_add(1.year()) {
+            return Err(Galat::Isian("mulai", "Periksa lagi tahunnya."));
+        }
+        let tanggal_tagih = self.tanggal_tagih.unwrap_or_else(|| mulai.day().into());
+        if !(1..=31).contains(&tanggal_tagih) {
+            return Err(Galat::Isian("tanggal_tagih", "Isi tanggal 1 sampai 31."));
+        }
+        let periode_bulan = periode_sah(self.periode_bulan)?;
+        let jadwal = Jadwal {
+            mulai,
+            tanggal_tagih,
+            sampai: None,
+            keluar: None,
+            ketentuan: vec![KetentuanTagihan {
+                berlaku: mulai,
+                harga: 0,
+                periode_bulan,
+            }],
+        };
+        let tagih_sejak = match self.tagih_sejak {
+            // Dua tahun cukup untuk mencatat tunggakan lama tanpa ratusan tagihan.
+            Some(t) => jadwal.awal_sejak(dalam_rentang(
+                "tagih_sejak",
+                t,
+                mulai.max(hari_ini.saturating_sub(2.years())),
+                mulai.max(hari_ini).saturating_add(1.year()),
+            )?),
+            None => jadwal.awal_berjalan(hari_ini),
+        };
+        Ok(IsiKontrak {
+            kamar,
+            mulai,
+            sampai: sampai_sah(self.sampai, mulai)?,
+            tanggal_tagih,
+            tagih_sejak,
+            periode_bulan,
+            harga: harga_sah("harga", self.harga)?,
+            jaminan: harga_sah("jaminan", self.jaminan)?,
+        })
+    }
+}
+
 pub fn sebutan(nomor: &str, b: &Bangunan) -> String {
     format!("kamar {nomor} di {}", b.nama)
 }
@@ -546,54 +602,20 @@ pub async fn buat(
         ));
     }
     let hari_ini = b.zona_waktu.0.tanggal(Timestamp::now());
-    if isian.mulai < TANGGAL_TERTUA || isian.mulai > hari_ini.saturating_add(1.year()) {
-        return Err(Galat::Isian("mulai", "Periksa lagi tahunnya."));
-    }
-    let tanggal_tagih = isian
-        .tanggal_tagih
-        .unwrap_or_else(|| isian.mulai.day().into());
-    if !(1..=31).contains(&tanggal_tagih) {
-        return Err(Galat::Isian("tanggal_tagih", "Isi tanggal 1 sampai 31."));
-    }
-    let periode_bulan = periode_sah(isian.periode_bulan)?;
-    let jadwal = Jadwal {
-        mulai: isian.mulai,
-        tanggal_tagih,
-        sampai: None,
-        keluar: None,
-        ketentuan: vec![KetentuanTagihan {
-            berlaku: isian.mulai,
-            harga: 0,
-            periode_bulan,
-        }],
-    };
-    let tagih_sejak = match isian.tagih_sejak {
-        // Dua tahun cukup untuk mencatat tunggakan lama tanpa ratusan tagihan.
-        Some(t) => jadwal.awal_sejak(dalam_rentang(
-            "tagih_sejak",
-            t,
-            isian.mulai.max(hari_ini.saturating_sub(2.years())),
-            isian.mulai.max(hari_ini).saturating_add(1.year()),
-        )?),
-        None => jadwal.awal_berjalan(hari_ini),
-    };
     let harga_kini = harga_kamar(&mut ruang, &kamar).await?;
-    let isi = IsiKontrak {
-        tagih_sejak,
-        kamar: kamar.id,
+    let isi = RencanaKontrak {
         mulai: isian.mulai,
-        sampai: sampai_sah(isian.sampai, isian.mulai)?,
-        tanggal_tagih,
-        periode_bulan,
-        harga: match isian.harga.filter(|_| saya.lihat_nominal) {
-            Some(h) => harga_sah("harga", h)?,
-            None => harga_kini,
-        },
-        jaminan: match isian.jaminan.filter(|_| saya.lihat_nominal) {
-            Some(j) => harga_sah("jaminan", j)?,
-            None => 0,
-        },
-    };
+        sampai: isian.sampai,
+        periode_bulan: isian.periode_bulan,
+        tanggal_tagih: isian.tanggal_tagih,
+        tagih_sejak: isian.tagih_sejak,
+        harga: isian
+            .harga
+            .filter(|_| saya.lihat_nominal)
+            .unwrap_or(harga_kini),
+        jaminan: isian.jaminan.filter(|_| saya.lihat_nominal).unwrap_or(0),
+    }
+    .periksa(kamar.id, hari_ini)?;
 
     let status = if saya.peran == Peran::Owner {
         Status::Aktif

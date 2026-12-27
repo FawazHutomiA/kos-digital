@@ -77,7 +77,7 @@ export default function PropertiBaru() {
           inputMode="numeric"
           autoComplete="off"
           defaultValue={SUSUNAN_AWAL.kamar_per_lantai}
-          bantuan="Paling banyak 30"
+          bantuan="Isi 0 bila kamarnya akan diimpor dari file"
           galat={galatKolom(kirim.error, 'kamar_per_lantai')}
         />
       </div>
@@ -100,7 +100,8 @@ export default function PropertiBaru() {
 
 /** Nomor mengikuti lantainya, sama seperti yang dibuat API: 101, 102, 201, dan seterusnya. */
 function pratinjau(lantai: number, perLantai: number) {
-  if (lantai < 1 || lantai > 6 || perLantai < 1 || perLantai > 30) return null;
+  if (lantai < 1 || lantai > 6 || perLantai < 0 || perLantai > 30) return null;
+  if (perLantai === 0) return 'Properti dibuat tanpa kamar. Setelah ini kamarnya bisa diimpor dari file.';
   const jumlah = lantai * perLantai;
   if (jumlah > 100) return `${jumlah} kamar. Satu properti paling banyak 100 kamar.`;
   if (jumlah === 1) return 'Akan dibuat 1 kamar, bernomor 101.';

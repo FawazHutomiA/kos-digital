@@ -430,7 +430,8 @@ async fn penghuni_hanya_melihat_miliknya(pool: PgPool) {
     for (i, tamu) in [1, 2].into_iter().zip(["102", "103"]) {
         assert_eq!(b["kamar"][i]["nomor"], "");
         assert!(b["kamar"][i]["hunian"].is_null());
-        assert!(!teks_b.contains(tamu));
+        // Dengan kutip, karena angka yang sama bisa muncul di tengah ID acak.
+        assert!(!teks_b.contains(&format!("\"{tamu}\"")));
         assert!(!teks_b.contains(&k.kamar[i].to_string()));
     }
     assert!(!teks_b.contains("Rahasia") && !teks_b.contains("1000000"));
